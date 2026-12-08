@@ -1,0 +1,145 @@
+{
+ "version": 1,
+ "products": [
+  {
+   "id": "bottle_red",
+   "name": "Botella",
+   "type": "bottle",
+   "color": "red",
+   "model": "res://assets/models/bottle_red.glb"
+  },
+  {
+   "id": "bottle_blue",
+   "name": "Botella",
+   "type": "bottle",
+   "color": "blue",
+   "model": "res://assets/models/bottle_blue.glb"
+  },
+  {
+   "id": "bottle_green",
+   "name": "Botella",
+   "type": "bottle",
+   "color": "green",
+   "model": "res://assets/models/bottle_green.glb"
+  },
+  {
+   "id": "bottle_yellow",
+   "name": "Botella",
+   "type": "bottle",
+   "color": "yellow",
+   "model": "res://assets/models/bottle_yellow.glb"
+  },
+  {
+   "id": "can_red",
+   "name": "Lata",
+   "type": "can",
+   "color": "red",
+   "model": "res://assets/models/can_red.glb"
+  },
+  {
+   "id": "can_blue",
+   "name": "Lata",
+   "type": "can",
+   "color": "blue",
+   "model": "res://assets/models/can_blue.glb"
+  },
+  {
+   "id": "can_green",
+   "name": "Lata",
+   "type": "can",
+   "color": "green",
+   "model": "res://assets/models/can_green.glb"
+  },
+  {
+   "id": "can_yellow",
+   "name": "Lata",
+   "type": "can",
+   "color": "yellow",
+   "model": "res://assets/models/can_yellow.glb"
+  },
+  {
+   "id": "duck_red",
+   "name": "Pato",
+   "type": "duck",
+   "color": "red",
+   "model": "res://assets/models/duck_red.glb"
+  },
+  {
+   "id": "duck_blue",
+   "name": "Pato",
+   "type": "duck",
+   "color": "blue",
+   "model": "res://assets/models/duck_blue.glb"
+  },
+  {
+   "id": "duck_green",
+   "name": "Pato",
+   "type": "duck",
+   "color": "green",
+   "model": "res://assets/models/duck_green.glb"
+  },
+  {
+   "id": "duck_yellow",
+   "name": "Pato",
+   "type": "duck",
+   "color": "yellow",
+   "model": "res://assets/models/duck_yellow.glb"
+  },
+  {
+   "id": "teddy_red",
+   "name": "Osito",
+   "type": "teddy",
+   "color": "red",
+   "model": "res://assets/models/teddy_red.glb"
+  },
+  {
+   "id": "teddy_blue",
+   "name": "Osito",
+   "type": "teddy",
+   "color": "blue",
+   "model": "res://assets/models/teddy_blue.glb"
+  },
+  {
+   "id": "teddy_green",
+   "name": "Osito",
+   "type": "teddy",
+   "color": "green",
+   "model": "res://assets/models/teddy_green.glb"
+  },
+  {
+   "id": "teddy_yellow",
+   "name": "Osito",
+   "type": "teddy",
+   "color": "yellow",
+   "model": "res://assets/models/teddy_yellow.glb"
+  },
+  {
+   "id": "mug_red",
+   "name": "Taza",
+   "type": "mug",
+   "color": "red",
+   "model": "res://assets/models/mug_red.glb"
+  },
+  {
+   "id": "mug_blue",
+   "name": "Taza",
+   "type": "mug",
+   "color": "blue",
+   "model": "res://assets/models/mug_blue.glb"
+  },
+  {
+   "id": "mug_green",
+   "name": "Taza",
+   "type": "mug",
+   "color": "green",
+   "model": "res://assets/models/mug_green.glb"
+  },
+  {
+   "id": "mug_yellow",
+   "name": "Taza",
+   "type": "mug",
+   "color": "yellow",
+   "model": "res://assets/models/mug_yellow.glb"
+  }
+ ]
+}

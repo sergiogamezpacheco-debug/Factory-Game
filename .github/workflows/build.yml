@@ -1,0 +1,78 @@
+name: Pruebas y APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT_VERSION: 4.7.2
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Descargar Godot y plantillas
+        run: |
+          set -e
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          curl -sSfLo godot.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          curl -sSfLo templates.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP"/godot/Godot_v* "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          dir=$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p $dir
+          unzip -q -j templates.tpz 'templates/android_*' 'templates/version.txt' -d $dir
+          rm godot.zip templates.tpz
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+      - name: Importar y probar
+        id: tests
+        run: |
+          mkdir -p test_output
+          touch test_output/.gdignore
+          set -o pipefail
+          godot --headless --import 2>&1 | tee test_output/import.log
+          timeout 120 godot --headless -s tests/test_logic.gd 2>&1 | tee test_output/logic.log
+          timeout 300 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_touch.tscn 2>&1 | tee test_output/touch.log
+          grep -q "LOGICA: 0 fallos" test_output/logic.log
+          grep -q "TACTIL: 0 fallos" test_output/touch.log
+          ! grep -E "SCRIPT ERROR|Parse Error" test_output/*.log
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - name: Exportar APK de pruebas
+        id: apk
+        run: |
+          set -o pipefail
+          key=$HOME/.android/debug.keystore
+          mkdir -p ~/.android build ~/.config/godot
+          [ -f $key ] || keytool -genkeypair -keystore $key -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Android Debug"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.7.tres
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$key GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --export-debug Android build/sortfactory.apk 2>&1 | tee test_output/export.log
+          test -s build/sortfactory.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify build/sortfactory.apk
+      - name: Publicar APK
+        if: steps.apk.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete prototipo --yes --cleanup-tag || true
+          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Prototipo fase 1" --notes "APK de pruebas generado desde $GITHUB_SHA"
+      - name: Publicar resultados en la rama ci-resultados
+        if: always()
+        run: |
+          echo "commit=$GITHUB_SHA tests=${{ steps.tests.outcome }} apk=${{ steps.apk.outcome }}" > test_output/status.txt
+          rm -f test_output/.gdignore
+          cd test_output
+          git init -q -b ci-resultados
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Resultados de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-resultados

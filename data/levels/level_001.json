@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "id": 1,
+ "name": "Colores",
+ "criterion": "color",
+ "moves": 20,
+ "star_errors": [
+  0,
+  2
+ ],
+ "belt_visible": 4,
+ "bins": [
+  {
+   "accepts": "red",
+   "symbol": "square"
+  },
+  {
+   "accepts": "blue",
+   "symbol": "star"
+  },
+  {
+   "accepts": "green",
+   "symbol": "triangle"
+  },
+  {
+   "accepts": "yellow",
+   "symbol": "circle"
+  }
+ ],
+ "shelf": [
+  "duck_yellow",
+  "bottle_red",
+  "teddy_blue",
+  "mug_green",
+  "can_blue",
+  "teddy_red",
+  "bottle_green",
+  "can_yellow"
+ ],
+ "belt": [
+  "mug_red",
+  "duck_blue",
+  "can_green",
+  "bottle_yellow",
+  "teddy_green",
+  "mug_blue",
+  "duck_red",
+  "mug_yellow"
+ ]
+}
