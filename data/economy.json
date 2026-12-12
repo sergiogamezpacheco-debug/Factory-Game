@@ -1,121 +1,570 @@
 {
- "version": 1,
+ "version": 2,
  "start": {
-  "coins": 1200,
+  "coins": 1500,
   "gems": 20
  },
- "base_price": 7.0,
- "products": [
-  {
-   "id": "zumo",
-   "name": "Zumo",
-   "model": "drink_zumo",
-   "color": "orange",
-   "liquid": "ff9f1c"
-  },
-  {
-   "id": "leche",
-   "name": "Leche",
-   "model": "drink_leche",
-   "color": "white",
-   "liquid": "f4f4ef"
-  },
-  {
-   "id": "agua",
-   "name": "Agua",
-   "model": "drink_agua",
-   "color": "blue",
-   "liquid": "8fd3ff"
-  },
-  {
-   "id": "aceite",
-   "name": "Aceite",
-   "model": "drink_aceite",
-   "color": "yellow",
-   "liquid": "d8c22a"
-  }
+ "box_units": 3,
+ "levels_xp": [
+  100,
+  250,
+  450,
+  700,
+  1000,
+  1400,
+  1900,
+  2500,
+  3200,
+  4000,
+  5000,
+  6200,
+  7600,
+  9200,
+  11000
+ ],
+ "max_factories": [
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   4,
+   3
+  ],
+  [
+   5,
+   5
+  ],
+  [
+   10,
+   6
+  ],
+  [
+   15,
+   7
+  ],
+  [
+   20,
+   8
+  ]
  ],
  "factory_types": [
   {
    "id": "alimentacion",
    "name": "Alimentación",
    "level": 1,
-   "cost": 600,
-   "desc": "Productos básicos. Poco margen, ideal para empezar."
+   "cost": 500,
+   "size": [
+    4,
+    3
+   ],
+   "color": "ef3b4a",
+   "season": "food",
+   "desc": "Rotación alta: muchos pedidos pequeños. Proceso rápido. Margen bajo. Demanda estable.",
+   "attrs": {
+    "Rotación": 0.9,
+    "Velocidad": 0.85,
+    "Demanda": 0.75,
+    "Margen": 0.3
+   },
+   "process_seconds": 6.0,
+   "order_every": 35,
+   "order_size": [
+    4,
+    8
+   ],
+   "base_price": 5.6,
+   "upgrade_factor": 1.0,
+   "products": [
+    {
+     "id": "zumo",
+     "name": "Zumo",
+     "model": "drink_zumo",
+     "color": "ff9f1c",
+     "liquid": "ff9f1c"
+    },
+    {
+     "id": "leche",
+     "name": "Leche",
+     "model": "drink_leche",
+     "color": "f4f4ef",
+     "liquid": "f4f4ef"
+    },
+    {
+     "id": "agua",
+     "name": "Agua",
+     "model": "drink_agua",
+     "color": "8fd3ff",
+     "liquid": "8fd3ff"
+    },
+    {
+     "id": "aceite",
+     "name": "Aceite",
+     "model": "drink_aceite",
+     "color": "d8c22a",
+     "liquid": "d8c22a"
+    }
+   ],
+   "locked_products": [
+    "Batidos (nivel 2)",
+    "Conservas (nivel 2)",
+    "Congelados (nivel 4)",
+    "Lácteos premium (nivel 4)"
+   ],
+   "big_item": {
+    "name": "Pack de agua",
+    "model": "pack_agua"
+   },
+   "production": "filling",
+   "suppliers": [
+    {
+     "id": "agro",
+     "name": "AgroBásico",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 4.0,
+     "variation": 0.25,
+     "reliability": 0.8
+    },
+    {
+     "id": "granja",
+     "name": "Granja Verde",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 5.0,
+     "variation": 0.12,
+     "reliability": 0.92
+    },
+    {
+     "id": "premium",
+     "name": "Selección Premium",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 6.6,
+     "variation": 0.05,
+     "reliability": 0.98
+    }
+   ]
+  },
+  {
+   "id": "golosinas",
+   "name": "Golosinas",
+   "level": 1,
+   "cost": 700,
+   "size": [
+    4,
+    3
+   ],
+   "color": "c457ff",
+   "season": "candy",
+   "desc": "Rotación media. Proceso medio (cocción). Margen medio. Picos en Halloween, Semana Santa y Navidad.",
+   "attrs": {
+    "Rotación": 0.6,
+    "Velocidad": 0.55,
+    "Demanda": 0.55,
+    "Margen": 0.6
+   },
+   "process_seconds": 9.0,
+   "order_every": 55,
+   "order_size": [
+    8,
+    14
+   ],
+   "base_price": 7.2,
+   "upgrade_factor": 1.3,
+   "products": [
+    {
+     "id": "caramelo",
+     "name": "Caramelos",
+     "model": "candy_red",
+     "color": "ff4b55"
+    },
+    {
+     "id": "gominola",
+     "name": "Gominolas",
+     "model": "gummy",
+     "color": "3fcf5e"
+    },
+    {
+     "id": "piruleta",
+     "name": "Piruletas",
+     "model": "lollipop",
+     "color": "ff8fd8"
+    },
+    {
+     "id": "chicle",
+     "name": "Chicles",
+     "model": "gum",
+     "color": "7fe0ff"
+    }
+   ],
+   "locked_products": [
+    "Chocolatinas (nivel 2)",
+    "Regaliz (nivel 2)",
+    "Bombones (nivel 4)",
+    "Huevos de Pascua (nivel 4)"
+   ],
+   "big_item": {
+    "name": "Bolsa grande",
+    "model": "box"
+   },
+   "production": "",
+   "suppliers": [
+    {
+     "id": "dulcemix",
+     "name": "DulceMix",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 4.0,
+     "variation": 0.25,
+     "reliability": 0.8
+    },
+    {
+     "id": "confiteria",
+     "name": "Confitería Real",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 5.2,
+     "variation": 0.12,
+     "reliability": 0.92
+    },
+    {
+     "id": "cacao",
+     "name": "Cacao Gourmet",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 7.0,
+     "variation": 0.05,
+     "reliability": 0.98
+    }
+   ]
+  },
+  {
+   "id": "jugueteria",
+   "name": "Juguetería",
+   "level": 1,
+   "cost": 900,
+   "size": [
+    4,
+    3
+   ],
+   "color": "2f8cff",
+   "season": "toys",
+   "desc": "Rotación baja: pocos pedidos grandes. Proceso lento (montaje). Margen alto. Navidad y Reyes ×3.",
+   "attrs": {
+    "Rotación": 0.3,
+    "Velocidad": 0.3,
+    "Demanda": 0.35,
+    "Margen": 0.95
+   },
+   "process_seconds": 14.0,
+   "order_every": 120,
+   "order_size": [
+    10,
+    20
+   ],
+   "base_price": 18.0,
+   "upgrade_factor": 1.6,
+   "products": [
+    {
+     "id": "pelota",
+     "name": "Pelotas",
+     "model": "toy_ball",
+     "color": "ff4b55"
+    },
+    {
+     "id": "peluche",
+     "name": "Peluches",
+     "model": "toy_teddy",
+     "color": "c98a4c"
+    },
+    {
+     "id": "bloques",
+     "name": "Bloques",
+     "model": "toy_blocks",
+     "color": "ffc928"
+    },
+    {
+     "id": "coche",
+     "name": "Coches",
+     "model": "toy_car_blue",
+     "color": "2f8cff"
+    }
+   ],
+   "locked_products": [
+    "Muñecas (nivel 2)",
+    "Puzles (nivel 2)",
+    "Maquetas (nivel 4)",
+    "Juegos de mesa (nivel 4)"
+   ],
+   "big_item": {
+    "name": "Caja grande",
+    "model": "box"
+   },
+   "production": "",
+   "suppliers": [
+    {
+     "id": "toyimport",
+     "name": "ToyImport",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 9.0,
+     "variation": 0.3,
+     "reliability": 0.75
+    },
+    {
+     "id": "ibericos",
+     "name": "Juguetes Ibéricos",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 11.5,
+     "variation": 0.12,
+     "reliability": 0.9
+    },
+    {
+     "id": "artesanos",
+     "name": "Artesanos del Juguete",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 15.5,
+     "variation": 0.05,
+     "reliability": 0.98
+    }
+   ]
   },
   {
    "id": "limpieza",
    "name": "Limpieza e higiene",
-   "level": 4,
+   "level": 5,
    "cost": 2500,
-   "desc": "Detergentes y papel. Margen bajo, mucha demanda."
+   "size": [
+    4,
+    3
+   ],
+   "color": "27c3b6",
+   "desc": "Disponible en el nivel 5."
+  },
+  {
+   "id": "papeleria",
+   "name": "Papelería",
+   "level": 5,
+   "cost": 2800,
+   "size": [
+    4,
+    3
+   ],
+   "color": "ffc928",
+   "desc": "Disponible en el nivel 5."
   },
   {
    "id": "textil",
    "name": "Textil",
-   "level": 7,
-   "cost": 6000,
-   "desc": "Ropa y tejidos. Temporadas de demanda."
+   "level": 5,
+   "cost": 3200,
+   "size": [
+    4,
+    3
+   ],
+   "color": "ff8fb3",
+   "desc": "Disponible en el nivel 5."
   },
   {
    "id": "quimica",
    "name": "Química y plásticos",
    "level": 10,
    "cost": 12000,
-   "desc": "Envases y plásticos. Genera muchos residuos."
+   "size": [
+    5,
+    4
+   ],
+   "color": "7a4fd8",
+   "desc": "Disponible en el nivel 10."
   },
   {
    "id": "metalurgia",
    "name": "Metalurgia",
-   "level": 14,
+   "level": 15,
    "cost": 25000,
-   "desc": "Acero y cobre para otras fábricas."
+   "size": [
+    5,
+    4
+   ],
+   "color": "8a94a8",
+   "desc": "Disponible en el nivel 15."
   },
   {
    "id": "electronica",
    "name": "Electrónica",
-   "level": 18,
+   "level": 20,
    "cost": 50000,
-   "desc": "Componentes y chips. Margen alto."
+   "size": [
+    5,
+    4
+   ],
+   "color": "3fcf5e",
+   "desc": "Disponible en el nivel 20."
   },
   {
    "id": "tecnologia",
    "name": "Alta tecnología",
-   "level": 25,
+   "level": 30,
    "cost": 120000,
-   "desc": "Móviles, robots y baterías. El mayor margen."
+   "size": [
+    6,
+    4
+   ],
+   "color": "2f74d8",
+   "desc": "Disponible en el nivel 30."
   }
  ],
- "suppliers": [
+ "infra": [
   {
-   "id": "agro",
-   "name": "AgroBásico",
-   "quality": "Normal",
-   "quality_mult": 1.0,
-   "unit_price": 4.0,
-   "variation": 0.25,
-   "reliability": 0.8,
-   "lot": 30
+   "id": "carretera",
+   "name": "Carretera",
+   "level": 1,
+   "cost": 10,
+   "size": [
+    1,
+    1
+   ],
+   "cat": "infra",
+   "desc": "Conecta tus edificios con la carretera principal para que lleguen los camiones."
   },
   {
-   "id": "granja",
-   "name": "Granja Verde",
-   "quality": "Buena",
-   "quality_mult": 1.2,
-   "unit_price": 5.6,
-   "variation": 0.12,
-   "reliability": 0.92,
-   "lot": 30
+   "id": "almacen",
+   "name": "Almacén pequeño",
+   "level": 1,
+   "cost": 300,
+   "size": [
+    2,
+    2
+   ],
+   "cat": "infra",
+   "desc": "Guarda mercancía extra. (Efecto en una versión posterior.)"
   },
   {
-   "id": "premium",
-   "name": "Selección Premium",
-   "quality": "Excelente",
-   "quality_mult": 1.5,
-   "unit_price": 8.2,
-   "variation": 0.05,
-   "reliability": 0.98,
-   "lot": 30
+   "id": "arbol",
+   "name": "Árbol",
+   "level": 1,
+   "cost": 20,
+   "size": [
+    1,
+    1
+   ],
+   "cat": "deco",
+   "desc": "Decoración."
+  },
+  {
+   "id": "seto",
+   "name": "Seto",
+   "level": 1,
+   "cost": 10,
+   "size": [
+    1,
+    1
+   ],
+   "cat": "deco",
+   "desc": "Decoración."
+  },
+  {
+   "id": "muelle",
+   "name": "Muelle de carga",
+   "level": 2,
+   "cost": 800,
+   "size": [
+    3,
+    2
+   ],
+   "cat": "infra",
+   "desc": "Lotes más grandes. (Efecto en una versión posterior.)"
+  },
+  {
+   "id": "oficina",
+   "name": "Oficina comercial",
+   "level": 3,
+   "cost": 1500,
+   "size": [
+    2,
+    2
+   ],
+   "cat": "infra",
+   "desc": "Contratos de precio fijo con proveedores. (Próximamente.)"
+  },
+  {
+   "id": "taller",
+   "name": "Taller de envases",
+   "level": 4,
+   "cost": 2500,
+   "size": [
+    3,
+    2
+   ],
+   "cat": "infra",
+   "desc": "Fabrica cartón y envases. (Próximamente.)"
+  },
+  {
+   "id": "reciclaje",
+   "name": "Planta de reciclaje",
+   "level": 5,
+   "cost": 4000,
+   "size": [
+    4,
+    3
+   ],
+   "cat": "infra",
+   "desc": "Recicla residuos. (Próximamente.)"
+  },
+  {
+   "id": "logistica",
+   "name": "Centro logístico",
+   "level": 8,
+   "cost": 9000,
+   "size": [
+    4,
+    4
+   ],
+   "cat": "infra",
+   "desc": "Tu propia flota de camiones. (Próximamente.)"
+  },
+  {
+   "id": "laboratorio",
+   "name": "Laboratorio I+D",
+   "level": 10,
+   "cost": 12000,
+   "size": [
+    3,
+    3
+   ],
+   "cat": "infra",
+   "desc": "Mejora la calidad. (Próximamente.)"
+  },
+  {
+   "id": "solar",
+   "name": "Central solar",
+   "level": 12,
+   "cost": 15000,
+   "size": [
+    4,
+    3
+   ],
+   "cat": "infra",
+   "desc": "Reduce costes. (Próximamente.)"
+  },
+  {
+   "id": "tren",
+   "name": "Terminal de tren",
+   "level": 15,
+   "cost": 30000,
+   "size": [
+    6,
+    3
+   ],
+   "cat": "infra",
+   "desc": "Envíos grandes y baratos. (Próximamente.)"
   }
  ],
  "logistics": [
@@ -141,25 +590,211 @@
    "fee": 6
   }
  ],
- "clients": [
-  "Tienda del barrio",
-  "Supermercado Sol",
-  "Restaurante La Plaza",
-  "Comedor escolar",
-  "Bar Central",
-  "Frutería Ana"
- ],
+ "clients": {
+  "food": [
+   "Tienda del barrio",
+   "Supermercado Sol",
+   "Restaurante La Plaza",
+   "Comedor escolar",
+   "Bar Central"
+  ],
+  "candy": [
+   "Quiosco Pepe",
+   "Cine Estrella",
+   "Tienda de golosinas Azúcar",
+   "Feria del pueblo",
+   "Supermercado Sol"
+  ],
+  "toys": [
+   "Juguetería Arcoíris",
+   "Grandes Almacenes",
+   "Tienda online Clic",
+   "Bazar Oriente",
+   "Colegio San José"
+  ]
+ },
  "worker": {
-  "hire": 150,
-  "salary_per_min": 2.0,
-  "seconds_per_unit": 8.0
+  "names": [
+   "Ana",
+   "Luis",
+   "Marta",
+   "Javi",
+   "Lucía",
+   "Pedro",
+   "Sara",
+   "Tomás",
+   "Irene",
+   "Raúl",
+   "Nuria",
+   "Diego"
+  ],
+  "hire_base": 120,
+  "salary_base": 1.5,
+  "recepcion_seconds": 4.0,
+  "empaquetado_seconds": 20.0,
+  "expedicion_seconds": 12.0
  },
- "puesto": {
-  "target_per_kind": 5,
-  "moves": 20,
-  "time": 120
+ "upgrade_costs": [
+  500,
+  1000,
+  2000,
+  4000
+ ],
+ "puestos_by_level": {
+  "produccion": [
+   1,
+   2,
+   2,
+   3,
+   3
+  ],
+  "otros": [
+   1,
+   1,
+   2,
+   2,
+   3
+  ]
  },
- "offline_cap_seconds": 7200,
+ "seasons": [
+  {
+   "name": "Reyes",
+   "from": "01-01",
+   "to": "01-06",
+   "food": 1.0,
+   "candy": 1.6,
+   "toys": 3.0
+  },
+  {
+   "name": "Cuesta de enero",
+   "from": "01-07",
+   "to": "02-10",
+   "food": 1.1,
+   "candy": 0.8,
+   "toys": 0.5
+  },
+  {
+   "name": "Carnaval",
+   "from": "02-11",
+   "to": "02-20",
+   "food": 1.0,
+   "candy": 1.5,
+   "toys": 1.2
+  },
+  {
+   "name": "Semana Santa",
+   "from": "03-25",
+   "to": "04-10",
+   "food": 1.1,
+   "candy": 1.8,
+   "toys": 1.0
+  },
+  {
+   "name": "Día del Niño y comuniones",
+   "from": "04-15",
+   "to": "05-31",
+   "food": 1.0,
+   "candy": 1.3,
+   "toys": 1.6
+  },
+  {
+   "name": "Verano",
+   "from": "06-15",
+   "to": "08-31",
+   "food": 1.2,
+   "candy": 1.3,
+   "toys": 0.8
+  },
+  {
+   "name": "Vuelta al cole",
+   "from": "09-01",
+   "to": "09-20",
+   "food": 1.2,
+   "candy": 1.1,
+   "toys": 0.9
+  },
+  {
+   "name": "Halloween",
+   "from": "10-20",
+   "to": "11-01",
+   "food": 1.0,
+   "candy": 2.5,
+   "toys": 1.2
+  },
+  {
+   "name": "Black Friday",
+   "from": "11-20",
+   "to": "11-30",
+   "food": 1.0,
+   "candy": 1.0,
+   "toys": 1.8
+  },
+  {
+   "name": "Navidad",
+   "from": "12-01",
+   "to": "12-31",
+   "food": 1.2,
+   "candy": 1.6,
+   "toys": 3.0
+  }
+ ],
+ "weekend": {
+  "candy": 1.15,
+  "toys": 1.15
+ },
+ "map": {
+  "size": 48,
+  "cell": 2.0,
+  "open": [
+   14,
+   14,
+   20,
+   20
+  ],
+  "road_row": 24,
+  "locked": [
+   {
+    "name": "Zona oeste",
+    "rect": [
+     0,
+     0,
+     14,
+     48
+    ],
+    "level": 8
+   },
+   {
+    "name": "Zona este",
+    "rect": [
+     34,
+     0,
+     14,
+     48
+    ],
+    "level": 12
+   },
+   {
+    "name": "Zona norte",
+    "rect": [
+     14,
+     0,
+     20,
+     14
+    ],
+    "level": 15
+   },
+   {
+    "name": "Zona sur",
+    "rect": [
+     14,
+     34,
+     20,
+     14
+    ],
+    "level": 20
+   }
+  ]
+ },
  "filling": {
   "bottles": 10,
   "time": 90
@@ -174,5 +809,7 @@
  },
  "loading": {
   "time": 90
- }
+ },
+ "offline_cap_seconds": 7200,
+ "lab_type": "alimentacion"
 }

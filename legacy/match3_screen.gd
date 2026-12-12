@@ -1,4 +1,4 @@
-class_name PuzzleScreen
+# Puzle tres en raya guardado (fuera del juego por decisión de diseño).
 extends Screen
 ## Partida de un puesto de clasificación. La lógica está en PuzzleSession/MatchBoard.
 

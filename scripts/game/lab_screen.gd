@@ -54,7 +54,7 @@ func build() -> void:
 		var b := Kit.button("JUGAR", Kit.ORANGE, 24, 130, 70)
 		b.name = "Lab_" + str(g[4])
 		var id: String = g[4]
-		b.pressed.connect(func() -> void: app.show_minigame(script_for(id), false))
+		b.pressed.connect(func() -> void: app.show_minigame(script_for(id), -1))
 		row.add_child(b)
 		p.add_child(row)
 		col.add_child(p)

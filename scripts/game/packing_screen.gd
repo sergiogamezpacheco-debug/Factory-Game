@@ -26,6 +26,8 @@ var order_row: HBoxContainer
 var order_panel: PanelContainer
 var clear_b: Button
 var clients: Array = []
+var real_orders: Array[int] = []
+var order_idx: int = -1
 
 
 func section() -> String:
@@ -39,7 +41,11 @@ func objective() -> String:
 func setup_world() -> void:
 	orders_target = int(Catalog.data()["packing"]["orders"])
 	time_left = float(Catalog.data()["packing"]["time"])
-	clients = Catalog.data()["clients"]
+	var group: String = str(Catalog.factory_type(type_id)["season"])
+	clients = Catalog.data()["clients"][group]
+	if from_factory:
+		real_orders = company.packable_orders(f).slice(0, 3)
+		orders_target = maxi(real_orders.size(), 1)
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
 	Kit.m3("back_wall", self, Vector3(0, 0, -9))
@@ -89,14 +95,18 @@ func setup_ui() -> void:
 
 
 func _new_order() -> void:
-	box = PackingBox.new(randi())
+	if from_factory and orders_done < real_orders.size():
+		order_idx = real_orders[orders_done]
+		box = PackingBox.from_need(randi(), f["orders"][order_idx]["need"])
+	else:
+		box = PackingBox.new(randi())
 	phase = "choose"
 	queue.clear()
 	for k: int in 5:
 		for n: int in box.need[k]:
 			queue.append({"kind": k, "rot": false})
 	for n: int in 2:
-		queue.append({"kind": randi() % 5, "rot": false, "extra": true})
+		queue.append({"kind": randi() % (4 if from_factory else 5), "rot": false, "extra": true})
 	queue.shuffle()
 	for i: int in 4:
 		if slots[i] != null:
@@ -111,10 +121,11 @@ func _new_order() -> void:
 func _update_order() -> void:
 	for c: Node in order_row.get_children():
 		c.queue_free()
-	order_row.add_child(Kit.text(str(clients[orders_done % clients.size()]), 20, Kit.NAVY))
+	var who: String = str(f["orders"][order_idx]["client"]) if from_factory and order_idx >= 0 else str(clients[orders_done % clients.size()])
+	order_row.add_child(Kit.text(who, 20, Kit.NAVY))
 	for k: int in 5:
 		if box.need[k] > 0:
-			order_row.add_child(Kit.thumb("pack_agua" if k == PackingBox.PACK else str(Catalog.product(k)["model"]), 40))
+			order_row.add_child(Kit.thumb(_model_for(k), 40))
 			order_row.add_child(Kit.text("%d/%d" % [box.placed[k], box.need[k]], 20, Color("2a8a3a") if box.remaining(k) == 0 else Kit.NAVY))
 	order_panel.reset_size()
 	order_panel.position.x = (720 - order_panel.get_combined_minimum_size().x) / 2.0
@@ -168,8 +179,17 @@ func _cell_center(c: Vector2i, s: Vector2i) -> Vector3:
 	return ORIGIN + Vector3((c.x + s.x / 2.0) * CELL - w / 2.0, 0.09, (c.y + s.y / 2.0) * CELL - d / 2.0)
 
 
+func _model_for(kind: int) -> String:
+	if kind == PackingBox.PACK:
+		return str(Catalog.factory_type(type_id)["big_item"]["model"])
+	return model(kind)
+
+
 func _piece_node(kind: int, rot: bool) -> Node3D:
-	var n: Node3D = Kit.m3("pack_agua" if kind == PackingBox.PACK else str(Catalog.product(kind)["model"]), self, Vector3.ZERO, 1.7 if kind == PackingBox.PACK else 1.9)
+	var big: bool = kind == PackingBox.PACK
+	var n: Node3D = Kit.m3(_model_for(kind), self, Vector3.ZERO, (1.7 if _model_for(kind) == "pack_agua" else 1.15) if big else 1.9)
+	if big and _model_for(kind) != "pack_agua":
+		n.scale = Vector3(2.2, 1.1, 1.1)
 	n.rotation.y = PI / 2 if rot else 0.0
 	return n
 
@@ -312,6 +332,8 @@ func _update_tape() -> void:
 	tape.position.x = -w / 2.0 + w * v / 2.0
 	if v >= 1.0 and phase == "seal":
 		phase = "done"
+		if from_factory and order_idx >= 0:
+			company.pack_order(f, order_idx)
 		orders_done += 1
 		_mistakes_total += box.mistakes
 		float_text("¡Precintado!", true)
@@ -337,4 +359,8 @@ var _mistakes_total: int = 0
 func results() -> Dictionary:
 	var m: int = _mistakes_total + (box.mistakes if phase != "done" else 0)
 	var stars: int = 3 if m == 0 else (2 if m <= 2 else 1)
-	return {"stars": stars if orders_done >= orders_target else mini(stars, 1), "lines": ["Pedidos preparados: %d de %d" % [orders_done, orders_target], "Fallos: %d" % m]}
+	var final_stars: int = stars if orders_done >= orders_target else mini(stars, 1)
+	var lines: Array[String] = ["Pedidos preparados: %d de %d" % [orders_done, orders_target], "Fallos: %d" % m]
+	if from_factory:
+		lines.append_array(company.finish_packing(final_stars)["lines"])
+	return {"stars": final_stars, "lines": lines}

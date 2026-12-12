@@ -141,4 +141,8 @@ func _draw_balance() -> void:
 
 
 func results() -> Dictionary:
-	return {"stars": load.stars() if load.done() else 1, "lines": ["Cajas cargadas: %d de 12 · fallos: %d" % [12 - load.queue.size(), load.mistakes]]}
+	var stars: int = load.stars() if load.done() else 1
+	var lines: Array[String] = ["Cajas cargadas: %d de 12 · fallos: %d" % [12 - load.queue.size(), load.mistakes]]
+	if from_factory:
+		lines.append_array(company.finish_loading(f, stars if load.done() else 0)["lines"])
+	return {"stars": stars, "lines": lines}

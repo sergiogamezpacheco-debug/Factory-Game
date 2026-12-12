@@ -78,7 +78,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete prototipo --yes --cleanup-tag || true
-          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Sort Factory 0.3 (minijuegos de Alimentación)" --notes "APK de pruebas generado desde $GITHUB_SHA"
+          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Sort Factory 0.4 (mapa abierto y 3 fábricas)" --notes "APK de pruebas generado desde $GITHUB_SHA"
       - name: Publicar resultados en la rama ci-resultados
         if: always()
         run: |

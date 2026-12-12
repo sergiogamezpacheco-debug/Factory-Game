@@ -27,7 +27,12 @@ func objective() -> String:
 
 func setup_world() -> void:
 	var today: int = int(Time.get_unix_time_from_system() / 86400.0)
-	check = ReceptionCheck.new(randi(), today)
+	if from_factory:
+		var defects: int = mini(int(f["defects"]), 3)
+		var good: int = mini(int(f["incoming"]) - int(f["defects"]), 10)
+		check = ReceptionCheck.new(randi(), today, 1, maxi(good, 0), defects)
+	else:
+		check = ReceptionCheck.new(randi(), today)
 	time_left = float(Catalog.data()["reception"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -52,7 +57,7 @@ func setup_ui() -> void:
 	var row := Kit.hbox(8)
 	row.add_child(Kit.text("ALBARÁN", 18, Kit.NAVY))
 	for k: int in 4:
-		row.add_child(Kit.thumb(str(Catalog.product(k)["model"]), 40))
+		row.add_child(Kit.thumb(model(k), 40))
 		var l := Kit.text("", 20, Kit.NAVY)
 		albaran.append(l)
 		row.add_child(l)
@@ -103,7 +108,7 @@ func _refresh() -> void:
 	for k: int in 4:
 		albaran[k].text = "%d/%d" % [check.received[k], check.expected[k]]
 		albaran[k].label_settings.font_color = Color("2a8a3a") if check.received[k] >= check.expected[k] else Kit.NAVY
-		zone_labels[k].text = "%s %d/%d" % [Catalog.product(k)["name"], check.received[k], check.expected[k]]
+		zone_labels[k].text = "%s %d/%d" % [product(k)["name"], check.received[k], check.expected[k]]
 	set_progress(check.progress())
 
 
@@ -117,8 +122,8 @@ func _show_current() -> void:
 	tag = Kit.panel(Color("fffbe6"), 12, 4, 8, Color("c98a2c"), 3)
 	var col := Kit.vbox(0)
 	var r := Kit.hbox(6)
-	r.add_child(Kit.thumb(str(Catalog.product(int(b["kind"]))["model"]), 40))
-	r.add_child(Kit.text(str(Catalog.product(int(b["kind"]))["name"]), 22, Kit.NAVY))
+	r.add_child(Kit.thumb(model(int(b["kind"])), 40))
+	r.add_child(Kit.text(str(product(int(b["kind"]))["name"]), 22, Kit.NAVY))
 	col.add_child(r)
 	col.add_child(Kit.text("Lote " + str(b["lot"]), 16, Color("5a648c")))
 	col.add_child(Kit.text("Caduca: " + _date(int(b["expires"])), 18, Kit.NAVY))
@@ -200,4 +205,6 @@ func results() -> Dictionary:
 			errs[l] = int(errs.get(l, 0)) + 1
 	for k: String in errs:
 		lines.append("%s ×%d" % [k, errs[k]])
+	if from_factory:
+		lines.append_array(company.finish_reception(f, check, check.stars())["lines"])
 	return {"stars": check.stars(), "lines": lines}

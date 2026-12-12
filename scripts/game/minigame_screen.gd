@@ -2,7 +2,11 @@ class_name MinigameScreen
 extends Screen
 ## Base de los minijuegos de sección: objetivo, tiempo, aviso, resultado y utilidades táctiles.
 
+## uid de la fábrica real; -1 = práctica.
+var uid: int = -1
 var from_factory: bool = false
+var f: Dictionary = {}
+var type_id: String = "alimentacion"
 var time_left: float = 90.0
 var finished: bool = false
 var _timer_l: Label
@@ -20,6 +24,12 @@ func objective() -> String:
 
 
 func build() -> void:
+	from_factory = uid >= 0 and not company.factory_by_uid(uid).is_empty()
+	if from_factory:
+		f = company.factory_by_uid(uid)["factory"]
+		type_id = str(f["type"])
+	else:
+		type_id = str(Catalog.data()["lab_type"])
 	setup_world()
 	top_bar()
 	var obj := Kit.panel(Kit.WHITE, 22, 6, 12)
@@ -111,14 +121,14 @@ func end_game(reason: String) -> void:
 	back.name = "Back"
 	back.pressed.connect(func() -> void:
 		if from_factory:
-			app.show_factory()
+			app.show_factory(uid)
 		else:
 			app.show_lab())
 	row.add_child(back)
 	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
 	again.name = "Again"
 	again.disabled = not can_retry()
-	again.pressed.connect(func() -> void: app.show_minigame(get_script(), from_factory))
+	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory else -1))
 	row.add_child(again)
 	col.add_child(row)
 
@@ -179,8 +189,17 @@ func burst(at: Vector3, color: Color, amount: int = 12) -> void:
 	get_tree().create_timer(0.9).timeout.connect(p.queue_free)
 
 
+func product(kind: int) -> Dictionary:
+	return Catalog.product(kind, type_id)
+
+
+func model(kind: int) -> String:
+	return str(product(kind)["model"])
+
+
 func liquid(kind: int) -> Color:
-	return Color(str(Catalog.product(kind)["liquid"]))
+	var p: Dictionary = product(kind)
+	return Color(str(p.get("liquid", p["color"])))
 
 
 func stars_text(n: int) -> String:

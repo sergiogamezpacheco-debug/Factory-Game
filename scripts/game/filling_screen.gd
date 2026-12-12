@@ -32,13 +32,13 @@ func objective() -> String:
 
 
 func can_retry() -> bool:
-	return not from_factory or company.stock >= 1
+	return not from_factory or int(f["stock"]) >= 1
 
 
 func setup_world() -> void:
 	var bottles: int = int(Catalog.data()["filling"]["bottles"])
 	if from_factory:
-		bottles = mini(bottles, company.stock)
+		bottles = mini(bottles, int(f["stock"]))
 	line = FillingLine.new(randi(), maxi(bottles, 1))
 	time_left = float(Catalog.data()["filling"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
@@ -218,7 +218,7 @@ func _cap() -> void:
 		out.tween_property(b, "position", Vector3(3.6, 0.5, 2.6), 0.2)
 		out.tween_callback(b.queue_free)
 	out.tween_callback(func() -> void:
-		if line.done() or (from_factory and line.used >= company.stock):
+		if line.done() or (from_factory and line.used >= int(f["stock"])):
 			end_game("¡Lote envasado!" if line.done() else "Sin mercancía")
 		elif not finished:
 			info("Mantén pulsado para llenar y suelta cuando el líquido esté en la franja verde.")
@@ -247,6 +247,5 @@ func _draw_gauge() -> void:
 func results() -> Dictionary:
 	var lines: Array[String] = ["Envasadas: %d · perfectas: %d · rechazadas: %d" % [line.good_total(), line.perfect, line.rejects]]
 	if from_factory:
-		var r: Dictionary = company.finish_section(line.used, line.good, line.stars())
-		lines.append("+%d exp · +%d monedas" % [int(r["xp"]), int(r["coins"])])
+		lines.append_array(company.finish_production(f, line.used, line.good, line.stars())["lines"])
 	return {"stars": line.stars(), "lines": lines}

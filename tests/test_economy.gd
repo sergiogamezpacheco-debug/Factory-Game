@@ -5,64 +5,76 @@ var failures: int = 0
 
 
 func _initialize() -> void:
-	# Tablero
-	for s: int in [1, 2, 3, 4, 5]:
-		var b := MatchBoard.new(s)
-		check(b.find_groups().is_empty() and b.has_move(), "tablero %d sin grupos y con movimiento" % s)
+	# Tablero (puzle guardado)
 	var b := MatchBoard.new(11)
-	var h: Array[Vector2i] = b.hint()
-	var steps: Array = b.try_swap(h[0], h[1])
-	check(not steps.is_empty(), "la pista es un movimiento válido")
-	var empty: bool = false
-	for v: int in b.cells:
-		empty = empty or v == MatchBoard.EMPTY
-	check(not empty and b.find_groups().is_empty(), "tablero estable tras resolver")
-	var removed: int = 0
-	var spawned: int = 0
-	for st: Dictionary in steps:
-		removed += (st["removed"] as Array).size()
-		spawned += (st["spawned"] as Array).size()
-	check(removed > 0 and spawned >= removed - steps.size(), "retira y repone piezas")
-	var copy := b.cells.duplicate()
-	check(b.try_swap(Vector2i(0, 0), Vector2i(2, 0)).is_empty() and b.cells == copy, "no intercambia celdas lejanas")
-	var bb := MatchBoard.new(21)
-	bb.set_kind(Vector2i(3, 3), MatchBoard.BOMB)
-	var bs: Array = bb.try_swap(Vector2i(3, 3), Vector2i(3, 4))
-	check(not bs.is_empty() and (bs[0]["removed"] as Array).size() == 9, "la bomba retira 3x3")
+	check(b.find_groups().is_empty() and b.has_move(), "tablero tres en raya guardado sigue válido")
 
-	# Empresa
+	# Temporadas
+	var xmas: float = float(Time.get_unix_time_from_datetime_string("2026-12-15T12:00:00"))
+	check(Seasons.name_at(xmas) == "Navidad" and Seasons.multiplier("toys", xmas) >= 3.0, "Navidad multiplica juguetes")
+	var halloween: float = float(Time.get_unix_time_from_datetime_string("2026-10-28T12:00:00"))
+	check(Seasons.multiplier("candy", halloween) >= 2.5, "Halloween multiplica golosinas")
+	check(Seasons.multiplier("food", float(Time.get_unix_time_from_datetime_string("2026-03-10T12:00:00"))) == 1.0, "fuera de temporada x1 (día laborable)")
+
+	# Mapa y construcción
 	var c := Company.create()
 	c.rng.seed = 5
-	check(not c.build_factory("electronica", "agro", "expres"), "electrónica bloqueada en nivel 1")
-	check(c.build_factory("alimentacion", "agro", "expres"), "construye alimentación")
-	check(c.coins == 600 and c.stock == 30 and c.orders.size() == 3, "coste y primer lote")
-	check(not c.build_factory("alimentacion", "agro", "expres"), "solo una fábrica por ahora")
-	var before: int = c.coins
-	var r: Dictionary = c.buy_lot()
-	check(r["ok"] and c.coins == before - int(r["cost"]) and c.stock == 30 + int(r["delivered"]), "compra lote")
-	check(c.can_play(0) and not c.can_play(1), "puesto 2 bloqueado en nivel 1")
-	var session := c.new_session(9)
-	session.sorted = [7, 5, 6, 5]
-	session.moves_left = 9
-	var stock_before: int = c.stock
-	var res: Dictionary = c.finish_puzzle(session)
-	check(res["won"] and res["stars"] == 3 and c.stock == stock_before - 20 and c.products[0] == 5, "partida suma productos")
-	check(res["xp"] == 40, "experiencia por partida")
-	c.add_xp(c.xp_needed() - c.xp)
-	check(c.level == 2 and c.puesto_unlocked(1), "sube de nivel y abre el puesto 2")
-	check(c.hire(1) and c.workers() == 1, "contrata trabajador")
-	var s0: int = c.stock
-	c.tick(16.5)
-	check(c.stock == s0 - 2, "el trabajador clasifica solo")
-	c.products = [20, 20, 20, 20]
+	var row: int = c.road_row()
+	var cell := Vector2i(16, row - 3)
+	check(c.placement("alimentacion", cell, 0) == "ok", "fábrica junto a la carretera: verde")
+	check(c.placement("alimentacion", Vector2i(16, row - 1), 0) == "ocupado", "encima de la carretera: rojo")
+	check(c.placement("alimentacion", Vector2i(2, 2), 0) == "fuera", "zona bloqueada: rojo")
+	check(c.placement("alimentacion", Vector2i(16, 15), 0) == "sin_carretera", "lejos de la carretera: aviso")
+	check(c.placement("limpieza", cell, 0) == "nivel", "limpieza bloqueada hasta nivel 5")
+	var fb: Dictionary = c.place("alimentacion", cell, 0, "agro", "expres")
+	check(not fb.is_empty() and c.coins == 1000, "construye alimentación (500)")
+	check(c.placement("golosinas", Vector2i(22, row - 3), 0) == "limite", "nivel 1: una sola fábrica")
+	var road: Dictionary = c.place("carretera", Vector2i(30, row - 1), 0)
+	check(not road.is_empty() and c.connected_roads().has(Vector2i(30, row - 1)), "carretera conectada")
+	var f: Dictionary = fb["factory"]
+	check(c.puestos_for(f, "produccion") == 1 and c.puestos_for(f, "recepcion") == 1, "nivel 1: un puesto por sección")
+	check(c.workers() == 0, "empieza sin trabajadores")
+
+	# Cadena: recepción -> producción -> empaquetado -> expedición
+	check(int(f["incoming"]) == 10 and c.can_play(f, "recepcion"), "primer lote en recepción")
+	var chk := ReceptionCheck.new(3, 20000, 1, int(f["incoming"]) - int(f["defects"]), int(f["defects"]))
+	while not chk.done():
+		var bx: Dictionary = chk.current()
+		chk.decide(chk.should_accept(bx), int(bx["kind"]))
+	c.finish_reception(f, chk, chk.stars())
+	check(int(f["incoming"]) == 0 and int(f["stock"]) == 27, "recepción: 9 cajas buenas = 27 uds")
+	var made: Array[int] = [3, 3, 3, 3]
+	c.finish_production(f, 12, made, 3)
+	check(int(f["stock"]) == 15 and f["products"] == [3, 3, 3, 3], "producción consume y produce")
+	f["products"] = [20, 20, 20, 20]
+	var pk: Array[int] = c.packable_orders(f)
+	check(pk.size() == 2 and c.pack_order(f, pk[0]), "empaqueta un pedido")
 	var coins0: int = c.coins
-	check(c.ship(0) and c.shipments.size() == 1, "envía pedido")
-	c.time_offset += 100.0
+	check(c.ship_packed(f, 3) == 1 and (f["shipments"] as Array).size() == 1, "expedición envía lo preparado")
+	c.time_offset += 200.0
 	c.tick(0.01)
-	check(c.shipments.is_empty() and c.coins > coins0, "el cliente paga al llegar")
+	check(c.coins > coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
+
+	# Trabajadores
+	var cand: Array[Dictionary] = c.candidates()
+	check(cand.size() == 3 and float(cand[0]["speed"]) > 0.0, "agencia con 3 candidatos")
+	c.coins = 5000
+	check(c.hire(f, "produccion", 0, cand[0]) and c.workers() == 1, "contrata en producción")
+	var st: int = int(f["stock"])
+	c.tick(30.0)
+	check(int(f["stock"]) < st, "el trabajador produce solo")
+	check(c.upgrade(f) and c.puestos_for(f, "produccion") == 2 and (f["sections"]["produccion"] as Array).size() == 2, "mejora: 2º puesto de producción")
+
+	# Niveles
+	var c2 := Company.create()
+	c2.add_xp(100 + 250 + 450 + 700)
+	check(c2.level == 5 and c2.unlocked("limpieza") and c2.max_factories() == 5, "nivel 5 con 1.500 exp: abre la 2ª tanda")
+
+	# Guardado
 	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
-	var c2 := Company.from_dict(d)
-	check(c2.level == c.level and c2.products == c.products and c2.supplier_id == "agro" and c2.workers() == 1, "guardar y cargar")
+	var c3 := Company.from_dict(d)
+	check(c3.factories().size() == 1 and c3.buildings.size() == 2 and c3.workers() == 1, "guardar y cargar")
+	check(c3.factories()[0]["cell"] == cell, "posición guardada")
 
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)

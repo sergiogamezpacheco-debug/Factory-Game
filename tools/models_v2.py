@@ -655,6 +655,44 @@ for k in ("zumo", "leche", "agua", "aceite"):
     MODELS[f"drink_{k}"] = (lambda k=k: drink(k))
 MODELS.update({"pack_agua": lambda: pack("agua"), "box_dent": box_dent, "box_wet": box_wet})
 
+# ---------------- golosinas y juguetes (productos) ----------------
+def gummy():
+    o = Mesh(); o.add(g.teddy("green"), (0, 0, 0), s=.55); return o
+
+def lollipop():
+    m = Mesh()
+    cyl(m, .025, .45, (0, 0, 0), "white", seg=8)
+    m.lathe([(0, -.06), (.24, -.06), (.25, 0), (.24, .06), (0, .06)], (0, .6, 0), "pink", axis="z", seg=20)
+    for r in (.17, .09):
+        m.lathe([(r, .065), (r - .035, .065)], (0, .6, 0), "white", axis="z", seg=20)
+    return m
+
+def gum():
+    m = Mesh()
+    m.rbox((.5, .14, .26), (0, .07, 0), "teal", .04)
+    for i in range(4):
+        m.rbox((.1, .05, .2), (-.18 + i * .12, .16, 0), "white", .02)
+    return m
+
+def toy_ball():
+    m = Mesh(); m.ball((.3, .3, .3), (0, .3, 0), "red", seg=16, rings=10)
+    for h in (-.1, .1):
+        r = math.sqrt(.09 - h * h) + .005
+        m.lathe([(r, .3 + h - .03), (r, .3 + h + .03)], color="white", seg=16)
+    return m
+
+def toy_teddy():
+    o = Mesh(); o.add(g.teddy("orange"), (0, 0, 0), s=.8); return o
+
+def toy_blocks():
+    m = Mesh()
+    for i, (c, x, y, z) in enumerate((("red", -.17, .14, 0), ("blue", .17, .14, 0), ("yellow", 0, .42, 0))):
+        m.rbox((.3, .28, .3), (x, y, z), c, .04)
+        m.ball((.06, .03, .06), (x, y + .15, z), "white", seg=8)
+    return m
+
+MODELS.update({"gummy": gummy, "lollipop": lollipop, "gum": gum, "toy_ball": toy_ball, "toy_teddy": toy_teddy, "toy_blocks": toy_blocks})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     tris = {k: f().save(k) for k, f in MODELS.items()}

@@ -24,6 +24,15 @@ func _init(seed_value: int) -> void:
 		left -= 1
 
 
+## Pedido real: solo piezas sueltas de los 4 productos.
+static func from_need(seed_value: int, order_need: Array) -> PackingBox:
+	var b := PackingBox.new(seed_value)
+	b.need = [0, 0, 0, 0, 0]
+	for k: int in 4:
+		b.need[k] = int(order_need[k])
+	return b
+
+
 static func piece_size(kind: int, rotated: bool) -> Vector2i:
 	if kind != PACK:
 		return Vector2i.ONE

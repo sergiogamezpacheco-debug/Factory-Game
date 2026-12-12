@@ -598,32 +598,39 @@ static func scroll(content: Control, h: float) -> ScrollContainer:
 
 
 static func toast(root: Control, t: String) -> void:
+	var stack: VBoxContainer = root.get_node_or_null("Toasts")
+	if stack == null:
+		stack = vbox(8)
+		stack.name = "Toasts"
+		stack.alignment = BoxContainer.ALIGNMENT_BEGIN
+		root.add_child(stack)
+		stack.position = Vector2(60, 230)
+		stack.size = Vector2(600, 0)
+	stack.move_to_front()
 	var p := panel(NAVY, 22, 4, 12)
-	var l := text(t, 24, WHITE)
+	var l := text(t, 22, WHITE)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(560, 0)
+	l.custom_minimum_size = Vector2(570, 0)
 	p.add_child(l)
-	root.add_child(p)
-	p.position = Vector2(70, 150 + 70 * root.get_meta("toasts", 0))
-	root.set_meta("toasts", int(root.get_meta("toasts", 0)) + 1)
+	stack.add_child(p)
+	if stack.get_child_count() > 3:
+		stack.get_child(0).queue_free()
 	var tw := p.create_tween()
-	tw.tween_interval(2.4)
+	tw.tween_interval(2.6)
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(func() -> void:
-		root.set_meta("toasts", maxi(0, int(root.get_meta("toasts", 1)) - 1))
-		p.queue_free())
+	tw.tween_callback(p.queue_free)
 
 
-static func attr(label: String, value: float, color: Color, note: String = "") -> HBoxContainer:
+static func attr(label: String, value: float, color: Color, note: String = "", label_w: float = 150.0, bar_w: float = 220.0, note_w: float = 130.0) -> HBoxContainer:
 	var row := hbox(10)
 	var l := text(label, 20, NAVY)
-	l.custom_minimum_size = Vector2(150, 0)
+	l.custom_minimum_size = Vector2(label_w, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.add_child(l)
-	var b := Bar.new(220, 18, color)
+	var b := Bar.new(bar_w, 18, color)
 	b.value = value
 	row.add_child(b)
 	var n := text(note, 18, NAVY)
-	n.custom_minimum_size = Vector2(130, 0)
+	n.custom_minimum_size = Vector2(note_w, 0)
 	row.add_child(n)
 	return row

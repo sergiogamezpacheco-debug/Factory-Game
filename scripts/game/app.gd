@@ -3,13 +3,11 @@ extends Node
 ## Cambia entre pantallas. La partida vive en el autoload Game.
 
 var screen: Screen
+var factory_uid: int = -1
 
 
 func _ready() -> void:
-	if Game.company.has_factory():
-		show_factory()
-	else:
-		show_map()
+	show_map()
 
 
 func _open(s: Screen) -> void:
@@ -20,25 +18,33 @@ func _open(s: Screen) -> void:
 	add_child(s)
 
 
-func show_map() -> void:
-	_open(MapScreen.new())
+func show_map(open_catalog: bool = false) -> void:
+	var s := MapScreen.new()
+	s.open_catalog_on_start = open_catalog
+	_open(s)
 
 
-func show_factory() -> void:
-	_open(FactoryScreen.new())
+func show_factory(uid: int = -1, panel: String = "") -> void:
+	var c: Company = Game.company
+	if c.factory_by_uid(uid).is_empty():
+		var list: Array[Dictionary] = c.factories()
+		if list.is_empty():
+			show_map()
+			return
+		uid = int(list[0]["uid"])
+	factory_uid = uid
+	var s := FactoryScreen.new()
+	s.uid = uid
+	s.open_panel = panel
+	_open(s)
 
 
 func show_lab() -> void:
 	_open(LabScreen.new())
 
 
-func show_minigame(script: Script, from_factory: bool) -> void:
+## uid < 0: modo práctica (sin efecto en la economía).
+func show_minigame(script: Script, uid: int = -1) -> void:
 	var s: MinigameScreen = script.new()
-	s.from_factory = from_factory
-	_open(s)
-
-
-func show_puzzle(puesto: int) -> void:
-	var s := PuzzleScreen.new()
-	s.puesto = puesto
+	s.uid = uid
 	_open(s)

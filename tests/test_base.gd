@@ -119,3 +119,103 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 		_ev(false, cb)
 		await frames(2)
 		await wait(0.2)
+
+
+func play_reception(rs: ReceptionScreen, shot_name: String = "") -> void:
+	var n: int = 0
+	while not rs.check.done() and n < 30 and not rs.finished:
+		n += 1
+		await until(func() -> bool: return not rs.busy and rs.box_node != null, 3.0)
+		var b: Dictionary = rs.check.current()
+		var target: Vector3 = ReceptionScreen.ZONES[int(b["kind"])] if rs.check.should_accept(b) else ReceptionScreen.REJECT
+		await swipe(rs.sp(rs.box_node.position + Vector3(0, 0.4, 0)), rs.sp(target))
+		if n == 3 and shot_name != "":
+			await shot(shot_name)
+		await wait(0.5)
+
+
+func play_packing(ps: PackingScreen, shot_name: String = "") -> void:
+	var guard: int = 0
+	while not ps.finished and guard < 90:
+		guard += 1
+		await wait(0.3)
+		if ps.phase == "choose":
+			await tap_named("Box%d" % ps.box.best_box())
+			await wait(0.4)
+		elif ps.phase == "fill":
+			var moved: bool = false
+			for i: int in 4:
+				if moved or ps.slots[i] == null:
+					continue
+				var k: int = int(ps.slots[i]["kind"])
+				var from: Vector2 = ps.sp((ps.slots[i]["node"] as Node3D).position + Vector3(0, 0.5, 0))
+				if ps.box.remaining(k) <= 0:
+					await swipe(from, ps.sp(PackingScreen.BIN))
+					moved = true
+					continue
+				for rot: bool in [false, true]:
+					if moved or (rot and k != PackingBox.PACK):
+						continue
+					for y: int in ps.box.size.y:
+						for x: int in ps.box.size.x:
+							if not moved and ps.box.fits(k, Vector2i(x, y), rot):
+								if rot != bool(ps.slots[i]["rot"]):
+									await touch(from)
+									await wait(0.2)
+								var c: Vector3 = ps._cell_center(Vector2i(x, y), PackingBox.piece_size(k, rot))
+								await swipe(from, ps.sp(Vector3(c.x, 1.0, c.z)))
+								moved = true
+			if guard == 6 and shot_name != "":
+				await shot(shot_name)
+		elif ps.phase == "seal":
+			var w: float = ps.box.size.x * PackingScreen.CELL
+			var a: Vector2 = ps.sp(PackingScreen.ORIGIN + Vector3(-w, 0, 0))
+			var b: Vector2 = ps.sp(PackingScreen.ORIGIN + Vector3(w, 0, 0))
+			for r: int in 3:
+				await swipe(a, b, 6)
+				await swipe(b, a, 6)
+			await wait(1.0)
+
+
+func play_loading(ls: LoadingScreen, shot_name: String = "") -> void:
+	var g2: int = 0
+	while not ls.load.done() and g2 < 20 and not ls.finished:
+		g2 += 1
+		await until(func() -> bool: return not ls.busy, 2.0)
+		var b: Dictionary = ls.load.next_box()
+		var col: int = 0 if ls.load.balance() > 0.0 else 1
+		var cell := Vector2i(-1, -1)
+		for c2: int in [col, 1 - col]:
+			for row: int in TruckLoad.ROWS:
+				if cell.x < 0 and TruckLoad.stop_for_row(row) == int(b["stop"]) and ls.load.cells[row * TruckLoad.COLS + c2] == null:
+					cell = Vector2i(c2, row)
+		await swipe(ls.sp(ls.queue_nodes[0].position + Vector3(0, 0.4, 0)), ls.sp(ls.cell_pos(cell)))
+		if g2 == 5 and shot_name != "":
+			await shot(shot_name)
+		await wait(0.4)
+
+
+func pinch(center: Vector2, from_d: float, to_d: float) -> void:
+	var st: Transform2D = get_viewport().get_screen_transform()
+	for i: int in 2:
+		var e := InputEventScreenTouch.new()
+		e.index = i
+		e.pressed = true
+		e.position = st * (center + Vector2((-1 if i == 0 else 1) * from_d / 2.0, 0))
+		Input.parse_input_event(e)
+	await frames(1)
+	for step: int in range(1, 7):
+		var d: float = lerpf(from_d, to_d, step / 6.0)
+		for i: int in 2:
+			var m := InputEventScreenDrag.new()
+			m.index = i
+			m.position = st * (center + Vector2((-1 if i == 0 else 1) * d / 2.0, 0))
+			Input.parse_input_event(m)
+		await frames(1)
+	for i: int in 2:
+		var e := InputEventScreenTouch.new()
+		e.index = i
+		e.pressed = false
+		e.position = st * center
+		Input.parse_input_event(e)
+	await frames(2)

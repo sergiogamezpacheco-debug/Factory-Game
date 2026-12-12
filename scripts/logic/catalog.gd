@@ -20,5 +20,27 @@ static func find(list_name: String, id: String) -> Dictionary:
 	return {}
 
 
-static func product(kind: int) -> Dictionary:
-	return data()["products"][kind]
+static func factory_type(id: String) -> Dictionary:
+	return find("factory_types", id)
+
+
+## Edificio del catálogo (fábrica o infraestructura).
+static func item(id: String) -> Dictionary:
+	var f: Dictionary = factory_type(id)
+	return f if not f.is_empty() else find("infra", id)
+
+
+static func is_factory(id: String) -> bool:
+	return not factory_type(id).is_empty()
+
+
+static func products(type_id: String) -> Array:
+	return factory_type(type_id).get("products", [])
+
+
+static func product(kind: int, type_id: String = "alimentacion") -> Dictionary:
+	return products(type_id)[kind]
+
+
+static func playable(type_id: String) -> bool:
+	return factory_type(type_id).has("products")

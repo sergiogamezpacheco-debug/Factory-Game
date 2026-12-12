@@ -15,18 +15,25 @@ var log: Array[String] = []
 var rng := RandomNumberGenerator.new()
 
 
-func _init(seed_value: int, today_day: int, extra_good: int = 1) -> void:
+## good_total < 0: albarán aleatorio (práctica). Si no, reparte good_total cajas buenas.
+func _init(seed_value: int, today_day: int, extra_good: int = 1, good_total: int = -1, defects: int = 3) -> void:
 	rng.seed = seed_value
 	today = today_day
-	for k: int in 4:
-		expected[k] = rng.randi_range(2, 3)
+	if good_total < 0:
+		for k: int in 4:
+			expected[k] = rng.randi_range(2, 3)
+	else:
+		for n: int in good_total:
+			expected[rng.randi_range(0, 3)] += 1
 	for k: int in 4:
 		for n: int in expected[k]:
 			boxes.append(_box(k, ""))
-	for d: String in DEFECTS:
-		boxes.append(_box(rng.randi_range(0, 3), d))
+	for n: int in defects:
+		boxes.append(_box(rng.randi_range(0, 3), DEFECTS[n % DEFECTS.size()]))
 	for n: int in extra_good:
-		boxes.append(_box(rng.randi_range(0, 3), ""))
+		var extra: Dictionary = _box(rng.randi_range(0, 3), "")
+		extra["extra"] = true
+		boxes.append(extra)
 	# Barajar sin que la primera caja sea defectuosa, para aprender el gesto.
 	for i: int in range(boxes.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
@@ -107,3 +114,20 @@ func accepted_total() -> int:
 	for v: int in received:
 		t += v
 	return t
+
+
+## Cajas reales (no sobrantes) ya revisadas.
+func real_boxes_seen() -> int:
+	var n: int = 0
+	for i: int in index:
+		if not boxes[i].get("extra", false):
+			n += 1
+	return n
+
+
+func defect_count_seen() -> int:
+	var n: int = 0
+	for i: int in index:
+		if str(boxes[i]["defect"]) != "":
+			n += 1
+	return n

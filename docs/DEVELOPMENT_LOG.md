@@ -49,3 +49,15 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 - Fábrica a nivel 1: un puesto por sección.
 - Pruebas: `test_minigames` (16), `test_lab` (juega los 4 con toques simulados), `test_game` (11).
 - Pendiente: integrar Recepción, Empaquetado y Expedición en la cadena económica; sonido; probar en móvil real.
+
+## 2026-12-12 — v0.4: mapa abierto, 3 fábricas, temporadas y cadena de secciones
+- Mapa de 48×48 casillas: zona mediana libre (20×20), cuatro zonas grandes bloqueadas (niveles 8, 12, 15 y 20) y carretera principal.
+- Cámara: arrastrar para moverse y pellizcar para acercar o alejar.
+- Catálogo con pestañas (Fábricas, Infraestructura, Decoración). Silueta verde (se puede), amarilla (sin carretera) o roja (no se puede); girar, confirmar y cancelar. Carreteras con conexión a la principal.
+- Nivel 1: Alimentación, Golosinas y Juguetería con atributos propios (rotación, velocidad, demanda y margen) y proveedores distintos. Segunda tanda en el nivel 5. Infraestructuras escalonadas.
+- Temporadas por calendario real (`Seasons`) y saturación de mercado.
+- Varias fábricas por empresa (`Company` v2, partida guardada v2: las partidas antiguas empiezan de cero).
+- Interior: 4 secciones encadenadas (Recepción → Producción → Empaquetado → Expedición), 1 puesto por sección en nivel 1, sin trabajadores al empezar, agencia con 3 candidatos (velocidad, precisión y sueldo) y mejora de fábrica.
+- Los minijuegos de Recepción, Empaquetado y Expedición funcionan con cualquier tipo de fábrica; Producción jugable solo en Alimentación (en Golosinas y Juguetería, de momento con trabajador).
+- El puzle tres en raya se ha movido a `legacy/` (fuera del juego).
+- Pruebas: economía (27), minijuegos (16), recorrido completo (17) y los 4 minijuegos jugados.
