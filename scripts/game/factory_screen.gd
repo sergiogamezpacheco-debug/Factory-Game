@@ -72,16 +72,17 @@ func _build_dynamic() -> void:
 	var shown: int = clampi(int(ceil((company.products[0] + company.products[1] + company.products[2] + company.products[3]) / 6.0)), 0, 6)
 	for i: int in shown:
 		Kit.m3(str(Catalog.product(i % 4)["model"]), dyn, Vector3(1.6 + (i % 3) * 1.1, 0, -6.2 + (i / 3) * 1.0), 0.8, i)
-	for i: int in 3:
-		var x: float = PX[i]
-		var open: bool = company.puesto_unlocked(i)
-		Kit.m3("station_red" if open else "station_grey", dyn, Vector3(x - 1.3, 0, -0.9), 0.85, 0.0)
-		Kit.m3("conveyor", dyn, Vector3(x + 0.6, 0, -0.9), 0.75, 0.0)
-		Kit.m3("chute_" + COLORS[i], dyn, Vector3(x + 2.1, 0, -0.5), 0.38, 0.0)
-		if bool(company.puestos[i]["worker"]):
-			Kit.m3("worker_work", dyn, Vector3(x + 0.3, 0, 0.5), 1.0, PI)
-		elif open:
-			Kit.m3("slot_marker", dyn, Vector3(x + 0.3, 0.02, 0.9), 0.9)
+	Kit.m3("station_blue", dyn, Vector3(-4.6, 0, -0.9), 0.85, 0.0)
+	Kit.m3("conveyor", dyn, Vector3(-2.6, 0, -0.9), 0.75, 0.0)
+	for n: int in 3:
+		Kit.m3(str(Catalog.product(n)["model"]), dyn, Vector3(-3.3 + n * 0.6, 0.58, -0.9), 0.9)
+	if bool(company.puestos[0]["worker"]):
+		Kit.m3("worker_work", dyn, Vector3(-2.6, 0, 0.4), 1.0, PI)
+	else:
+		Kit.m3("slot_marker", dyn, Vector3(-2.6, 0.02, 0.8), 0.9)
+	Kit.box3(dyn, Vector3(3.2, 0.85, 2.2), Vector3(3.6, 0.42, -0.9), Color("8a94a8"))
+	Kit.m3("open_box", dyn, Vector3(3.6, 0.85, -0.9), 0.45)
+	Kit.m3("slot_marker", dyn, Vector3(3.6, 0.02, 0.8), 0.9)
 	if not company.shipments.is_empty():
 		Kit.m3("truck", dyn, Vector3(3.6, 0, 11.6), 0.9, PI / 2)
 	Kit.m3("pallet_stack", dyn, Vector3(-3.0, 0, 6.8), 0.9)
@@ -95,12 +96,11 @@ func _process(delta: float) -> void:
 	_anim = 0.0
 	if company.stock <= 0:
 		return
-	for i: int in 3:
-		if bool(company.puestos[i]["worker"]):
-			var item: Node3D = Kit.m3(str(Catalog.product(randi() % 4)["model"]), plan, Vector3(PX[i] - 0.4, 0.58, -0.9), 0.35)
-			var tw := item.create_tween()
-			tw.tween_property(item, "position:x", PX[i] + 1.6, 1.1)
-			tw.tween_callback(item.queue_free)
+	if bool(company.puestos[0]["worker"]):
+		var item: Node3D = Kit.m3(str(Catalog.product(randi() % 4)["model"]), plan, Vector3(-3.6, 0.58, -0.9), 0.9)
+		var tw := item.create_tween()
+		tw.tween_property(item, "position:x", -1.6, 1.1)
+		tw.tween_callback(item.queue_free)
 
 
 func _card(at: Vector2, border: Color, build_fn: Callable, on_tap: Callable, node_name: String) -> void:
@@ -120,7 +120,7 @@ func _build_cards() -> void:
 	_card(_w(Vector3(-4.4, 2.6, -6.6)), Color("8d98b8"), func(c: VBoxContainer) -> void:
 		c.add_child(Kit.text("RECEPCIÓN", 18, Color("5a648c")))
 		c.add_child(Kit.text("Mercancía: %d" % company.stock, 22, Kit.NAVY))
-		c.add_child(Kit.text("Comprar ▶", 20, Color("d97a00"))), open_buy, "CardBuy")
+		c.add_child(Kit.text("Comprar ▶", 20, Color("d97a00"))), open_reception, "CardBuy")
 	_card(_w(Vector3(4.4, 3.2, -6.6)), Color("8d98b8"), func(c: VBoxContainer) -> void:
 		c.add_child(Kit.text("ALMACÉN", 18, Color("5a648c")))
 		var r := Kit.hbox(2)
@@ -128,34 +128,48 @@ func _build_cards() -> void:
 			r.add_child(Kit.thumb(str(Catalog.product(k)["model"]), 34))
 			r.add_child(Kit.text(str(company.products[k]), 20, Kit.NAVY))
 		c.add_child(r), open_orders, "CardStore")
-	for i: int in 3:
-		var border: Color = Kit.GREEN if bool(company.puestos[i]["worker"]) else (Kit.ORANGE if company.can_play(i) else Color("8d98b8"))
-		var idx: int = i
-		_card(_w(Vector3(PX[i], 2.6, -0.9)), border, func(c: VBoxContainer) -> void:
-			c.add_child(Kit.text("Puesto %d" % (idx + 1), 20, Kit.NAVY))
-			if not company.puesto_unlocked(idx):
-				var r := Kit.hbox(4)
-				r.add_child(Kit.icon("lock", 26))
-				r.add_child(Kit.text("Nivel %d" % company.puesto_unlock_level(idx), 18, Kit.NAVY))
-				c.add_child(r)
-			elif bool(company.puestos[idx]["worker"]):
-				c.add_child(Kit.text("Automático", 18, Color("2a8a3a")))
-				var b := Bar.new(150, 14, Kit.GREEN)
-				b.value = float(company.puestos[idx]["carry"])
-				c.add_child(b)
-			elif company.can_play(idx):
-				c.add_child(Kit.text("▶ JUGAR", 22, Color("d97a00")))
-			else:
-				c.add_child(Kit.text("Sin mercancía", 18, Kit.RED)), open_puesto.bind(idx), "CardPuesto%d" % i)
+	var border: Color = Kit.GREEN if bool(company.puestos[0]["worker"]) else (Kit.ORANGE if company.can_play(0) else Color("8d98b8"))
+	_card(_w(Vector3(-3.4, 2.6, -0.9)), border, func(c: VBoxContainer) -> void:
+		c.add_child(Kit.text("PRODUCCIÓN", 18, Color("5a648c")))
+		if bool(company.puestos[0]["worker"]):
+			c.add_child(Kit.text("Automático", 18, Color("2a8a3a")))
+			var b := Bar.new(150, 14, Kit.GREEN)
+			b.value = float(company.puestos[0]["carry"])
+			c.add_child(b)
+		elif company.can_play(0):
+			c.add_child(Kit.text("▶ ENVASAR", 22, Color("d97a00")))
+		else:
+			c.add_child(Kit.text("Sin mercancía", 18, Kit.RED)), open_puesto.bind(0), "CardPuesto0")
+	_card(_w(Vector3(3.6, 2.4, -0.9)), Color("8d98b8"), func(c: VBoxContainer) -> void:
+		c.add_child(Kit.text("EMPAQUETADO", 18, Color("5a648c")))
+		c.add_child(Kit.text("Práctica ▶", 20, Color("d97a00"))), func() -> void: app.show_minigame(PackingScreen, false), "CardPacking")
 	_card(_w(Vector3(0, 2.0, 6.8)), Color("8d98b8"), func(c: VBoxContainer) -> void:
 		c.add_child(Kit.text("EXPEDICIÓN", 18, Color("5a648c")))
 		c.add_child(Kit.text("%d en camino · %d pedidos" % [company.shipments.size(), company.orders.size()], 20, Kit.NAVY))
-		c.add_child(Kit.text("Ver pedidos ▶", 20, Color("d97a00"))), open_orders, "CardShip")
+		c.add_child(Kit.text("Ver pedidos ▶", 20, Color("d97a00"))), open_expedition, "CardShip")
+
+
+func open_reception() -> void:
+	open_buy()
+	var col: Node = ui.find_child("Buy", true, false).get_parent().get_parent()
+	var b := Kit.button("CONTROL DE ENTRADA (práctica)", Kit.BLUE, 20, 0, 64)
+	b.name = "PracticeReception"
+	b.pressed.connect(func() -> void: app.show_minigame(ReceptionScreen, false))
+	col.add_child(b)
+
+
+func open_expedition() -> void:
+	open_orders()
+	var col: Node = ui.find_child("Close", true, false).get_parent().get_parent()
+	var b := Kit.button("CARGAR CAMIÓN (práctica)", Kit.BLUE, 20, 0, 64)
+	b.name = "PracticeLoading"
+	b.pressed.connect(func() -> void: app.show_minigame(LoadingScreen, false))
+	col.add_child(b)
 
 
 func open_puesto(i: int) -> void:
 	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Puesto %d · Clasificación" % (i + 1))
+	var col := Kit.modal(ui, "Producción · Línea de envasado")
 	var w: Dictionary = Catalog.data()["worker"]
 	var row := Kit.hbox(14)
 	if not company.puesto_unlocked(i):
@@ -172,16 +186,16 @@ func open_puesto(i: int) -> void:
 			Kit.close_modals(ui))
 		row.add_child(f)
 	else:
-		var t := Kit.text("Juega tú: clasifica %d unidades en 1-2 minutos. Ganas experiencia, monedas y estrellas." % company.task_size(), 22, Kit.NAVY)
+		var t := Kit.text("Juega tú: envasa la mercancía en 1-2 minutos (1 unidad por botella). Ganas productos, experiencia y monedas.", 22, Kit.NAVY)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size = Vector2(600, 0)
 		col.add_child(t)
-		if company.stock < company.task_size():
-			col.add_child(Kit.text("Necesitas %d de mercancía (tienes %d)" % [company.task_size(), company.stock], 20, Kit.RED))
+		if company.stock < 1:
+			col.add_child(Kit.text("Necesitas mercancía: cómprala en Recepción", 20, Kit.RED))
 		var play := Kit.button("JUGAR", Kit.ORANGE, 30, 220, 76)
 		play.name = "Play"
 		play.disabled = not company.can_play(i)
-		play.pressed.connect(func() -> void: app.show_puzzle(i))
+		play.pressed.connect(func() -> void: app.show_minigame(FillingScreen, true))
 		row.add_child(play)
 		var hire := Kit.button("CONTRATAR\n%d" % int(w["hire"]), Kit.GREEN, 20, 170, 76)
 		hire.name = "Hire"

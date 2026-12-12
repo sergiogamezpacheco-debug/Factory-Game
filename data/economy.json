@@ -1,34 +1,178 @@
 {
  "version": 1,
- "start": {"coins": 1200, "gems": 20},
+ "start": {
+  "coins": 1200,
+  "gems": 20
+ },
  "base_price": 7.0,
  "products": [
-  {"id": "fruta", "name": "Fruta", "model": "crate", "color": "red"},
-  {"id": "leche", "name": "Leche", "model": "barrel", "color": "blue"},
-  {"id": "galletas", "name": "Galletas", "model": "box", "color": "yellow"},
-  {"id": "aceite", "name": "Aceite", "model": "bottle", "color": "green"}
+  {
+   "id": "zumo",
+   "name": "Zumo",
+   "model": "drink_zumo",
+   "color": "orange",
+   "liquid": "ff9f1c"
+  },
+  {
+   "id": "leche",
+   "name": "Leche",
+   "model": "drink_leche",
+   "color": "white",
+   "liquid": "f4f4ef"
+  },
+  {
+   "id": "agua",
+   "name": "Agua",
+   "model": "drink_agua",
+   "color": "blue",
+   "liquid": "8fd3ff"
+  },
+  {
+   "id": "aceite",
+   "name": "Aceite",
+   "model": "drink_aceite",
+   "color": "yellow",
+   "liquid": "d8c22a"
+  }
  ],
  "factory_types": [
-  {"id": "alimentacion", "name": "Alimentación", "level": 1, "cost": 600, "desc": "Productos básicos. Poco margen, ideal para empezar."},
-  {"id": "limpieza", "name": "Limpieza e higiene", "level": 4, "cost": 2500, "desc": "Detergentes y papel. Margen bajo, mucha demanda."},
-  {"id": "textil", "name": "Textil", "level": 7, "cost": 6000, "desc": "Ropa y tejidos. Temporadas de demanda."},
-  {"id": "quimica", "name": "Química y plásticos", "level": 10, "cost": 12000, "desc": "Envases y plásticos. Genera muchos residuos."},
-  {"id": "metalurgia", "name": "Metalurgia", "level": 14, "cost": 25000, "desc": "Acero y cobre para otras fábricas."},
-  {"id": "electronica", "name": "Electrónica", "level": 18, "cost": 50000, "desc": "Componentes y chips. Margen alto."},
-  {"id": "tecnologia", "name": "Alta tecnología", "level": 25, "cost": 120000, "desc": "Móviles, robots y baterías. El mayor margen."}
+  {
+   "id": "alimentacion",
+   "name": "Alimentación",
+   "level": 1,
+   "cost": 600,
+   "desc": "Productos básicos. Poco margen, ideal para empezar."
+  },
+  {
+   "id": "limpieza",
+   "name": "Limpieza e higiene",
+   "level": 4,
+   "cost": 2500,
+   "desc": "Detergentes y papel. Margen bajo, mucha demanda."
+  },
+  {
+   "id": "textil",
+   "name": "Textil",
+   "level": 7,
+   "cost": 6000,
+   "desc": "Ropa y tejidos. Temporadas de demanda."
+  },
+  {
+   "id": "quimica",
+   "name": "Química y plásticos",
+   "level": 10,
+   "cost": 12000,
+   "desc": "Envases y plásticos. Genera muchos residuos."
+  },
+  {
+   "id": "metalurgia",
+   "name": "Metalurgia",
+   "level": 14,
+   "cost": 25000,
+   "desc": "Acero y cobre para otras fábricas."
+  },
+  {
+   "id": "electronica",
+   "name": "Electrónica",
+   "level": 18,
+   "cost": 50000,
+   "desc": "Componentes y chips. Margen alto."
+  },
+  {
+   "id": "tecnologia",
+   "name": "Alta tecnología",
+   "level": 25,
+   "cost": 120000,
+   "desc": "Móviles, robots y baterías. El mayor margen."
+  }
  ],
  "suppliers": [
-  {"id": "agro", "name": "AgroBásico", "quality": "Normal", "quality_mult": 1.0, "unit_price": 4.0, "variation": 0.25, "reliability": 0.8, "lot": 30},
-  {"id": "granja", "name": "Granja Verde", "quality": "Buena", "quality_mult": 1.2, "unit_price": 5.6, "variation": 0.12, "reliability": 0.92, "lot": 30},
-  {"id": "premium", "name": "Selección Premium", "quality": "Excelente", "quality_mult": 1.5, "unit_price": 8.2, "variation": 0.05, "reliability": 0.98, "lot": 30}
+  {
+   "id": "agro",
+   "name": "AgroBásico",
+   "quality": "Normal",
+   "quality_mult": 1.0,
+   "unit_price": 4.0,
+   "variation": 0.25,
+   "reliability": 0.8,
+   "lot": 30
+  },
+  {
+   "id": "granja",
+   "name": "Granja Verde",
+   "quality": "Buena",
+   "quality_mult": 1.2,
+   "unit_price": 5.6,
+   "variation": 0.12,
+   "reliability": 0.92,
+   "lot": 30
+  },
+  {
+   "id": "premium",
+   "name": "Selección Premium",
+   "quality": "Excelente",
+   "quality_mult": 1.5,
+   "unit_price": 8.2,
+   "variation": 0.05,
+   "reliability": 0.98,
+   "lot": 30
+  }
  ],
  "logistics": [
-  {"id": "expres", "name": "Reparto Exprés", "time": 40, "efficacy": 0.85, "fee": 15},
-  {"id": "total", "name": "Logística Total", "time": 75, "efficacy": 0.93, "fee": 11},
-  {"id": "lento", "name": "TransLento", "time": 150, "efficacy": 0.98, "fee": 6}
+  {
+   "id": "expres",
+   "name": "Reparto Exprés",
+   "time": 40,
+   "efficacy": 0.85,
+   "fee": 15
+  },
+  {
+   "id": "total",
+   "name": "Logística Total",
+   "time": 75,
+   "efficacy": 0.93,
+   "fee": 11
+  },
+  {
+   "id": "lento",
+   "name": "TransLento",
+   "time": 150,
+   "efficacy": 0.98,
+   "fee": 6
+  }
  ],
- "clients": ["Tienda del barrio", "Supermercado Sol", "Restaurante La Plaza", "Comedor escolar", "Bar Central", "Frutería Ana"],
- "worker": {"hire": 150, "salary_per_min": 2.0, "seconds_per_unit": 8.0},
- "puesto": {"target_per_kind": 5, "moves": 20, "time": 120},
- "offline_cap_seconds": 7200
+ "clients": [
+  "Tienda del barrio",
+  "Supermercado Sol",
+  "Restaurante La Plaza",
+  "Comedor escolar",
+  "Bar Central",
+  "Frutería Ana"
+ ],
+ "worker": {
+  "hire": 150,
+  "salary_per_min": 2.0,
+  "seconds_per_unit": 8.0
+ },
+ "puesto": {
+  "target_per_kind": 5,
+  "moves": 20,
+  "time": 120
+ },
+ "offline_cap_seconds": 7200,
+ "filling": {
+  "bottles": 10,
+  "time": 90
+ },
+ "reception": {
+  "boxes": 14,
+  "time": 100
+ },
+ "packing": {
+  "orders": 3,
+  "time": 120
+ },
+ "loading": {
+  "time": 90
+ }
 }

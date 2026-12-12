@@ -122,7 +122,7 @@ func nav(active: int) -> void:
 	Kit.place(ui, bar, Vector2(0, screen_h() - 112), Vector2(720, 112))
 	var row := Kit.hbox(0)
 	bar.add_child(row)
-	var items: Array = [["tree", "MAPA"], ["station_red", "FÁBRICA"], ["box", "PEDIDOS"], ["truck", "SOCIOS"], ["gear", "MERCADO"]]
+	var items: Array = [["tree", "MAPA"], ["station_red", "FÁBRICA"], ["box", "PEDIDOS"], ["truck", "SOCIOS"], ["drink_zumo", "MINIJUEGOS"]]
 	for i: int in items.size():
 		var cell := Kit.panel(Color("5aa0ff") if i == active else Color(0, 0, 0, 0), 0, 0, 2)
 		(cell.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
@@ -150,7 +150,7 @@ func _nav_pressed(i: int) -> void:
 		3:
 			open_partners()
 		4:
-			toast("El mercado entre jugadores llegará en una fase posterior")
+			app.show_lab()
 
 
 # ---------------------------------------------------------------- ventanas comunes

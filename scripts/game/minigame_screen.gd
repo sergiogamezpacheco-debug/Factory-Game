@@ -1,0 +1,187 @@
+class_name MinigameScreen
+extends Screen
+## Base de los minijuegos de sección: objetivo, tiempo, aviso, resultado y utilidades táctiles.
+
+var from_factory: bool = false
+var time_left: float = 90.0
+var finished: bool = false
+var _timer_l: Label
+var _bar: Bar
+var _info: Label
+var _info_panel: PanelContainer
+
+
+func section() -> String:
+	return ""
+
+
+func objective() -> String:
+	return ""
+
+
+func build() -> void:
+	setup_world()
+	top_bar()
+	var obj := Kit.panel(Kit.WHITE, 22, 6, 12)
+	var col := Kit.vbox(8)
+	var t := Kit.text(objective(), 23, Kit.NAVY)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(560, 0)
+	col.add_child(t)
+	var row := Kit.hbox(10)
+	_bar = Bar.new(430, 24, Color("ffbe1f"), true)
+	row.add_child(_bar)
+	row.add_child(Kit.icon("timer", 34))
+	_timer_l = Kit.text("", 26, Kit.NAVY)
+	_timer_l.custom_minimum_size = Vector2(70, 0)
+	row.add_child(_timer_l)
+	col.add_child(row)
+	obj.add_child(col)
+	Kit.place(ui, obj, Vector2(70, 120), Vector2(580, 0))
+	setup_ui()
+
+
+func title() -> String:
+	return section().to_upper()
+
+
+func setup_world() -> void:
+	pass
+
+
+func setup_ui() -> void:
+	pass
+
+
+func process_game(_delta: float) -> void:
+	pass
+
+
+## Devuelve {"stars": int, "lines": Array[String]}.
+func results() -> Dictionary:
+	return {"stars": 1, "lines": []}
+
+
+func set_progress(v: float) -> void:
+	_bar.value = v
+
+
+func info(text_value: String, y: float = -1.0) -> void:
+	if _info == null:
+		_info_panel = Kit.panel(Color(1, 1, 1, 0.94), 20, 5, 10)
+		_info = Kit.text("", 23, Kit.NAVY)
+		_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_info.custom_minimum_size = Vector2(620, 0)
+		_info_panel.add_child(_info)
+		Kit.place(ui, _info_panel, Vector2(30, y if y >= 0.0 else screen_h() - 250))
+	_info.text = text_value
+
+
+func _process(delta: float) -> void:
+	if finished:
+		return
+	time_left = maxf(0.0, time_left - delta)
+	var t: int = int(ceil(time_left))
+	_timer_l.text = "%d:%02d" % [t / 60, t % 60]
+	_timer_l.label_settings.font_color = Kit.RED if t <= 15 else Kit.NAVY
+	process_game(delta)
+	if time_left <= 0.0 and not finished:
+		end_game("¡Se acabó el tiempo!")
+
+
+func end_game(reason: String) -> void:
+	if finished:
+		return
+	finished = true
+	var r: Dictionary = results()
+	await get_tree().create_timer(0.7).timeout
+	var col := Kit.modal(ui, reason)
+	var stars := StarRow.new(56.0)
+	stars.filled = int(r["stars"])
+	col.add_child(stars)
+	for line: String in r["lines"]:
+		var l := Kit.text(line, 24, Kit.NAVY)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(600, 0)
+		col.add_child(l)
+	if not from_factory:
+		col.add_child(Kit.text("Modo práctica: no cambia tu economía", 18, Color("5a648c")))
+	var row := Kit.hbox(14)
+	var back := Kit.button("A LA FÁBRICA" if from_factory else "MINIJUEGOS", Kit.BLUE, 24, 250, 76)
+	back.name = "Back"
+	back.pressed.connect(func() -> void:
+		if from_factory:
+			app.show_factory()
+		else:
+			app.show_lab())
+	row.add_child(back)
+	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
+	again.name = "Again"
+	again.disabled = not can_retry()
+	again.pressed.connect(func() -> void: app.show_minigame(get_script(), from_factory))
+	row.add_child(again)
+	col.add_child(row)
+
+
+func can_retry() -> bool:
+	return true
+
+
+# ---------------------------------------------------------------- utilidades
+func plane_point(p: Vector2, y: float) -> Vector3:
+	var o: Vector3 = cam.project_ray_origin(p)
+	var d: Vector3 = cam.project_ray_normal(p)
+	if absf(d.y) < 0.0001:
+		return o
+	return o + d * ((y - o.y) / d.y)
+
+
+func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
+	var l := Kit.text(t, 44, Color("7dff8a") if good else Color("ff6b6b"), 12, Color("1d2b5e"))
+	ui.add_child(l)
+	l.reset_size()
+	var s: Vector2 = l.get_combined_minimum_size()
+	l.position = Vector2(clampf(at.x - s.x / 2.0, 10, 710 - s.x), at.y - s.y / 2.0)
+	l.pivot_offset = s / 2.0
+	l.scale = Vector2.ONE * 0.4
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(l.queue_free)
+	if not good:
+		Input.vibrate_handheld(50)
+
+
+func burst(at: Vector3, color: Color, amount: int = 12) -> void:
+	var p := CPUParticles3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.06
+	mesh.height = 0.12
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = m
+	p.mesh = mesh
+	p.amount = amount
+	p.lifetime = 0.5
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 3.5
+	p.position = at
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.9).timeout.connect(p.queue_free)
+
+
+func liquid(kind: int) -> Color:
+	return Color(str(Catalog.product(kind)["liquid"]))
+
+
+func stars_text(n: int) -> String:
+	return "★".repeat(n) + "☆".repeat(3 - n)

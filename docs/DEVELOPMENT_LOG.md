@@ -36,3 +36,16 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 - Lógica en `scripts/logic` (Catalog, Company, MatchBoard, PuzzleSession); vista en `scripts/game`.
 - Pruebas: economía (24 correctas) y recorrido completo con toques simulados (11 correctas).
 - Pendiente: sonido, tutorial, mejoras de fábrica, otras secciones y probar en móvil real.
+
+## 2026-12-12 — v0.3: minijuegos de las secciones de Alimentación (validación)
+- Decisiones: calendario real para temporadas; el puzle tipo Candy Crush queda en el código pero fuera del juego; mapa con zona mediana libre y zonas grandes bloqueadas; validar primero los minijuegos de Alimentación.
+- Productos de Alimentación ahora envasados: zumo, leche, agua y aceite.
+- Minijuegos nuevos (lógica en `scripts/logic`, vista en `scripts/game`):
+  - Recepción · Control de entrada (`ReceptionCheck`, `ReceptionScreen`).
+  - Producción · Línea de envasado (`FillingLine`, `FillingScreen`): es el puesto real de la fábrica.
+  - Empaquetado · Preparar pedido (`PackingBox`, `PackingScreen`).
+  - Expedición · Cargar el camión (`TruckLoad`, `LoadingScreen`).
+- Pantalla «Minijuegos» (pestaña inferior) para practicarlos sin afectar a la economía.
+- Fábrica a nivel 1: un puesto por sección.
+- Pruebas: `test_minigames` (16), `test_lab` (juega los 4 con toques simulados), `test_game` (11).
+- Pendiente: integrar Recepción, Empaquetado y Expedición en la cadena económica; sonido; probar en móvil real.

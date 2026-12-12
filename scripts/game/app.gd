@@ -28,6 +28,16 @@ func show_factory() -> void:
 	_open(FactoryScreen.new())
 
 
+func show_lab() -> void:
+	_open(LabScreen.new())
+
+
+func show_minigame(script: Script, from_factory: bool) -> void:
+	var s: MinigameScreen = script.new()
+	s.from_factory = from_factory
+	_open(s)
+
+
 func show_puzzle(puesto: int) -> void:
 	var s := PuzzleScreen.new()
 	s.puesto = puesto

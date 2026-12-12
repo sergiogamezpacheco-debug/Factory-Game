@@ -131,7 +131,20 @@ func task_size() -> int:
 
 
 func can_play(i: int) -> bool:
-	return has_factory() and puesto_unlocked(i) and not bool(puestos[i]["worker"]) and stock >= task_size()
+	return has_factory() and puesto_unlocked(i) and not bool(puestos[i]["worker"]) and stock >= 1
+
+
+## Resultado de un minijuego de sección: consume mercancía y suma productos.
+func finish_section(used: int, made: Array[int], stars: int) -> Dictionary:
+	stock = maxi(0, stock - used)
+	for k: int in mini(made.size(), products.size()):
+		products[k] += made[k]
+	var gained_xp: int = 10 + stars * 10
+	var gained_coins: int = stars * 5
+	coins += gained_coins
+	add_xp(gained_xp)
+	changed.emit()
+	return {"xp": gained_xp, "coins": gained_coins}
 
 
 func new_session(seed_value: int = 0) -> PuzzleSession:

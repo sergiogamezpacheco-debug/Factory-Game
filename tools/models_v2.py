@@ -499,6 +499,162 @@ for c in ("red", "yellow", "green", "blue"):
 for p in ("idle", "cheer", "tablet", "work"):
     MODELS[f"worker_{p}"] = (lambda p=p: worker(p)); MODELS[f"worker_{p}_g"] = (lambda p=p: worker(p, "helmet_g"))
 
+# ---------------- golosinas ----------------
+def jar(content="white", lid="red"):
+    m = Mesh()
+    m.lathe([(0, 0), (.22, 0), (.25, .04), (.25, .48), (.21, .54), (.2, .58), (0, .58)], color=content, seg=16)
+    m.lathe([(.256, .12), (.256, .32)], color="white", seg=16)
+    m.lathe([(0, .56), (.23, .56), (.23, .68), (.2, .7), (0, .7)], color=lid, seg=16)
+    m.rbox((.03, .3, .02), (.12, .3, .23), "white", .01)
+    return m
+
+def pot():
+    m = Mesh()
+    m.lathe([(0, 0), (.7, 0), (.76, .05), (.76, .78), (.8, .83), (.72, .86), (.69, .12), (0, .12)], color="silver", seg=22)
+    for s in (1, -1):
+        m.rbox((.28, .08, .16), (s * .9, .7, 0), "black", .04)
+    return m
+
+def stove():
+    m = Mesh()
+    m.rbox((2.0, .9, 1.6), (0, .45, 0), "steel_d", .1)
+    m.rbox((2.05, .1, 1.65), (0, .92, 0), "black", .04)
+    m.lathe([(.55, .96), (.6, .98), (.55, 1.0), (.5, .98)], color="orange", seg=20)
+    for i, x in enumerate((-.6, -.3, 0)):
+        cyl(m, .08, .06, (x, .5, .8), ("red", "silver", "silver")[i], axis="z")
+    return m
+
+def mold_tray(n=6):
+    m = Mesh()
+    m.rbox((n * .62 + .2, .14, .8), (0, .07, 0), "steel", .05)
+    for i in range(n):
+        x = (i - (n - 1) / 2) * .62
+        m.rbox((.5, .03, .5), (x, .15, 0), "slate_d", .1)
+        for (dx, dz, sx, sz) in ((0, .27, .56, .06), (0, -.27, .56, .06), (.27, 0, .06, .56), (-.27, 0, .06, .56)):
+            m.rbox((sx, .1, sz), (x + dx, .18, dz), "silver", .02, seg=1)
+    return m
+
+def candy(col="red"):
+    m = Mesh(); d = col + "_d" if col + "_d" in PALETTE else col
+    m.ball((.2, .13, .13), (0, .14, 0), col, seg=12, rings=8)
+    end = Mesh(); end.lathe([(0, 0), (.1, .14), (.11, .16), (0, .17)], (0, 0, 0), d, seg=8, axis="x")
+    m.add(end, (.17, .14, 0)); m.add(end, (-.17, .14, 0), ry=math.pi)
+    m.ball((.06, .03, .03), (-.05, .24, .06), "white", seg=8)
+    return m
+
+# ---------------- juguetería ----------------
+def crack(m, y, w=.9, z=.0):
+    xs = np.linspace(-w / 2, w / 2, 6)
+    for i in range(5):
+        a, b = xs[i], xs[i + 1]
+        dz = .08 if i % 2 else -.08
+        L = math.hypot(b - a, .16)
+        m.rbox((L, .025, .04), ((a + b) / 2, y, z + dz / 2), "black", .01, rz=0) if False else None
+        seg = Mesh(); seg.rbox((L, .03, .04), (0, 0, 0), "black", .01)
+        m.add(seg, ((a + b) / 2, y, z), ry=math.atan2(dz * 2, b - a))
+
+def toy_chassis(cracked=False):
+    m = Mesh()
+    m.rbox((1.4, .12, .62), (0, .22, 0), "steel", .04)
+    for x in (-.45, .45):
+        cyl(m, .04, .9, (x, .2, -.45), "silver", axis="z", seg=8)
+    if cracked:
+        crack(m, .29, 1.0)
+    return m
+
+def toy_wheel(cracked=False):
+    m = Mesh()
+    cyl(m, .2, .14, (0, .2, -.07), "rubber", axis="z", seg=16)
+    cyl(m, .1, .16, (0, .2, -.08), "silver", axis="z", seg=10)
+    if cracked:
+        m.rbox((.05, .2, .17), (.06, .27, 0), "white", .01, rz=.5)
+    return m
+
+def toy_body(col="red", cracked=False):
+    m = Mesh()
+    m.rbox((1.35, .32, .66), (0, .45, 0), col, .12)
+    m.rbox((.72, .3, .56), (-.08, .72, 0), col, .12)
+    m.rbox((.6, .2, .58), (-.08, .74, 0), "glassb_l", .08)
+    m.rbox((.74, .2, .5), (-.08, .74, 0), "glassb_l", .08)
+    for z in (-.22, .22):
+        m.ball((.06, .05, .04), (.68, .48, z), "yellow", seg=8)
+    if cracked:
+        crack(m, .62, .9, .0); crack(m, .5, .9, .33)
+    return m
+
+def toy_spoiler(col="red"):
+    m = Mesh()
+    for z in (-.18, .18):
+        m.rbox((.06, .18, .06), (0, .09, z), "black", .02)
+    m.rbox((.24, .05, .66), (0, .2, 0), col, .02)
+    return m
+
+def toy_car(col="red"):
+    m = Mesh()
+    m.add(toy_chassis()); m.add(toy_body(col), (0, 0, 0))
+    for x in (-.45, .45):
+        for z in (-.38, .38):
+            m.add(toy_wheel(), (x, 0, z))
+    m.add(toy_spoiler(col), (-.58, .6, 0))
+    return m
+
+PALETTE.update({"sugar": "#fbfbf6", "glucose": "#f3c34f", "straw": "#ff7fa8", "mint": "#7fe0c4", "lemon": "#ffe066",
+                "red_l": "#ff8f97", "candy_y": "#ffd23f"})
+for c in ("red", "blue", "yellow", "green"):
+    MODELS[f"candy_{c}"] = (lambda c=c: candy(c))
+    MODELS[f"toy_body_{c}"] = (lambda c=c: toy_body(c))
+    MODELS[f"toy_spoiler_{c}"] = (lambda c=c: toy_spoiler(c))
+    MODELS[f"toy_car_{c}"] = (lambda c=c: toy_car(c))
+MODELS.update({
+    "jar_sugar": lambda: jar("sugar", "blue"), "jar_glucose": lambda: jar("glucose", "orange"),
+    "jar_red": lambda: jar("red", "white"), "jar_blue": lambda: jar("blue", "white"), "jar_green": lambda: jar("green", "white"),
+    "jar_straw": lambda: jar("straw", "red"), "jar_mint": lambda: jar("mint", "green"), "jar_lemon": lambda: jar("lemon", "yellow"),
+    "pot": pot, "stove": stove, "mold_tray": mold_tray,
+    "toy_chassis": toy_chassis, "toy_chassis_cracked": lambda: toy_chassis(True), "toy_wheel": toy_wheel,
+    "toy_wheel_cracked": lambda: toy_wheel(True), "toy_body_red_cracked": lambda: toy_body("red", True),
+    "toy_body_blue_cracked": lambda: toy_body("blue", True),
+})
+
+# ---------------- alimentación (envasados) ----------------
+PALETTE.update({"zumo": "#ff9f1c", "zumo_d": "#c96e00", "zumo_l": "#ffd08a", "leche": "#f6f6f0", "leche_d": "#2f74d8", "leche_l": "#ffffff",
+                "agua": "#8fd3ff", "agua_d": "#2f74d8", "agua_l": "#e0f4ff", "aceite": "#d8c22a", "aceite_d": "#3b8f2e", "aceite_l": "#f5ec9a",
+                "stain": "#6f5a3c"})
+
+def drink(col):
+    m = Mesh()
+    m.lathe([(0, 0), (.15, 0), (.17, .03), (.17, .42), (.14, .5), (.075, .6), (.068, .7)], color=col, seg=16)
+    m.lathe([(.078, .68), (.083, .7), (.083, .78), (0, .78)], color=col + "_d", seg=12)
+    m.lathe([(.176, .16), (.176, .34)], color="white", seg=16)
+    m.ball((.06, .06, .02), (0, .25, .18), col + "_d", seg=8)
+    m.rbox((.03, .2, .02), (.08, .38, .15), col + "_l", .01)
+    return m
+
+def pack(col):
+    m = Mesh()
+    for x in (-.2, .2):
+        m.add(drink(col), (x, 0, 0), s=.95)
+    m.rbox((.82, .3, .42), (0, .2, 0), "glassb_l", .08)
+    m.rbox((.84, .06, .44), (0, .3, 0), col + "_d", .03)
+    return m
+
+def box_dent():
+    m = box()
+    o = Mesh(); o.add(m, (0, 0, 0), rz=.08, s=(1.0, .86, 1.0))
+    for (x, y, z) in ((.2, .3, .38), (-.25, .42, .38), (.38, .25, .1)):
+        o.ball((.09, .06, .03), (x, y, z), "kraft_d", seg=8)
+    o.rbox((.3, .03, .3), (.2, .49, .2), "kraft_d", .05, rz=.3)
+    return o
+
+def box_wet():
+    m = box()
+    m.rbox((.42, .3, .012), (.12, .22, .376), "stain", .08)
+    m.rbox((.38, .012, .3), (-.1, .567, .15), "stain", .08)
+    return m
+
+for k in ("zumo", "leche", "agua", "aceite"):
+    MODELS[f"drink_{k}"] = (lambda k=k: drink(k))
+MODELS.update({"pack_agua": lambda: pack("agua"), "box_dent": box_dent, "box_wet": box_wet})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     tris = {k: f().save(k) for k, f in MODELS.items()}
