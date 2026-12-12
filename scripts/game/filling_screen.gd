@@ -19,6 +19,8 @@ var gauge: Control
 var hold_b: Button
 var cap_b: Button
 var crate_count: int = 0
+## Multiplicador de la velocidad del tapón (pruebas automáticas).
+var cap_speed: float = 1.0
 
 
 func section() -> String:
@@ -77,6 +79,7 @@ func setup_ui() -> void:
 	row.add_child(hold_b)
 	cap_b = Kit.button("¡TAPAR!", Kit.RED, 30, 230, 110)
 	cap_b.name = "Cap"
+	cap_b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	cap_b.pressed.connect(_cap)
 	row.add_child(cap_b)
 	Kit.place(ui, row, Vector2(0, screen_h() - 150))
@@ -154,7 +157,7 @@ func process_game(delta: float) -> void:
 			_release()
 		_set_level(minf(line.level, 1.0))
 	elif phase == "cap":
-		cap_t += delta
+		cap_t += delta * cap_speed
 		cap_node.position.x = CAP_X + sin(cap_t * (3.2 + line.index * 0.12)) * 0.9
 
 

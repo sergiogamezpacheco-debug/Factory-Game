@@ -252,8 +252,9 @@ Cada versión llega con APK y capturas para probar.
 
 ---
 
-## 7. Decisiones pendientes
-1. ¿Temporadas por **calendario real** (propuesta) o por un calendario propio del juego más rápido?
-2. ¿El puzle actual estilo Candy Crush se **elimina** o se guarda como **minijuego de eventos**?
-3. ¿Se compra terreno por bloques (propuesta) o el mapa entero está disponible desde el principio?
-4. ¿Empezamos por v0.3 (mapa y fábricas) o prefieres ver antes un puzle nuevo (por ejemplo la línea de envasado) para validar el enfoque?
+## 7. Decisiones tomadas (12/12/2026)
+1. Temporadas con el **calendario real**.
+2. El puzle tipo Candy Crush **se guarda en el código pero queda fuera** del juego.
+3. Mapa: una **zona mediana disponible** y las demás zonas grandes bloqueadas.
+4. **Primero se validan los minijuegos** de las secciones de **Alimentación** (Recepción, Envasado, Empaquetado y Expedición). Están en el APK v0.3, en la pestaña «Minijuegos».
+5. Alimentación, Golosinas y Juguetería son **fábricas independientes**, cada una con sus propias secciones.

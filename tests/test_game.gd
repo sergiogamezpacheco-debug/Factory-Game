@@ -39,7 +39,7 @@ func _ready() -> void:
 	check(fs.finished, "la partida termina")
 	await shot("10_resultado")
 	var sorted_total: int = c.products[0] + c.products[1] + c.products[2] + c.products[3]
-	check(sorted_total == fs.line.good_total() and c.stock == stock_before - fs.line.used, "productos envasados y mercancía consumida")
+	check(fs.line.good_total() > 0 and sorted_total == fs.line.good_total() and c.stock == stock_before - fs.line.used, "productos envasados (%d) y mercancía consumida" % fs.line.good_total())
 	await tap_named("Back")
 	await wait(0.8)
 	var stock0: int = c.stock

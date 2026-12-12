@@ -95,6 +95,8 @@ func until(cond: Callable, timeout: float = 5.0) -> bool:
 ## Juega la línea de envasado soltando en la marca y tapando centrado.
 func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 	var first: bool = true
+	fs.line.speed = 0.25
+	fs.cap_speed = 0.12
 	while not fs.finished:
 		if not await until(func() -> bool: return fs.phase == "fill" or fs.finished, 4.0):
 			break

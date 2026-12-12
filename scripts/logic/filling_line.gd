@@ -17,6 +17,8 @@ var kind: int = 0
 var level: float = 0.0
 var rate: float = 0.4
 var target_level: float = 0.8
+## Multiplicador de velocidad (solo para pruebas automáticas en equipos lentos).
+var speed: float = 1.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -35,7 +37,7 @@ func begin() -> void:
 
 ## Devuelve true si se ha desbordado.
 func pour(dt: float) -> bool:
-	level = minf(level + rate * dt, 1.05)
+	level = minf(level + rate * speed * dt, 1.05)
 	return level >= 1.0
 
 
