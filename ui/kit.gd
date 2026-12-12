@@ -518,3 +518,112 @@ static func plate(root: Control, t: String, center: Vector2, bg: Color) -> void:
 	place(root, p, center)
 	p.reset_size()
 	p.position = center - p.get_combined_minimum_size() / 2.0
+
+
+# ---------------------------------------------------------------- interacción
+static func button(t: String, bg: Color, size: int = 28, min_w: float = 0.0, min_h: float = 76.0) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(min_w, min_h)
+	b.add_theme_font_override("font", font())
+	b.add_theme_font_size_override("font_size", size)
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, WHITE)
+	b.add_theme_color_override("font_disabled_color", Color("eef1f8"))
+	b.add_theme_color_override("font_outline_color", bg.darkened(0.5))
+	b.add_theme_constant_override("outline_size", 8)
+	for st: String in ["normal", "hover", "focus"]:
+		b.add_theme_stylebox_override(st, sb(bg, 22, bg.darkened(0.35), 3, 6, 8))
+	b.add_theme_stylebox_override("pressed", sb(bg.darkened(0.12), 22, bg.darkened(0.35), 3, 1, 8))
+	b.add_theme_stylebox_override("disabled", sb(Color("a3abbf"), 22, Color("7d869c"), 3, 6, 8))
+	return b
+
+
+## Hace pulsable un panel: llama a callback al soltar el dedo encima.
+static func tappable(c: Control, callback: Callable) -> Control:
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.gui_input.connect(func(e: InputEvent) -> void:
+		var mb := e as InputEventMouseButton
+		if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		c.pivot_offset = c.size / 2.0
+		if mb.pressed:
+			c.scale = Vector2.ONE * 0.95
+		else:
+			c.scale = Vector2.ONE
+			callback.call())
+	return c
+
+
+static func modal(root: Control, title: String, width: float = 660.0) -> VBoxContainer:
+	var shade := ColorRect.new()
+	shade.color = Color(0.06, 0.09, 0.2, 0.62)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.name = "Modal"
+	shade.add_to_group("modal")
+	root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(center)
+	var card := panel(CREAM, 30, 8, 18, ORANGE, 4)
+	card.custom_minimum_size = Vector2(width, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	center.add_child(card)
+	var col := vbox(14)
+	card.add_child(col)
+	col.add_child(text(title, 36, NAVY))
+	card.pivot_offset = Vector2(width / 2.0, 200)
+	card.scale = Vector2.ONE * 0.6
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return col
+
+
+static func close_modals(root: Control) -> void:
+	for c: Node in root.get_children():
+		if c.is_in_group("modal"):
+			root.remove_child(c)
+			c.queue_free()
+
+
+static func scroll(content: Control, h: float) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.custom_minimum_size = Vector2(0, h)
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(content)
+	return s
+
+
+static func toast(root: Control, t: String) -> void:
+	var p := panel(NAVY, 22, 4, 12)
+	var l := text(t, 24, WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(560, 0)
+	p.add_child(l)
+	root.add_child(p)
+	p.position = Vector2(70, 150 + 70 * root.get_meta("toasts", 0))
+	root.set_meta("toasts", int(root.get_meta("toasts", 0)) + 1)
+	var tw := p.create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func() -> void:
+		root.set_meta("toasts", maxi(0, int(root.get_meta("toasts", 1)) - 1))
+		p.queue_free())
+
+
+static func attr(label: String, value: float, color: Color, note: String = "") -> HBoxContainer:
+	var row := hbox(10)
+	var l := text(label, 20, NAVY)
+	l.custom_minimum_size = Vector2(150, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.add_child(l)
+	var b := Bar.new(220, 18, color)
+	b.value = value
+	row.add_child(b)
+	var n := text(note, 18, NAVY)
+	n.custom_minimum_size = Vector2(130, 0)
+	row.add_child(n)
+	return row

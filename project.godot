@@ -3,14 +3,15 @@ config_version=5
 [application]
 
 config/name="Sort Factory"
-config/version="0.1.0"
-run/main_scene="res://scenes/main.tscn"
+config/version="0.2.0"
+run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/icon.svg"
 
 [autoload]
 
 GameManager="*res://autoload/game_manager.gd"
+Game="*res://autoload/game.gd"
 
 [display]
 

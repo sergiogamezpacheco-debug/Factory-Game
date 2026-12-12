@@ -2,6 +2,7 @@ name: Pruebas y APK
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,7 +14,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,17 +33,26 @@ jobs:
           unzip -q -j templates.tpz 'templates/android_*' 'templates/version.txt' -d $dir
           rm godot.zip templates.tpz
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+      - name: Fuente Lilita One (OFL)
+        run: |
+          mkdir -p assets/fonts
+          curl -sSfL -o assets/fonts/LilitaOne-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf || echo "sin fuente"
+          curl -sSfL -o assets/fonts/OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/OFL.txt || true
       - name: Importar y probar
         id: tests
+        env:
+          SF_NO_SAVE: "1"
         run: |
           mkdir -p test_output
           touch test_output/.gdignore
           set -o pipefail
           godot --headless --import 2>&1 | tee test_output/import.log
           timeout 120 godot --headless -s tests/test_logic.gd 2>&1 | tee test_output/logic.log
-          timeout 300 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_touch.tscn 2>&1 | tee test_output/touch.log
+          timeout 120 godot --headless -s tests/test_economy.gd 2>&1 | tee test_output/economy.log
+          timeout 600 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_game.tscn 2>&1 | tee test_output/game.log
           grep -q "LOGICA: 0 fallos" test_output/logic.log
-          grep -q "TACTIL: 0 fallos" test_output/touch.log
+          grep -q "ECONOMIA: 0 fallos" test_output/economy.log
+          grep -q "JUEGO: 0 fallos" test_output/game.log
           ! grep -E "SCRIPT ERROR|Parse Error" test_output/*.log
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
@@ -64,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete prototipo --yes --cleanup-tag || true
-          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Prototipo fase 1" --notes "APK de pruebas generado desde $GITHUB_SHA"
+          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Sort Factory 0.2 (pruebas)" --notes "APK de pruebas generado desde $GITHUB_SHA"
       - name: Publicar resultados en la rama ci-resultados
         if: always()
         run: |

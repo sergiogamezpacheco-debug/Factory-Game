@@ -26,3 +26,13 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 - 59 modelos low-poly v2 (`tools/models_v2.py`) y escenas estáticas en `mockups/` renderizadas en Godot 4.7.2.
 - Pantallas: clasificación, reciclaje, empaquetado, fábrica y puestos de una zona.
 - Son maquetas para decidir el diseño; todavía no son jugables.
+
+## 2026-12-12 — v0.2 jugable: mapa, fábrica de alimentación y puzle de clasificación
+- Mapa vacío con parcelas; construir Alimentación; elegir proveedor y logística con atributos.
+- Fábrica con recepción, 3 puestos (jugar o contratar trabajador), almacén y expedición.
+- Puzle de clasificación tipo tres en raya: deslizar o tocar, cascadas, bomba al juntar 4, pista y mezclar, 20 movimientos, 2 minutos.
+- Pedidos de clientes NPC con envío, eficacia de logística y pago al llegar.
+- Guardado local (`user://sortfactory_save.json`) con versión y producción sin conexión (máx. 2 h).
+- Lógica en `scripts/logic` (Catalog, Company, MatchBoard, PuzzleSession); vista en `scripts/game`.
+- Pruebas: economía (24 correctas) y recorrido completo con toques simulados (11 correctas).
+- Pendiente: sonido, tutorial, mejoras de fábrica, otras secciones y probar en móvil real.
