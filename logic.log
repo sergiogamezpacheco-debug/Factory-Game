@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    carga del nivel
+OK    nivel válido
+OK    objeto en cola no seleccionable
+OK    rechaza contenedor erróneo
+OK    error gasta movimiento
+OK    acepta contenedor correcto
+OK    no se clasifica dos veces
+OK    intento no válido no gasta
+OK    clasifica de la cinta
+OK    la cinta avanza
+OK    victoria con 3 estrellas
+OK    derrota sin movimientos
+OK    bloqueado tras derrota
+LOGICA: 0 fallos

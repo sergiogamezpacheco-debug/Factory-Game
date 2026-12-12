@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    tablero 1 sin grupos y con movimiento
+OK    tablero 2 sin grupos y con movimiento
+OK    tablero 3 sin grupos y con movimiento
+OK    tablero 4 sin grupos y con movimiento
+OK    tablero 5 sin grupos y con movimiento
+OK    la pista es un movimiento válido
+OK    tablero estable tras resolver
+OK    retira y repone piezas
+OK    no intercambia celdas lejanas
+OK    la bomba retira 3x3
+OK    electrónica bloqueada en nivel 1
+OK    construye alimentación
+OK    coste y primer lote
+OK    solo una fábrica por ahora
+OK    compra lote
+OK    puesto 2 bloqueado en nivel 1
+OK    partida suma productos
+OK    experiencia por partida
+OK    sube de nivel y abre el puesto 2
+OK    contrata trabajador
+OK    el trabajador clasifica solo
+OK    envía pedido
+OK    el cliente paga al llegar
+OK    guardar y cargar
+ECONOMIA: 0 fallos

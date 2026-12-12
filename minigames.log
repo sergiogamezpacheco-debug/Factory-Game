@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    recepción genera 14 cajas
+OK    recepción perfecta = albarán completo
+OK    aceptar una caja mala avisa
+OK    un fallo = 2 estrellas
+OK    llenado justo en la marca
+OK    llenado corto
+OK    desbordar es derrame
+OK    tapado
+OK    envase corto se rechaza
+OK    envasado completo
+OK    elige la caja óptima
+OK    pedido encajado
+OK    pieza que sobra cuenta fallo
+OK    12 cajas a cargar
+OK    zona equivocada no se coloca
+OK    carga equilibrada por paradas
+MINIJUEGOS: 0 fallos
