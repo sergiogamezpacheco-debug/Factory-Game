@@ -170,6 +170,71 @@ static func thumb(model: String, px: float, ry: float = 0.5, pitch: float = 30.0
 	return tr
 
 
+## Miniatura de una escena construida por código (builder recibe el nodo raíz).
+static func thumb_build(builder: Callable, px: float, yaw: float = 0.6, pitch: float = 28.0, zoom: float = 1.0) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(px, px)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(px * 2), int(px * 2))
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	tr.add_child(vp)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("dfe6ff")
+	env.ambient_light_energy = 0.7
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -35, 0)
+	sun.light_energy = 0.95
+	vp.add_child(sun)
+	var root := Node3D.new()
+	vp.add_child(root)
+	builder.call(root)
+	root.rotation.y = yaw
+	var aabb := _aabb(root, Transform3D.IDENTITY)
+	var center := aabb.get_center()
+	var radius: float = aabb.size.length() * 0.5 / zoom
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = radius * 1.7
+	vp.add_child(cam)
+	var dir := Vector3(0, sin(deg_to_rad(pitch)), cos(deg_to_rad(pitch)))
+	cam.look_at_from_position(center + dir * radius * 4.0, center)
+	tr.texture = vp.get_texture()
+	return tr
+
+
+static func _aabb(n: Node, xf: Transform3D) -> AABB:
+	var out := AABB()
+	var first: bool = true
+	for c: Node in n.get_children():
+		if not (c is Node3D):
+			continue
+		var cx: Transform3D = xf * (c as Node3D).transform
+		var box := AABB()
+		var has: bool = false
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			box = cx * (c as MeshInstance3D).get_aabb()
+			has = true
+		var sub: AABB = _aabb(c, cx)
+		if sub.size != Vector3.ZERO:
+			box = box.merge(sub) if has else sub
+			has = true
+		if has:
+			out = box if first else out.merge(box)
+			first = false
+	return out
+
+
 # ---------------- 2D ----------------
 static func sb(bg: Color, radius: int = 22, border: Color = Color.TRANSPARENT, bw: int = 0, bottom: int = 0, pad: int = 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

@@ -118,29 +118,105 @@ static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
 	return n
 
 
+static func cyl(parent: Node, r: float, h: float, pos: Vector3, color: Color, top_r: float = -1.0, seg: int = 16) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = r
+	cm.top_radius = r if top_r < 0.0 else top_r
+	cm.height = h
+	cm.radial_segments = seg
+	cm.rings = 1
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.6
+	cm.material = m
+	mi.mesh = cm
+	mi.position = pos + Vector3(0, h / 2.0, 0)
+	parent.add_child(mi)
+	return mi
+
+
+static func _sign(n: Node3D, text: String, pos: Vector3, board: Color, ink: Color, w: float) -> void:
+	slab(n, Vector3(w, 0.6, 0.1), pos - Vector3(0, 0.3, 0), board)
+	var l := Kit.label3(n, text, pos + Vector3(0, 0, 0.07), 52, ink)
+	l.outline_modulate = board.darkened(0.5)
+
+
+static func _awning(n: Node3D, x: float, z: float, w: float, a: Color, b: Color) -> void:
+	var stripes: int = 6
+	for i: int in stripes:
+		var s := Kit.box3(n, Vector3(w / stripes, 0.08, 0.8), Vector3(x - w / 2.0 + (i + 0.5) * w / stripes, 1.75, z + 0.35), a if i % 2 == 0 else b)
+		s.rotation.x = 0.35
+
+
 static func _factory(n: Node3D, id: String, w: float, d: float) -> void:
 	var t: Dictionary = Catalog.factory_type(id)
 	var col := Color(str(t["color"]))
 	slab(n, Vector3(w - 0.1, 0.12, d - 0.1), Vector3.ZERO, Color("c3c9d4"))
-	var hw: float = w - 1.2
+	for x: float in [-w / 2.0 + 1.2, -w / 2.0 + 2.4]:
+		slab(n, Vector3(0.1, 0.02, 0.9), Vector3(x, 0.12, d / 2.0 - 0.6), Color("ffffff"))
+	var hw: float = w - 2.4
 	var hd: float = d - 2.0
-	slab(n, Vector3(hw, 2.4, hd), Vector3(0, 0.12, -0.6), Color("f6ead2"))
-	slab(n, Vector3(hw + 0.2, 0.22, hd + 0.2), Vector3(0, 2.52, -0.6), col.darkened(0.15))
-	var teeth: int = maxi(2, int(hw / 1.6))
-	for i: int in teeth:
-		var roof := Kit.box3(n, Vector3(hw / teeth, 0.35, hd), Vector3(-hw / 2.0 + (i + 0.5) * hw / teeth, 2.95, -0.6), col)
-		roof.rotation.z = 0.32
-	slab(n, Vector3(1.8, 1.5, 0.1), Vector3(-hw / 4.0, 0.12, -0.6 + hd / 2.0 + 0.02), Color("4b5468"))
-	for x: float in [hw / 6.0, hw / 2.6]:
-		slab(n, Vector3(0.9, 0.6, 0.06), Vector3(x, 1.4, -0.6 + hd / 2.0 + 0.02), Color("a8e4ff"))
-	slab(n, Vector3(0.5, 1.8, 0.5), Vector3(hw / 2.0 - 0.6, 2.7, -0.6 - hd / 2.0 + 0.6), Color("9aa3b8"))
-	var sign := Kit.label3(n, str(t["name"]).to_upper(), Vector3(0, 2.1, -0.6 + hd / 2.0 + 0.08), 48)
-	sign.modulate = Color("ffd21f")
-	if t.has("products"):
-		var hero: String = {"alimentacion": "drink_zumo", "golosinas": "lollipop", "jugueteria": "toy_teddy"}.get(id, "box")
-		Kit.m3(hero, n, Vector3(-hw / 2.0 + 0.8, 3.0, -0.6), 2.2, 0.4)
-	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 0.9, 0.12, d / 2.0 - 0.7), 0.55, 0.2)
-	Kit.m3("worker_idle", n, Vector3(-w / 2.0 + 0.9, 0.12, d / 2.0 - 0.6), 0.7, 0.3)
+	var hx: float = -0.9
+	var hz: float = -0.5
+	var front: float = hz + hd / 2.0
+	match id:
+		"alimentacion":
+			slab(n, Vector3(hw, 2.6, hd), Vector3(hx, 0.12, hz), Color("f8f3ea"))
+			slab(n, Vector3(hw + 0.04, 0.35, hd + 0.04), Vector3(hx, 1.95, hz), Color("e8494f"))
+			for i: int in 3:
+				var roof := Kit.box3(n, Vector3(hw / 3.0, 0.32, hd), Vector3(hx - hw / 2.0 + (i + 0.5) * hw / 3.0, 3.0, hz), Color("d63b45"))
+				roof.rotation.z = 0.35
+				slab(n, Vector3(0.06, 0.45, hd - 0.2), Vector3(hx - hw / 2.0 + (i + 1) * hw / 3.0 - 0.05, 2.72, hz), Color("a8e4ff"))
+			for z: float in [-1.4, 0.4]:
+				cyl(n, 0.62, 3.4, Vector3(w / 2.0 - 0.9, 0.12, z), Color("eef1f8"))
+				cyl(n, 0.66, 0.6, Vector3(w / 2.0 - 0.9, 3.52, z), Color("e8494f"), 0.05)
+				cyl(n, 0.64, 0.12, Vector3(w / 2.0 - 0.9, 1.2, z), Color("e8494f"))
+			Kit.m3("drink_zumo", n, Vector3(hx - hw / 2.0 + 0.7, 3.0, hz + 0.2), 2.6, 0.3)
+			_awning(n, hx - 0.6, front, 2.4, Color("e8494f"), Color("ffffff"))
+			_sign(n, "ALIMENTACIÓN", Vector3(hx + 0.6, 2.45, front + 0.06), Color("e8494f"), Color("ffffff"), 3.6)
+		"golosinas":
+			slab(n, Vector3(hw, 2.4, hd), Vector3(hx, 0.12, hz), Color("ffc2dc"))
+			var roof := cyl(n, hd / 2.0, hw, Vector3.ZERO, Color("a65be0"), -1.0, 20)
+			roof.rotation.z = PI / 2.0
+			roof.position = Vector3(hx, 2.52, hz)
+			roof.scale = Vector3(1, 1, 0.55)
+			for x: float in [hx - hw / 2.0 - 0.15, w / 2.0 - 0.75]:
+				for i: int in 6:
+					cyl(n, 0.42, 0.55, Vector3(x, 0.12 + i * 0.55, hz - hd / 2.0 + 0.5), Color("ff4b55") if i % 2 == 0 else Color("ffffff"))
+				Kit.m3("lollipop", n, Vector3(x, 3.4, hz - hd / 2.0 + 0.5), 1.8)
+			for i: int in 4:
+				Kit.m3(["candy_red", "candy_yellow", "candy_blue", "candy_green"][i], n, Vector3(hx - hw / 2.0 + 0.6 + i * hw / 4.0, 2.4, front + 0.2), 1.4, 0.3)
+			_awning(n, hx - 0.6, front, 2.4, Color("ff8fd8"), Color("ffffff"))
+			_sign(n, "GOLOSINAS", Vector3(hx + 0.8, 1.95, front + 0.06), Color("8b3fd1"), Color("ffe14a"), 2.8)
+		"jugueteria":
+			slab(n, Vector3(hw, 2.5, hd), Vector3(hx, 0.12, hz), Color("bfe3ff"))
+			var bands: Array[Color] = [Color("ff4b55"), Color("ff9f1c"), Color("ffc928"), Color("3fcf5e"), Color("2f8cff")]
+			for i: int in bands.size():
+				slab(n, Vector3(hw + 0.04, 0.12, hd + 0.04), Vector3(hx, 0.5 + i * 0.12, hz), bands[i])
+			slab(n, Vector3(hw + 0.1, 0.15, hd + 0.1), Vector3(hx, 2.62, hz), Color("ffc928"))
+			var k: int = 0
+			for i: int in int(hw / 0.6):
+				for z: float in [hz - hd / 2.0, hz + hd / 2.0]:
+					var bc: Color = bands[k % bands.size()]
+					slab(n, Vector3(0.45, 0.4, 0.45), Vector3(hx - hw / 2.0 + 0.3 + i * 0.6, 2.77, z), bc)
+					cyl(n, 0.1, 0.08, Vector3(hx - hw / 2.0 + 0.3 + i * 0.6, 3.17, z), bc.lightened(0.2))
+					k += 1
+			for i: int in 4:
+				slab(n, Vector3(1.0, 0.9, 1.0), Vector3(w / 2.0 - 0.8, 0.12 + i * 0.9, hz - 1.0), bands[(i + 1) % bands.size()])
+			Kit.m3("toy_car_red", n, Vector3(w / 2.0 - 0.8, 3.72, hz - 1.0), 1.2, 0.6)
+			Kit.m3("toy_teddy", n, Vector3(hx - 0.4, 2.77, hz), 3.0, 0.2)
+			_sign(n, "JUGUETERÍA", Vector3(hx + 0.6, 2.2, front + 0.06), Color("2f74d8"), Color("ffffff"), 3.0)
+		_:
+			slab(n, Vector3(hw, 2.4, hd), Vector3(hx, 0.12, hz), col.lightened(0.55))
+			slab(n, Vector3(hw + 0.2, 0.25, hd + 0.2), Vector3(hx, 2.52, hz), col)
+			cyl(n, 0.3, 2.0, Vector3(hx + hw / 2.0 - 0.6, 2.5, hz - hd / 2.0 + 0.6), Color("9aa3b8"))
+			_sign(n, str(t["name"]).to_upper(), Vector3(hx, 2.1, front + 0.06), col.darkened(0.2), Color("ffffff"), 3.6)
+	slab(n, Vector3(1.6, 1.4, 0.08), Vector3(hx - 0.6, 0.12, front + 0.01), Color("4b5468"))
+	for x: float in [hx + 0.9, hx + 1.9]:
+		slab(n, Vector3(0.7, 0.55, 0.06), Vector3(x, 0.8, front + 0.01), Color("a8e4ff"))
+	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 0.8, 0.12, d / 2.0 - 0.7), 0.5, 0.2)
+	Kit.m3("worker_idle", n, Vector3(-w / 2.0 + 0.7, 0.12, d / 2.0 - 0.5), 0.7, 0.3)
 
 
 ## Aplica un material transparente de color a todo el modelo (silueta de colocación).

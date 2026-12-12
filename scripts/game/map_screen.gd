@@ -15,13 +15,17 @@ const STATUS_TEXT: Dictionary = {
 var open_catalog_on_start: bool = false
 var world: Node3D
 var buildings_node: Node3D
-var cam_target := Vector3.ZERO
-var zoom: float = 34.0
-var yaw: float = deg_to_rad(45.0)
-var pitch: float = deg_to_rad(52.0)
-var touches: Dictionary = {}
-var _moved: float = 0.0
-var _pinch: float = 0.0
+var rig: OrthoRig
+var cam_target: Vector3:
+	get:
+		return rig.target
+	set(v):
+		rig.target = v
+var zoom: float:
+	get:
+		return rig.zoom
+	set(v):
+		rig.zoom = v
 # Colocación
 var placing: String = ""
 var ghost: Node3D
@@ -102,14 +106,16 @@ func build() -> void:
 	Kit.m3("truck", world, cell_to_world(Vector2(8, row + 0.5)), 1.0, 0.0)
 	buildings_node = Node3D.new()
 	world.add_child(buildings_node)
-	cam = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.far = 300.0
-	add_child(cam)
-	cam.current = true
-	cam_target = rect_center(Rect2i(o.position.x, row - 6, o.size.x, 10))
-	_update_camera()
+	rig = OrthoRig.new(self, rect_center(Rect2i(o.position.x, row - 6, o.size.x, 10)), 34.0)
+	cam = rig.cam
+	rig.zmin = 16.0
+	rig.bounds = Rect2(-half(), -half(), half() * 2.0, half() * 2.0)
+	rig.on_tap = _tap
+	rig.press_hook = func(p: Vector2) -> bool:
+		_drag_ghost = placing != "" and ghost != null and p.distance_to(sp(ghost.position + Vector3(0, 1, 0))) < 120.0
+		return _drag_ghost
+	rig.drag_hook = func(p: Vector2) -> void: _move_ghost(world_to_cell(ground_point(p)) - _ghost_half())
+	rig.apply()
 	top_bar()
 	var t: float = company.now()
 	var chip := Kit.panel(Color("d9480f"), 16, 3, 6)
@@ -167,69 +173,15 @@ func refresh() -> void:
 
 # ---------------------------------------------------------------- cámara
 func _update_camera() -> void:
-	var lim: float = half()
-	cam_target.x = clampf(cam_target.x, -lim, lim)
-	cam_target.z = clampf(cam_target.z, -lim, lim)
-	zoom = clampf(zoom, 16.0, 80.0)
-	cam.size = zoom
-	cam.look_at_from_position(cam_target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * 80.0, cam_target)
+	rig.apply()
 
 
 func ground_point(p: Vector2) -> Vector3:
-	var o: Vector3 = cam.project_ray_origin(p)
-	var d: Vector3 = cam.project_ray_normal(p)
-	return o + d * (-o.y / d.y)
+	return rig.ground(p)
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMagnifyGesture:
-		zoom /= (e as InputEventMagnifyGesture).factor
-		_update_camera()
-		return
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
-		var mb := e as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom *= 0.9
-			_update_camera()
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom *= 1.1
-			_update_camera()
-		return
-	var t := e as InputEventScreenTouch
-	if t != null:
-		if t.pressed:
-			touches[t.index] = t.position
-			if touches.size() == 1:
-				_moved = 0.0
-				_drag_ghost = placing != "" and ghost != null and t.position.distance_to(sp(ghost.position + Vector3(0, 1, 0))) < 120.0
-			elif touches.size() == 2:
-				_pinch = (touches.values()[0] as Vector2).distance_to(touches.values()[1])
-		else:
-			if touches.size() == 1 and _moved < 18.0:
-				_tap(t.position)
-			touches.erase(t.index)
-		return
-	var d := e as InputEventScreenDrag
-	if d == null or not touches.has(d.index):
-		return
-	var prev: Vector2 = touches[d.index]
-	touches[d.index] = d.position
-	if touches.size() >= 2:
-		var dist: float = (touches.values()[0] as Vector2).distance_to(touches.values()[1])
-		if _pinch > 0.0 and dist > 0.0:
-			zoom *= _pinch / dist
-			_update_camera()
-		_pinch = dist
-		_moved = 999.0
-		return
-	_moved += prev.distance_to(d.position)
-	if _drag_ghost:
-		_move_ghost(world_to_cell(ground_point(d.position)) - _ghost_half())
-	else:
-		var a: Vector3 = ground_point(prev)
-		var b: Vector3 = ground_point(d.position)
-		cam_target -= Vector3(b.x - a.x, 0, b.z - a.z)
-		_update_camera()
+	rig.input(e)
 
 
 func _tap(p: Vector2) -> void:
@@ -280,29 +232,37 @@ func _catalog_card(it: Dictionary) -> Control:
 	var id: String = str(it["id"])
 	var ok_level: bool = company.unlocked(id)
 	var p := Kit.panel(Kit.WHITE if ok_level else Color("e3e7f0"), 18, 4, 12)
+	var outer := Kit.hbox(10)
+	outer.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var s: Array = it["size"]
+	var pic := picture(id, 150)
+	if not ok_level:
+		pic.modulate = Color(0.55, 0.55, 0.6)
+	outer.add_child(pic)
 	var col := Kit.vbox(4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(col)
 	var head := Kit.hbox(10)
 	var name_l := Kit.text(str(it["name"]), 26, Kit.NAVY)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	head.add_child(name_l)
-	var s: Array = it["size"]
 	head.add_child(Kit.text("%d×%d" % [int(s[0]), int(s[1])], 18, Color("5a648c")))
 	col.add_child(head)
 	var d := Kit.text(str(it.get("desc", "")), 18, Color("5a648c"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size = Vector2(560, 0)
+	d.custom_minimum_size = Vector2(400, 0)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(d)
 	if it.has("attrs"):
 		var attrs: Dictionary = it["attrs"]
 		for k: String in attrs:
-			col.add_child(Kit.attr(k, float(attrs[k]), {"Rotación": Kit.BLUE, "Velocidad": Kit.GREEN, "Demanda": Color("ffbe1f"), "Margen": Kit.RED}[k], ""))
+			col.add_child(Kit.attr(k, float(attrs[k]), {"Rotación": Kit.BLUE, "Velocidad": Kit.GREEN, "Demanda": Color("ffbe1f"), "Margen": Kit.RED}[k], "", 110, 200, 0))
 		var group: String = str(it["season"])
 		col.add_child(Kit.text("Temporada actual: %s · demanda ×%.1f" % [Seasons.name_at(company.now()), Seasons.multiplier(group, company.now())], 18, Color("d9480f")))
 	var row := Kit.hbox(10)
 	if ok_level:
-		var b := Kit.button("COLOCAR · %s" % fmt(int(it["cost"])), Kit.GREEN, 22, 300, 64)
+		var b := Kit.button("COLOCAR · %s" % fmt(int(it["cost"])), Kit.GREEN, 22, 280, 64)
 		b.name = "Place_" + id
 		b.disabled = company.coins < int(it["cost"]) or (Catalog.is_factory(id) and company.factories().size() >= company.max_factories())
 		b.pressed.connect(func() -> void: start_placing(id))
@@ -311,8 +271,18 @@ func _catalog_card(it: Dictionary) -> Control:
 		row.add_child(Kit.icon("lock", 34))
 		row.add_child(Kit.text("Nivel %d" % int(it["level"]), 22, Kit.NAVY))
 	col.add_child(row)
-	p.add_child(col)
+	p.add_child(outer)
 	return p
+
+
+## Dibujo del edificio (el mismo que se ve en el mapa).
+func picture(id: String, px: float) -> TextureRect:
+	var s: Array = Catalog.item(id)["size"]
+	var w: float = float(s[0]) * cell_size()
+	var d: float = float(s[1]) * cell_size()
+	return Kit.thumb_build(func(root: Node3D) -> void:
+		Build.slab(root, Vector3(w + 0.6, 0.1, d + 0.6), Vector3(0, -0.1, 0), Color("8fd46f"))
+		Build.building(root, id, w, d), px, -0.7, 34.0)
 
 
 # ---------------------------------------------------------------- colocación
@@ -459,6 +429,9 @@ func _open_building(b: Dictionary) -> void:
 	var id: String = str(b["kind"])
 	var it: Dictionary = Catalog.item(id)
 	var col := Kit.modal(ui, str(it["name"]))
+	var pr := Kit.hbox(0)
+	pr.add_child(picture(id, 260))
+	col.add_child(pr)
 	var row := Kit.hbox(14)
 	if b.has("factory"):
 		var f: Dictionary = b["factory"]

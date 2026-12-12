@@ -61,3 +61,9 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 - Los minijuegos de Recepción, Empaquetado y Expedición funcionan con cualquier tipo de fábrica; Producción jugable solo en Alimentación (en Golosinas y Juguetería, de momento con trabajador).
 - El puzle tres en raya se ha movido a `legacy/` (fuera del juego).
 - Pruebas: economía (27), minijuegos (16), recorrido completo (17) y los 4 minijuegos jugados.
+
+## 2026-12-12 — v0.4.1: edificios propios e interior nuevo
+- Cada fábrica tiene un edificio reconocible: Alimentación (nave blanca y roja con silos y botella gigante), Golosinas (nave rosa con techo redondo, torres de caramelo y piruletas), Juguetería (nave azul con franjas arcoíris, almenas de bloques, torre de bloques y peluche gigante).
+- El catálogo y la ficha del mapa muestran el dibujo del edificio (`Kit.thumb_build`).
+- Cámara reutilizable `OrthoRig` (mapa e interior): arrastrar y pellizcar.
+- Interior nuevo: nave con muelles de carga y camiones, red de cintas en U (recepción → producción → empaquetado → expedición) con productos circulando solo en las secciones con trabajador, máquinas propias de cada tipo de fábrica, oficina acristalada, estanterías, rótulos colgantes, carretilla en ruta y fichas compactas.
