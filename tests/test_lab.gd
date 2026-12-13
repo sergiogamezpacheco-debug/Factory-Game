@@ -16,6 +16,7 @@ func _ready() -> void:
 	await tap_named("Lab_filling")
 	await wait(0.8)
 	var fs: FillingScreen = app.screen
+	fs.time_left = 40.0
 	await play_filling(fs, "21_envasado")
 	await wait(1.4)
 	check(fs.finished and fs.line.good_total() >= 1, "envasado: botellas válidas (%d buenas, %d rechazadas)" % [fs.line.good_total(), fs.line.rejects])
@@ -53,5 +54,44 @@ func _ready() -> void:
 	await wait(1.6)
 	check(ls.finished and ls.load.done(), "camión cargado (fallos: %d)" % ls.load.mistakes)
 	await shot("28_expedicion_fin")
+	await tap_named("Back")
+	await wait(0.6)
+
+	# Golosinas: cocina y moldeado
+	await tap_named("LabTab_golosinas")
+	await wait(0.8)
+	await shot("29_minijuegos_golosinas")
+	await tap_named("Lab_craft")
+	await wait(0.8)
+	var cs: CraftScreen = app.screen
+	cs.time_left = 40.0
+	await play_filling(cs, "30_cocina")
+	await wait(1.4)
+	check(cs.finished and cs.line.good_total() >= 1, "golosinas: tandas buenas (%d)" % cs.line.good_total())
+	await shot("31_cocina_fin")
+	await tap_named("Back")
+	await wait(0.6)
+
+	# Juguetería: montaje y recepción sin caducidad
+	await tap_named("LabTab_jugueteria")
+	await wait(0.8)
+	await tap_named("Lab_craft")
+	await wait(0.8)
+	var js: CraftScreen = app.screen
+	js.time_left = 40.0
+	await play_filling(js, "32_montaje")
+	await wait(1.4)
+	check(js.finished and js.line.good_total() >= 1, "juguetería: juguetes montados (%d)" % js.line.good_total())
+	await shot("33_montaje_fin")
+	await tap_named("Back")
+	await wait(0.6)
+	await tap_named("Lab_reception")
+	await wait(0.8)
+	var jr: ReceptionScreen = app.screen
+	check(not jr.check.expires, "juguetes sin caducidad")
+	await play_reception(jr, "34_recepcion_juguetes")
+	await wait(1.4)
+	check(jr.finished and jr.check.mistakes == 0, "recepción de juguetes sin fallos")
+	app.lab_type = "alimentacion"
 	print("LAB: %d fallos" % failures)
 	get_tree().quit(1 if failures > 0 else 0)

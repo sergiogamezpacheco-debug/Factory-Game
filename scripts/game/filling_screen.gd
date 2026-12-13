@@ -12,7 +12,7 @@ var holding: bool = false
 var bottle: Node3D
 var liquid_mesh: MeshInstance3D
 var band: MeshInstance3D
-var cap_node: MeshInstance3D
+var cap_node: Node3D
 var cap_t: float = 0.0
 var fill_result: String = ""
 var gauge: Control

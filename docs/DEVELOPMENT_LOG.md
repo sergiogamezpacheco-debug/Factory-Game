@@ -67,3 +67,19 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 - El catálogo y la ficha del mapa muestran el dibujo del edificio (`Kit.thumb_build`).
 - Cámara reutilizable `OrthoRig` (mapa e interior): arrastrar y pellizcar.
 - Interior nuevo: nave con muelles de carga y camiones, red de cintas en U (recepción → producción → empaquetado → expedición) con productos circulando solo en las secciones con trabajador, máquinas propias de cada tipo de fábrica, oficina acristalada, estanterías, rótulos colgantes, carretilla en ruta y fichas compactas.
+
+## 2026-12-13 — v0.5: cadena de montaje completa, carretera automática, interior orientado
+### Hecho
+- **Iconos nítidos:** la interfaz ya no renderiza miniaturas 3D en el móvil (salían como ruido en GLES3 con fondo transparente). `tools/render_icons.tscn` genera `assets/icons/m_*.png` (modelos) y `b_*.png` (edificios) con mipmaps; `Kit.thumb` y `MapScreen.picture` los cargan.
+- **Carretera automática:** `Company.placement_info` calcula el tramo más corto (BFS) hasta la red y lo construye con la fábrica (`ok_camino`, vista previa en el mapa con el coste). Botón **CONECTAR CARRETERA** en edificios sin acceso (`connect_road`).
+- **Interior orientado:** `Company.road_side` detecta por qué lado llega la carretera; la nave (`root`) se gira para que los muelles miren a ella, con la carretera y los camiones fuera. Las paredes que miran a la cámara se dibujan bajas.
+- **Interior vivo:** cajas por revisar junto al muelle (rotas/empapadas), mercancía revisada apilada en palés, productos terminados en palés, cajas abiertas en empaquetado, palés precintados en expedición. Trabajadores que van y vienen cargando cajas cuando su sección tiene material; si no, esperan.
+- **Producción de Golosinas y Juguetería:** `CraftScreen` (cocer y verter, amasar y cortar, inflar y sellar, rellenar y coser, inyectar y desmoldar, atornillar y encajar).
+- **Cadena de montaje:** `Company.play_block` / `work_block` explican por qué una sección no puede jugar o trabajar; se muestra en la ventana de la sección.
+- **Recepción:** cámara algo más cerca, cajas rotas y empapadas muy visibles (`box_broken`, `box_soaked`), ficha fija bajo la escena (ya no tapa los palés), multa por aceptar cajas dañadas o caducadas, tasas de daño y caducidad por proveedor (`damage_rate`, `expired_rate`), los juguetes no caducan.
+- **MINIJUEGOS:** pestañas por fábrica (Alimentación, Golosinas, Juguetería).
+- Propuesta de río, mar y puerto en `docs/PROPUESTA_PUERTO.md`.
+
+### Pruebas
+- Lógica, economía y minijuegos (headless): 0 fallos.
+- Juego completo (xvfb): 0 fallos. Laboratorio: ver CI.

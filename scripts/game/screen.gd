@@ -165,6 +165,9 @@ func supplier_card(s: Dictionary, selected: bool, on_pick: Callable) -> Control:
 	col.add_child(Kit.attr("Precio", float(s["unit_price"]) / 16.0, Kit.RED, "%.1f/ud" % float(s["unit_price"])))
 	col.add_child(Kit.attr("Estabilidad", 1.0 - float(s["variation"]) / 0.35, Kit.BLUE, "±%d %%" % int(float(s["variation"]) * 100)))
 	col.add_child(Kit.attr("Fiabilidad", float(s["reliability"]), Kit.GREEN, "%d %%" % int(float(s["reliability"]) * 100)))
+	col.add_child(Kit.attr("Cajas dañadas", float(s.get("damage_rate", 0.0)) / 0.2, Color("c98a2c"), "%d %%" % int(round(float(s.get("damage_rate", 0.0)) * 100))))
+	if float(s.get("expired_rate", 0.0)) > 0.0:
+		col.add_child(Kit.attr("Caducadas", float(s.get("expired_rate", 0.0)) / 0.2, Color("8a1d22"), "%d %%" % int(round(float(s.get("expired_rate", 0.0)) * 100))))
 	_pick_row(col, selected, "Pick_" + str(s["id"]), on_pick)
 	p.add_child(col)
 	return p

@@ -27,12 +27,14 @@ func objective() -> String:
 
 func setup_world() -> void:
 	var today: int = int(Time.get_unix_time_from_system() / 86400.0)
+	var with_expiry: bool = bool(Catalog.factory_type(type_id).get("expires", true))
 	if from_factory:
-		var defects: int = mini(int(f["defects"]), 3)
-		var good: int = mini(int(f["incoming"]) - int(f["defects"]), 10)
-		check = ReceptionCheck.new(randi(), today, 1, maxi(good, 0), defects)
+		var damaged: int = mini(int(f["defects"]), 3)
+		var expired: int = mini(int(f.get("expired", 0)), 2)
+		var good: int = mini(int(f["incoming"]) - company.bad_boxes(f), 10)
+		check = ReceptionCheck.new(randi(), today, 1, maxi(good, 0), damaged, expired, with_expiry)
 	else:
-		check = ReceptionCheck.new(randi(), today)
+		check = ReceptionCheck.new(randi(), today, 1, -1, 3, -1, with_expiry)
 	time_left = float(Catalog.data()["reception"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -45,9 +47,10 @@ func setup_world() -> void:
 		Kit.box3(self, Vector3(2.4, 0.03, 2.4), ZONES[k] + Vector3(0, 0.02, 0), Color(liquid(k), 0.55), true)
 		Kit.m3("pallet", self, ZONES[k], 1.0)
 	Kit.m3("wheelie_red", self, REJECT, 1.6)
-	Kit.m3("worker_tablet", self, Vector3(1.6, 0, 0.0), 1.1, -0.6)
+	Kit.m3("worker_tablet", self, Vector3(2.1, 0, -2.3), 1.1, -0.6)
 	Kit.m3("forklift", self, Vector3(-5.6, 0, -4.5), 1.0, 0.8)
-	cam = Kit.camera(self, Vector3(0, 11.5, 8.2), Vector3(0, 0, 0.9), 50.0)
+	# Un poco más cerca que en v0.4 para distinguir bien el estado de cada caja.
+	cam = Kit.camera(self, Vector3(0, 9.8, 6.4), Vector3(0, 0, 0.55), 50.0)
 	for i: int in 3:
 		_spawn_box(i)
 
@@ -75,7 +78,8 @@ func setup_ui() -> void:
 		Kit.place(ui, l, at - Vector2(70, 0), Vector2(140, 30))
 	var rl := Kit.text("RECHAZO", 22, Kit.WHITE, 8, Color("8a1d22"))
 	Kit.place(ui, rl, sp(REJECT + Vector3(0, 1.6, 0)) - Vector2(70, 20), Vector2(140, 30))
-	info("Arrastra cada caja a su palé. Si está golpeada, mojada, caducada o no viene en el albarán, a RECHAZO.", screen_h() - 200)
+	var bad: String = "rota, mojada, caducada" if check.expires else "rota, mojada"
+	info("Arrastra cada caja a su palé. Si está %s o no viene en el albarán, a RECHAZO: aceptarla te costará dinero." % bad, screen_h() - 200)
 	_refresh()
 	_show_current()
 
@@ -86,7 +90,7 @@ func _date(day: int) -> String:
 
 
 func _box_model(b: Dictionary) -> Node3D:
-	var model: String = {"golpe": "box_dent", "mojada": "box_wet"}.get(str(b["defect"]), "box")
+	var model: String = {"golpe": "box_broken", "mojada": "box_soaked"}.get(str(b["defect"]), "box")
 	var n: Node3D = Kit.m3(model, self, Vector3.ZERO, 1.25)
 	Kit.box3(n, Vector3(0.34, 0.02, 0.34), Vector3(0.14, 0.58, 0.14), liquid(int(b["kind"])), true)
 	return n
@@ -112,6 +116,7 @@ func _refresh() -> void:
 	set_progress(check.progress())
 
 
+## Ficha de la caja en la mesa: fija bajo la escena para no tapar los palés ni sus rótulos.
 func _show_current() -> void:
 	if tag != null:
 		tag.queue_free()
@@ -119,16 +124,25 @@ func _show_current() -> void:
 	if check.done() or box_node == null:
 		return
 	var b: Dictionary = check.current()
-	tag = Kit.panel(Color("fffbe6"), 12, 4, 8, Color("c98a2c"), 3)
+	tag = Kit.panel(Color("fffbe6"), 14, 4, 10, Color("c98a2c"), 3)
+	tag.name = "BoxTag"
+	var r := Kit.hbox(10)
+	r.add_child(Kit.thumb(model(int(b["kind"])), 54))
 	var col := Kit.vbox(0)
-	var r := Kit.hbox(6)
-	r.add_child(Kit.thumb(model(int(b["kind"])), 40))
-	r.add_child(Kit.text(str(product(int(b["kind"]))["name"]), 22, Kit.NAVY))
-	col.add_child(r)
-	col.add_child(Kit.text("Lote " + str(b["lot"]), 16, Color("5a648c")))
-	col.add_child(Kit.text("Caduca: " + _date(int(b["expires"])), 18, Kit.NAVY))
-	tag.add_child(col)
-	Kit.place(ui, tag, sp(TABLE + Vector3(1.0, 1.4, 0)))
+	var nm := Kit.text(str(product(int(b["kind"]))["name"]), 24, Kit.NAVY)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(nm)
+	var lot := Kit.text("Lote " + str(b["lot"]), 17, Color("5a648c"))
+	lot.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(lot)
+	r.add_child(col)
+	var exp_l := Kit.text("Caduca: " + _date(int(b["expires"])) if check.expires else "Sin caducidad", 22, Kit.NAVY)
+	exp_l.custom_minimum_size = Vector2(250, 0)
+	r.add_child(exp_l)
+	tag.add_child(r)
+	Kit.place(ui, tag, Vector2(0, screen_h() - 320))
+	tag.reset_size()
+	tag.position.x = (720 - tag.get_combined_minimum_size().x) / 2.0
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -163,6 +177,9 @@ func _drop(p: Vector3) -> void:
 	var accept: bool = best >= 0
 	var msg: String = check.decide(accept, best)
 	var good: bool = msg in ["Correcto", "Bien rechazada"]
+	if ReceptionCheck.is_bad_accept(msg):
+		var fine: int = company.bad_accept_fine(f) if from_factory else 12
+		msg += "\n-%d monedas" % fine
 	float_text(msg, good)
 	busy = true
 	var n: Node3D = box_node

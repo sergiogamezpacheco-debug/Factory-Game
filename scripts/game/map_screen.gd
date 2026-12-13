@@ -3,8 +3,10 @@ extends Screen
 ## Mapa abierto: cámara libre (arrastrar y pellizcar), catálogo y colocación de edificios.
 
 const STATUS_TEXT: Dictionary = {
-	"ok": "Se puede colocar aquí",
-	"sin_carretera": "Sin acceso por carretera: los camiones no llegarán",
+	"ok": "Se puede colocar aquí: tiene acceso por carretera",
+	"ok_camino": "Se construirá la carretera hasta la principal",
+	"dinero_camino": "Sin monedas para la carretera: se construirá sin acceso",
+	"sin_carretera": "Sin camino posible a la carretera: los camiones no llegarán",
 	"ocupado": "Ocupado",
 	"fuera": "Fuera de tu terreno",
 	"nivel": "Necesitas más nivel",
@@ -30,6 +32,7 @@ var zoom: float:
 var placing: String = ""
 var ghost: Node3D
 var ghost_plate: MeshInstance3D
+var ghost_path: Node3D
 var ghost_cell := Vector2i.ZERO
 var ghost_rot: int = 0
 var _drag_ghost: bool = false
@@ -277,12 +280,11 @@ func _catalog_card(it: Dictionary) -> Control:
 
 ## Dibujo del edificio (el mismo que se ve en el mapa).
 func picture(id: String, px: float) -> TextureRect:
-	var s: Array = Catalog.item(id)["size"]
-	var w: float = float(s[0]) * cell_size()
-	var d: float = float(s[1]) * cell_size()
-	return Kit.thumb_build(func(root: Node3D) -> void:
-		Build.slab(root, Vector3(w + 0.6, 0.1, d + 0.6), Vector3(0, -0.1, 0), Color("8fd46f"))
-		Build.building(root, id, w, d), px, -0.7, 34.0)
+	var tex: Texture2D = Kit.icon_texture("b_" + id)
+	if tex != null:
+		return Kit._icon_rect(px, tex)
+	var c: float = cell_size()
+	return Kit.thumb_build(func(root: Node3D) -> void: Build.picture_scene(root, id, c), px, -0.7, 34.0)
 
 
 # ---------------------------------------------------------------- colocación
@@ -349,15 +351,37 @@ func _move_ghost(cell: Vector2i) -> void:
 	ghost_cell = cell
 	var r: Rect2i = company.footprint(placing, cell, ghost_rot)
 	ghost.position = rect_center(r)
-	var st: String = company.placement(placing, cell, ghost_rot)
-	var col: Color = Color(0.2, 1.0, 0.3, 0.5) if st == "ok" else (Color(1.0, 0.85, 0.1, 0.55) if st == "sin_carretera" else Color(1.0, 0.2, 0.2, 0.55))
+	var info: Dictionary = company.placement_info(placing, cell, ghost_rot)
+	var st: String = str(info["status"])
+	var col: Color = Color(0.2, 1.0, 0.3, 0.5) if st in ["ok", "ok_camino"] else (Color(1.0, 0.85, 0.1, 0.55) if Company.can_place(st) else Color(1.0, 0.2, 0.2, 0.55))
 	Build.tint(ghost, col)
-	status_l.text = "%s · %s monedas" % [STATUS_TEXT.get(st, st), fmt(int(Catalog.item(placing)["cost"]))]
-	confirm_b.disabled = not (st == "ok" or st == "sin_carretera")
+	_show_path(info["path"] if st == "ok_camino" else [])
+	var extra: String = ""
+	if st == "ok_camino":
+		extra = " (%d tramos)" % (info["path"] as Array).size()
+	status_l.text = "%s%s · %s monedas" % [STATUS_TEXT.get(st, st), extra, fmt(int(info["cost"]))]
+	confirm_b.disabled = not Company.can_place(st)
+
+
+## Vista previa del tramo de carretera que se construirá con el edificio.
+func _show_path(path: Array) -> void:
+	if ghost_path != null:
+		ghost_path.queue_free()
+		ghost_path = null
+	if path.is_empty():
+		return
+	ghost_path = Node3D.new()
+	world.add_child(ghost_path)
+	for c: Vector2i in path:
+		var tile := Kit.box3(ghost_path, Vector3(cell_size() * 0.96, 0.08, cell_size() * 0.96), cell_to_world(Vector2(c) + Vector2(0.5, 0.5)) + Vector3(0, 0.05, 0), Color(0.35, 0.37, 0.45, 0.75), true)
+		tile.name = "PathTile"
+		var line := Kit.box3(ghost_path, Vector3(0.5, 0.02, 0.12), cell_to_world(Vector2(c) + Vector2(0.5, 0.5)) + Vector3(0, 0.1, 0), Color(1, 1, 1, 0.8), true)
+		line.name = "PathLine"
 
 
 func _cancel() -> void:
 	placing = ""
+	_show_path([])
 	if ghost != null:
 		ghost.queue_free()
 		ghost = null
@@ -370,7 +394,7 @@ func _confirm() -> void:
 	if placing == "":
 		return
 	var st: String = company.placement(placing, ghost_cell, ghost_rot)
-	if st != "ok" and st != "sin_carretera":
+	if not Company.can_place(st):
 		toast(STATUS_TEXT.get(st, st))
 		return
 	if Catalog.is_factory(placing):
@@ -437,7 +461,8 @@ func _open_building(b: Dictionary) -> void:
 		var f: Dictionary = b["factory"]
 		col.add_child(Kit.text("Fábrica de nivel %d" % company.factory_level(f), 24, Kit.NAVY))
 		if not company.has_road_access(b):
-			col.add_child(Kit.text("Sin acceso por carretera: los camiones no pueden entregar. Coloca carreteras hasta la principal.", 20, Kit.RED))
+			col.add_child(Kit.text("Sin acceso por carretera: los camiones no pueden entregar.", 20, Kit.RED))
+			_connect_button(b, col)
 		var enter := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
 		enter.name = "Enter"
 		enter.pressed.connect(func() -> void: app.show_factory(int(b["uid"])))
@@ -447,6 +472,9 @@ func _open_building(b: Dictionary) -> void:
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d.custom_minimum_size = Vector2(580, 0)
 		col.add_child(d)
+		if Company.needs_road(id) and not company.has_road_access(b):
+			col.add_child(Kit.text("Sin acceso por carretera.", 20, Kit.RED))
+			_connect_button(b, col)
 		if id in ["carretera", "arbol", "seto"]:
 			var rm := Kit.button("QUITAR", Kit.RED, 24, 200, 64)
 			rm.name = "Remove"
@@ -457,3 +485,23 @@ func _open_building(b: Dictionary) -> void:
 			row.add_child(rm)
 	row.add_child(_close_button())
 	col.add_child(row)
+
+
+func _connect_button(b: Dictionary, col: VBoxContainer) -> void:
+	var path: Array[Vector2i] = company.connect_path(b)
+	if path.size() == 1 and path[0] == Vector2i(-1, -1):
+		col.add_child(Kit.text("No hay camino libre hasta la carretera: quita algo o colócalas a mano.", 18, Kit.NAVY))
+		return
+	var cost: int = path.size() * company.road_cost()
+	var cb := Kit.button("CONECTAR CARRETERA · %s" % fmt(cost), Kit.BLUE, 22, 0, 64)
+	cb.name = "ConnectRoad"
+	cb.disabled = company.coins < cost
+	cb.pressed.connect(func() -> void:
+		var n: int = company.connect_road(b)
+		Kit.close_modals(ui)
+		if n > 0:
+			Game.save()
+			toast("Carretera conectada: %d tramos" % n)
+		else:
+			toast("No se pudo conectar"))
+	col.add_child(cb)

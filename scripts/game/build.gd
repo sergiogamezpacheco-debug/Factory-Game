@@ -220,6 +220,15 @@ static func _factory(n: Node3D, id: String, w: float, d: float) -> void:
 
 
 ## Aplica un material transparente de color a todo el modelo (silueta de colocación).
+## Escena del dibujo de un edificio (catálogo y mapa).
+static func picture_scene(root: Node3D, id: String, cell: float) -> void:
+	var s: Array = Catalog.item(id)["size"]
+	var w: float = float(s[0]) * cell
+	var d: float = float(s[1]) * cell
+	slab(root, Vector3(w + 0.6, 0.1, d + 0.6), Vector3(0, -0.1, 0), Color("8fd46f"))
+	building(root, id, w, d)
+
+
 static func tint(node: Node, color: Color) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color

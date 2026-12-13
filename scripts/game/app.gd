@@ -4,6 +4,8 @@ extends Node
 
 var screen: Screen
 var factory_uid: int = -1
+## Fábrica cuyos minijuegos se practican en la pantalla MINIJUEGOS.
+var lab_type: String = "alimentacion"
 
 
 func _ready() -> void:

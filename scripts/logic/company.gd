@@ -153,40 +153,169 @@ func unlocked(id: String) -> bool:
 	return level >= int(Catalog.item(id)["level"])
 
 
-## "ok", "sin_carretera" (se puede, sin acceso de camiones), "ocupado", "fuera", "nivel", "dinero", "limite".
-func placement(id: String, cell: Vector2i, rot: int) -> String:
+## Necesita acceso de camiones por carretera.
+static func needs_road(id: String) -> bool:
+	return not id in ["arbol", "seto", "carretera"]
+
+
+func road_cost() -> int:
+	return int(Catalog.item("carretera")["cost"])
+
+
+## Camino más corto de casillas libres desde un lado del rectángulo hasta la red de carreteras.
+## [] si ya toca una carretera; [Vector2i(-1, -1)] si no hay camino posible.
+func road_path(r: Rect2i, occ: Dictionary = {}, roads: Dictionary = {}) -> Array[Vector2i]:
+	if roads.is_empty():
+		roads = connected_roads()
+	if touches_road(r, roads):
+		return []
+	if occ.is_empty():
+		occ = occupied()
+	var open: Rect2i = open_rect()
+	var free := func(c: Vector2i) -> bool:
+		return open.has_point(c) and not occ.has(c) and not r.has_point(c)
+	var prev: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	for y: int in range(r.position.y, r.end.y):
+		for c: Vector2i in [Vector2i(r.position.x - 1, y), Vector2i(r.end.x, y)]:
+			if free.call(c) and not prev.has(c):
+				prev[c] = c
+				queue.append(c)
+	for x: int in range(r.position.x, r.end.x):
+		for c: Vector2i in [Vector2i(x, r.position.y - 1), Vector2i(x, r.end.y)]:
+			if free.call(c) and not prev.has(c):
+				prev[c] = c
+				queue.append(c)
+	var head: int = 0
+	var limit: int = int(Catalog.data().get("road_auto_max", 40))
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if roads.has(c + d):
+				var path: Array[Vector2i] = [c]
+				while prev[path[-1]] != path[-1]:
+					path.append(prev[path[-1]])
+				return path if path.size() <= limit else [Vector2i(-1, -1)]
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = c + d
+			if free.call(n) and not prev.has(n):
+				prev[n] = c
+				queue.append(n)
+	return [Vector2i(-1, -1)]
+
+
+## Estado de colocación con el coste total y el tramo de carretera que se construirá.
+## status: "ok", "ok_camino" (se conectará con carretera), "sin_carretera" (sin camino posible),
+## "ocupado", "fuera", "nivel", "dinero", "limite".
+func placement_info(id: String, cell: Vector2i, rot: int) -> Dictionary:
 	var it: Dictionary = Catalog.item(id)
+	var cost: int = int(it["cost"])
+	var out: Dictionary = {"status": "ok", "path": [] as Array[Vector2i], "cost": cost}
 	if not unlocked(id):
-		return "nivel"
-	if coins < int(it["cost"]):
-		return "dinero"
+		out["status"] = "nivel"
+		return out
 	if Catalog.is_factory(id) and factories().size() >= max_factories():
-		return "limite"
+		out["status"] = "limite"
+		return out
 	var r: Rect2i = footprint(id, cell, rot)
 	if not open_rect().encloses(r):
-		return "fuera"
+		out["status"] = "fuera"
+		return out
 	var occ: Dictionary = occupied()
 	for y: int in range(r.position.y, r.end.y):
 		for x: int in range(r.position.x, r.end.x):
 			if occ.has(Vector2i(x, y)):
-				return "ocupado"
-	if id in ["arbol", "seto", "carretera"]:
-		return "ok"
-	return "ok" if touches_road(r) else "sin_carretera"
+				out["status"] = "ocupado"
+				return out
+	if needs_road(id):
+		var path: Array[Vector2i] = road_path(r, occ)
+		if path.size() == 1 and path[0] == Vector2i(-1, -1):
+			out["status"] = "sin_carretera"
+		elif not path.is_empty():
+			out["status"] = "ok_camino"
+			out["path"] = path
+			out["cost"] = cost + path.size() * road_cost()
+	if coins < int(out["cost"]):
+		out["status"] = "dinero" if coins < cost or out["status"] != "ok_camino" else "dinero_camino"
+	return out
 
 
-func place(id: String, cell: Vector2i, rot: int, supplier: String = "", logistics: String = "") -> Dictionary:
-	var st: String = placement(id, cell, rot)
-	if st != "ok" and st != "sin_carretera":
+func placement(id: String, cell: Vector2i, rot: int) -> String:
+	return str(placement_info(id, cell, rot)["status"])
+
+
+static func can_place(status: String) -> bool:
+	return status in ["ok", "ok_camino", "sin_carretera", "dinero_camino"]
+
+
+## Construye. connect: si hace falta, también el tramo de carretera hasta la red.
+func place(id: String, cell: Vector2i, rot: int, supplier: String = "", logistics: String = "", connect: bool = true) -> Dictionary:
+	var info: Dictionary = placement_info(id, cell, rot)
+	var st: String = str(info["status"])
+	if not can_place(st):
 		return {}
+	if st == "dinero_camino":
+		connect = false
 	coins -= int(Catalog.item(id)["cost"])
 	var b: Dictionary = {"uid": next_uid, "kind": id, "cell": cell, "rot": rot}
 	next_uid += 1
 	if Catalog.is_factory(id) and Catalog.playable(id):
 		b["factory"] = _new_factory(id, supplier, logistics)
 	buildings.append(b)
+	if connect and st == "ok_camino":
+		_build_roads(info["path"])
 	changed.emit()
 	return b
+
+
+func _build_roads(path: Array) -> void:
+	for c: Vector2i in path:
+		coins -= road_cost()
+		buildings.append({"uid": next_uid, "kind": "carretera", "cell": c, "rot": 0})
+		next_uid += 1
+
+
+## Tramo que conectaría un edificio ya construido ([] si ya tiene acceso, [(-1,-1)] si es imposible).
+func connect_path(b: Dictionary) -> Array[Vector2i]:
+	var r: Rect2i = footprint(str(b["kind"]), b["cell"], int(b["rot"]))
+	var occ: Dictionary = occupied()
+	return road_path(r, occ)
+
+
+## Conecta un edificio con la red de carreteras. Devuelve las casillas construidas o -1.
+func connect_road(b: Dictionary) -> int:
+	var path: Array[Vector2i] = connect_path(b)
+	if path.is_empty():
+		return 0
+	if path[0] == Vector2i(-1, -1) or coins < path.size() * road_cost():
+		return -1
+	_build_roads(path)
+	changed.emit()
+	return path.size()
+
+
+## Lado de la fábrica por el que llega la carretera (para orientar el interior):
+## Vector2i(0,-1) norte, (0,1) sur, (-1,0) oeste, (1,0) este. ZERO si no hay acceso.
+func road_side(b: Dictionary) -> Vector2i:
+	var r: Rect2i = footprint(str(b["kind"]), b["cell"], int(b["rot"]))
+	var roads: Dictionary = connected_roads()
+	var best := Vector2i.ZERO
+	var count: int = 0
+	for side: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var n: int = 0
+		if side.y != 0:
+			var y: int = r.end.y if side.y > 0 else r.position.y - 1
+			for x: int in range(r.position.x, r.end.x):
+				n += 1 if roads.has(Vector2i(x, y)) else 0
+		else:
+			var x: int = r.end.x if side.x > 0 else r.position.x - 1
+			for y: int in range(r.position.y, r.end.y):
+				n += 1 if roads.has(Vector2i(x, y)) else 0
+		if n > count:
+			count = n
+			best = side
+	return best
 
 
 func remove_road(cell: Vector2i) -> void:
@@ -199,13 +328,14 @@ func remove_road(cell: Vector2i) -> void:
 
 # ---------------------------------------------------------------- fábricas
 func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
-	var f: Dictionary = {"type": type_id, "level": 1, "supplier": sup, "logistics": logi, "incoming": 0, "defects": 0,
+	var f: Dictionary = {"type": type_id, "level": 1, "supplier": sup, "logistics": logi, "incoming": 0, "defects": 0, "expired": 0,
 			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}}
 	for s: String in SECTIONS:
 		f["sections"][s] = [_puesto()]
 	_roll_price(f)
 	f["incoming"] = 10
 	f["defects"] = 1
+	f["expired"] = 1 if expires(f) else 0
 	while (f["orders"] as Array).size() < 2:
 		(f["orders"] as Array).append(new_order(f))
 	message.emit("Primer lote de %s de regalo: llega a Recepción" % supplier(f)["name"])
@@ -258,7 +388,13 @@ func lot_quote(f: Dictionary) -> int:
 	return int(round(float(f["price_now"]) * lot_boxes() * box_units()))
 
 
-## Compra un lote: llega a Recepción. La fiabilidad decide cuántas cajas llegan y cuántas defectuosas.
+## Los productos de esta fábrica tienen fecha de caducidad.
+func expires(f: Dictionary) -> bool:
+	return bool(ftype(f).get("expires", true))
+
+
+## Compra un lote: llega a Recepción. La fiabilidad decide cuántas cajas llegan; las tasas del
+## proveedor, cuántas vienen dañadas (golpeadas o mojadas) y cuántas caducadas.
 func buy_lot(f: Dictionary) -> Dictionary:
 	var s: Dictionary = supplier(f)
 	if coins < lot_quote(f):
@@ -266,17 +402,32 @@ func buy_lot(f: Dictionary) -> Dictionary:
 	var boxes: int = lot_boxes()
 	if rng.randf() > float(s["reliability"]):
 		boxes = int(round(boxes * rng.randf_range(0.6, 0.9)))
-	var defects: int = 0
+	var damaged: int = 0
+	var expired: int = 0
 	for i: int in boxes:
-		if rng.randf() > float(s["reliability"]) + 0.05:
-			defects += 1
+		var roll: float = rng.randf()
+		if roll < float(s.get("damage_rate", 0.1)):
+			damaged += 1
+		elif expires(f) and roll < float(s.get("damage_rate", 0.1)) + float(s.get("expired_rate", 0.05)):
+			expired += 1
 	var cost: int = int(round(float(f["price_now"]) * boxes * box_units()))
 	coins -= cost
 	f["incoming"] = int(f["incoming"]) + boxes
-	f["defects"] = int(f["defects"]) + defects
+	f["defects"] = int(f["defects"]) + damaged
+	f["expired"] = int(f.get("expired", 0)) + expired
 	_roll_price(f)
 	changed.emit()
-	return {"ok": true, "boxes": boxes, "lot": lot_boxes(), "cost": cost, "defects": defects}
+	return {"ok": true, "boxes": boxes, "lot": lot_boxes(), "cost": cost, "defects": damaged + expired, "damaged": damaged, "expired": expired}
+
+
+## Cajas defectuosas pendientes (dañadas + caducadas).
+func bad_boxes(f: Dictionary) -> int:
+	return int(f["defects"]) + int(f.get("expired", 0))
+
+
+## Multa por aceptar una caja dañada o caducada.
+func bad_accept_fine(f: Dictionary) -> int:
+	return int(round(float(f["price_now"]) * box_units() * float(Catalog.data()["reception"].get("bad_accept_fine", 1.0))))
 
 
 func factory_level(f: Dictionary) -> int:
@@ -372,23 +523,43 @@ func salaries_per_min() -> float:
 
 # ---------------------------------------------------------------- secciones (jugador)
 func can_play(f: Dictionary, section: String) -> bool:
+	return play_block(f, section) == ""
+
+
+## Por qué no se puede jugar o trabajar en una sección ("" si se puede). Cadena de montaje:
+## cada sección necesita lo que produce la anterior.
+func play_block(f: Dictionary, section: String) -> String:
+	var need: String = work_block(f, section)
+	if need != "":
+		return need
 	if free_puesto(f, section) < 0:
-		return false
+		return "Todos los puestos están ocupados por trabajadores"
+	return ""
+
+
+## Falta de material en la cadena ("" si hay con qué trabajar).
+func work_block(f: Dictionary, section: String) -> String:
 	match section:
 		"recepcion":
-			return int(f["incoming"]) > 0
+			return "" if int(f["incoming"]) > 0 else "No hay cajas por revisar: compra un lote al proveedor"
 		"produccion":
-			return int(f["stock"]) > 0 and str(ftype(f)["production"]) != ""
+			return "" if int(f["stock"]) > 0 else "Sin mercancía en el almacén: primero revisa cajas en Recepción"
 		"empaquetado":
-			return not packable_orders(f).is_empty()
+			if not packable_orders(f).is_empty():
+				return ""
+			var total: int = 0
+			for v: Variant in f["products"]:
+				total += int(v)
+			if total == 0:
+				return "No hay productos fabricados: pasa antes por Producción"
+			return "Faltan productos para completar algún pedido: fabrica más en Producción"
 		_:
-			return not packed_orders(f).is_empty()
+			return "" if not packed_orders(f).is_empty() else "No hay pedidos empaquetados: prepáralos en Empaquetado"
 
 
 func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dictionary:
 	var good_boxes: int = 0
 	var refunded: int = 0
-	var lost: int = 0
 	var unit_cost: float = float(f["price_now"]) * box_units()
 	for i: int in check.index:
 		var b: Dictionary = check.boxes[i]
@@ -397,14 +568,16 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 			good_boxes += 1
 		elif decision == "Bien rechazada" and str(b["defect"]) != "":
 			refunded += int(round(unit_cost))
-		elif decision.begins_with("¡Caja") or decision == "¡Estaba caducada!":
-			lost += 1
-	var processed_defects: int = mini(int(f["defects"]), check.defect_count_seen())
-	f["defects"] = maxi(0, int(f["defects"]) - processed_defects)
+	var fine: int = check.bad_accepted() * bad_accept_fine(f)
+	f["defects"] = maxi(0, int(f["defects"]) - mini(int(f["defects"]), check.damaged_seen()))
+	f["expired"] = maxi(0, int(f.get("expired", 0)) - mini(int(f.get("expired", 0)), check.expired_seen()))
 	f["incoming"] = maxi(0, int(f["incoming"]) - check.real_boxes_seen())
 	f["stock"] = int(f["stock"]) + good_boxes * box_units()
-	coins += refunded
-	return _reward(stars, ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Devolución al proveedor: %d monedas" % refunded])
+	coins = maxi(0, coins + refunded - fine)
+	var lines: Array = ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Devolución al proveedor: %d monedas" % refunded]
+	if fine > 0:
+		lines.append("Multa por aceptar cajas en mal estado: -%d monedas" % fine)
+	return _reward(stars, lines)
 
 
 func finish_production(f: Dictionary, used: int, made: Array[int], stars: int) -> Dictionary:
@@ -600,12 +773,18 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 		"recepcion":
 			if int(f["incoming"]) <= 0:
 				return false
-			var defective: bool = int(f["defects"]) > 0 and rng.randf() < float(f["defects"]) / float(f["incoming"])
+			var bad: int = bad_boxes(f)
+			var defective: bool = bad > 0 and rng.randf() < float(bad) / float(f["incoming"])
 			f["incoming"] = int(f["incoming"]) - 1
 			if defective:
-				f["defects"] = int(f["defects"]) - 1
+				if int(f.get("expired", 0)) > 0 and rng.randf() < float(f["expired"]) / float(bad):
+					f["expired"] = int(f["expired"]) - 1
+				else:
+					f["defects"] = maxi(0, int(f["defects"]) - 1)
 				if rng.randf() < float(wk["precision"]):
 					coins += int(round(float(f["price_now"]) * box_units()))
+				else:
+					coins = maxi(0, coins - bad_accept_fine(f))
 			else:
 				f["stock"] = int(f["stock"]) + box_units()
 			return true
@@ -676,7 +855,8 @@ static func from_dict(d: Dictionary) -> Company:
 		b["rot"] = int(b["rot"])
 		if b.has("factory"):
 			var f: Dictionary = b["factory"]
-			for k: String in ["level", "incoming", "defects", "stock"]:
+			f["expired"] = f.get("expired", 0)
+			for k: String in ["level", "incoming", "defects", "expired", "stock"]:
 				f[k] = int(f[k])
 			var prods: Array = []
 			for v: Variant in f["products"]:

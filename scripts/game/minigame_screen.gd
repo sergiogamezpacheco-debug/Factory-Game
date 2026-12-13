@@ -29,7 +29,7 @@ func build() -> void:
 		f = company.factory_by_uid(uid)["factory"]
 		type_id = str(f["type"])
 	else:
-		type_id = str(Catalog.data()["lab_type"])
+		type_id = app.lab_type if app != null else str(Catalog.data()["lab_type"])
 	setup_world()
 	top_bar()
 	var obj := Kit.panel(Kit.WHITE, 22, 6, 12)

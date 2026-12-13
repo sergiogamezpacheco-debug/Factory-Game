@@ -128,8 +128,37 @@ static func camera(parent: Node, pos: Vector3, target: Vector3, fov: float = 40.
 	return c
 
 
-## Miniatura 3D para la interfaz.
+const ICONS: String = "res://assets/icons/"
+
+
+## Imagen pre-renderizada (tools/render_icons.tscn). Las miniaturas 3D en tiempo real se ven
+## como ruido en muchos móviles (SubViewport transparente en GLES3), así que la interfaz usa PNG.
+static func icon_texture(key: String) -> Texture2D:
+	var path: String = ICONS + key + ".png"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+static func _icon_rect(px: float, tex: Texture2D) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(px, px)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	tr.texture = tex
+	return tr
+
+
+## Miniatura de un modelo para la interfaz (PNG pre-renderizado si existe).
 static func thumb(model: String, px: float, ry: float = 0.5, pitch: float = 30.0, zoom: float = 1.0) -> TextureRect:
+	var tex: Texture2D = icon_texture("m_" + model)
+	if tex != null:
+		return _icon_rect(px, tex)
+	return thumb_live(model, px, ry, pitch, zoom)
+
+
+## Miniatura 3D renderizada en tiempo real (solo para generar los PNG).
+static func thumb_live(model: String, px: float, ry: float = 0.5, pitch: float = 30.0, zoom: float = 1.0) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -182,7 +211,7 @@ static func thumb_build(builder: Callable, px: float, yaw: float = 0.6, pitch: f
 	vp.transparent_bg = true
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	tr.add_child(vp)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()

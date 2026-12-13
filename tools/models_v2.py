@@ -693,6 +693,58 @@ def toy_blocks():
 
 MODELS.update({"gummy": gummy, "lollipop": lollipop, "gum": gum, "toy_ball": toy_ball, "toy_teddy": toy_teddy, "toy_blocks": toy_blocks})
 
+# ---------------- cajas dañadas muy visibles (v0.5) ----------------
+PALETTE.update({"soak": "#8a5a26", "soak_d": "#5e3c17", "puddle": "#5fb8ff", "puddle_l": "#a9dcff", "hole": "#2a1d12"})
+
+def box_broken():
+    """Caja reventada: aplastada, con una solapa arrancada, agujero oscuro y cinta colgando."""
+    m = Mesh()
+    m.rbox((.78, .42, .76), (0, .21, 0), "kraft", .03, rz=.12)
+    m.rbox((.8, .03, .2), (.02, .47, .2), "kraft_d", .01, rz=.12)
+    # agujero en la tapa con el interior oscuro
+    m.rbox((.42, .03, .34), (-.05, .455, -.08), "hole", .02, rz=.12)
+    # solapa levantada y doblada
+    f = Mesh(); f.rbox((.36, .025, .36), (0, 0, 0), "kraft_l", .01)
+    m.add(f, (-.32, .62, -.1), rx=.3, rz=1.0)
+    f2 = Mesh(); f2.rbox((.3, .025, .3), (0, 0, 0), "kraft_d", .01)
+    m.add(f2, (.3, .55, -.2), rx=-.4, rz=-.7)
+    # cinta suelta colgando
+    t = Mesh(); t.rbox((.16, .5, .015), (0, 0, 0), "tape", .006)
+    m.add(t, (.42, .3, .2), rz=.35)
+    # grietas y abolladuras en el frontal
+    for (x, y, r) in ((-.2, .22, .6), (.15, .16, -.5), (.05, .3, 1.2)):
+        c = Mesh(); c.rbox((.3, .025, .02), (0, 0, 0), "hole", .005)
+        m.add(c, (x, y, .385), rz=r)
+    for (x, y, z) in ((.25, .12, .38), (-.3, .3, .38), (.39, .2, .05), (-.39, .15, -.1)):
+        m.ball((.11, .08, .04), (x, y, z), "kraft_d", seg=8)
+    # trozos sueltos en el suelo
+    for (x, z, r) in ((.5, .3, .4), (-.48, .36, -.8), (.1, .55, 1.4)):
+        q = Mesh(); q.rbox((.16, .02, .12), (0, 0, 0), "kraft_d", .005)
+        m.add(q, (x, .01, z), ry=r)
+    return m
+
+def box_soaked():
+    """Caja empapada: cartón oscuro y combado, goteando sobre un charco."""
+    m = Mesh()
+    m.lathe([(0, .005), (.62, .005), (.66, .012), (0, .012)], (0, 0, 0), "puddle", seg=20)
+    m.lathe([(0, .013), (.3, .013), (.32, .017), (0, .017)], (.15, 0, .2), "puddle_l", seg=14)
+    m.rbox((.74, .52, .74), (0, .27, 0), "soak", .07)
+    m.rbox((.76, .26, .76), (0, .14, 0), "soak_d", .07)
+    m.rbox((.2, .02, .77), (0, .535, 0), "tape", .008)
+    m.ball((.28, .05, .26), (.05, .53, .05), "soak_d", seg=10)
+    for (x, z, y) in ((.38, .2, .08), (-.2, .39, .12), (.39, -.25, .1), (.1, .39, .2)):
+        m.ball((.035, .06, .035), (x, y, z), "puddle", seg=8, rings=6)
+    for (x, z) in ((.5, .1), (-.15, .55), (.35, -.45)):
+        m.ball((.03, .045, .03), (x, .14, z), "puddle_l", seg=6, rings=4)
+    return m
+
+def worker_carry():
+    m = worker("work")
+    m.add(box(), (0, .78, .5), s=.62)
+    return m
+
+MODELS.update({"box_broken": box_broken, "box_soaked": box_soaked, "worker_carry": worker_carry})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     tris = {k: f().save(k) for k, f in MODELS.items()}

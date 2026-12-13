@@ -1,13 +1,13 @@
 class_name LabScreen
 extends Screen
-## Minijuegos de las secciones de la fábrica de Alimentación, en modo práctica.
+## Minijuegos de las secciones de cada fábrica de nivel 1, en modo práctica.
 
-const GAMES: Array = [
-	["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas golpeadas, mojadas, caducadas o que sobran.", "box_dent", "reception"],
-	["Producción", "Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
-	["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja los productos y precinta.", "pack_agua", "packing"],
-	["Expedición", "Cargar el camión", "Coloca cada caja en la zona de su parada y reparte el peso.", "crate", "loading"],
-]
+const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"]]
+const PRODUCTION: Dictionary = {
+	"alimentacion": ["Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
+	"golosinas": ["Cocina y moldeado", "Cuece hasta el punto justo y vierte en el molde a tiempo.", "lollipop", "craft"],
+	"jugueteria": ["Montaje", "Infla, rellena o atornilla sin pasarte y remata en el momento justo.", "toy_teddy", "craft"],
+}
 
 
 func title() -> String:
@@ -20,10 +20,22 @@ static func script_for(id: String) -> Script:
 			return ReceptionScreen
 		"filling":
 			return FillingScreen
+		"craft":
+			return CraftScreen
 		"packing":
 			return PackingScreen
 		_:
 			return LoadingScreen
+
+
+func games(t: String) -> Array:
+	var prod: Array = PRODUCTION[t]
+	return [
+		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
+		["Producción", prod[0], prod[1], prod[2], prod[3]],
+		["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja los productos y precinta.", "open_box", "packing"],
+		["Expedición", "Cargar el camión", "Coloca cada caja en la zona de su parada y reparte el peso.", "truck", "loading"],
+	]
 
 
 func build() -> void:
@@ -35,8 +47,18 @@ func build() -> void:
 	cam = Kit.camera(self, Vector3(0, 6, 9), Vector3(0, 1, 0), 50.0)
 	top_bar()
 	var col := Kit.vbox(12)
-	col.add_child(Kit.text("Fábrica de Alimentación · secciones", 28, Kit.WHITE, 8))
-	for g: Array in GAMES:
+	var tabs := Kit.hbox(8)
+	for td: Array in TYPES:
+		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 20, 210, 58)
+		tb.name = "LabTab_" + str(td[0])
+		var tid: String = td[0]
+		tb.pressed.connect(func() -> void:
+			app.lab_type = tid
+			app.show_lab())
+		tabs.add_child(tb)
+	col.add_child(tabs)
+	col.add_child(Kit.text("Práctica · secciones de %s" % Catalog.factory_type(app.lab_type)["name"], 26, Kit.WHITE, 8))
+	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)
 		row.add_child(Kit.thumb(g[3], 90))
@@ -58,5 +80,5 @@ func build() -> void:
 		row.add_child(b)
 		p.add_child(row)
 		col.add_child(p)
-	Kit.place(ui, col, Vector2(20, 130), Vector2(680, 0))
+	Kit.place(ui, col, Vector2(20, 124), Vector2(680, 0))
 	nav(4)
