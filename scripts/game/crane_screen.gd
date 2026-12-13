@@ -53,7 +53,7 @@ func setup_world() -> void:
 	time_left = float(Catalog.data()["port"]["crane"]["time"])
 	# El eje de la pluma va a lo largo de z: el barco arriba (fondo) y el patio abajo (cerca).
 	Kit.world(self, Color("9fd3f5"), Color("e3ecff"))
-	Build.slab(self, Vector3(40, 0.1, 30), Vector3(0, -0.12, QUAY_X - 15.0), Color("2b7fd6"))
+	Build.slab(self, Vector3(40, 0.1, 30), Vector3(0, -0.12, QUAY_X - 15.0), Color("1f6f8b"))
 	Build.slab(self, Vector3(40, 0.6, 16), Vector3(0, -0.3, QUAY_X + 8.0), Color("b9bfcc"))
 	Kit.box3(self, Vector3(40, 0.02, 0.3), Vector3(0, 0.31, QUAY_X + 0.3), Color("ffc928"))
 	for i: int in 9:

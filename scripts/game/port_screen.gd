@@ -35,7 +35,7 @@ func build() -> void:
 	root = Node3D.new()
 	add_child(root)
 	root.rotation.y = MapScreen.face(b["quay"])
-	Build.slab(root, Vector3(120, 0.1, 60), Vector3(0, -0.12, -30), Color("2b7fd6"))
+	Build.slab(root, Vector3(120, 0.1, 60), Vector3(0, -0.12, -30), Color("1f6f8b"))
 	Build.slab(root, Vector3(120, 0.3, 60), Vector3(0, -0.02, 30), Color("74bf55"))
 	Build.slab(root, Vector3(30, 0.6, 16), Vector3(0, -0.3, 8), Color("b9bfcc"))
 	for x: int in range(-14, 15, 2):

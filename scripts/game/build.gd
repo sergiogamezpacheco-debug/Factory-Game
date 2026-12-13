@@ -94,7 +94,7 @@ static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
 			for x: float in [-w / 2.0 + 0.08, w / 2.0 - 0.08]:
 				slab(n, Vector3(0.1, 0.35, d), Vector3(x, 0.38, 0), Color("e8494f"))
 			for z: float in [-d / 4.0, d / 4.0]:
-				slab(n, Vector3(w * 0.7, 0.3, 0.3), Vector3(0, -0.1, z), Color("5d6679"))
+				slab(n, Vector3(w * 0.7, 0.75, 0.3), Vector3(0, -0.5, z), Color("5d6679"))
 		"puerto":
 			_port(n, w, d)
 		"arbol":
@@ -130,11 +130,12 @@ static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
 ## Puerto: el muelle (con grúa, bolardos y defensas) mira a -z, hacia el agua.
 static func _port(n: Node3D, w: float, d: float) -> void:
 	slab(n, Vector3(w, 0.35, d), Vector3(0, -0.05, 0), Color("b9bfcc"))
+	slab(n, Vector3(w, 0.5, 0.25), Vector3(0, -0.5, -d / 2.0 + 0.12), Color("6f7889"))
 	slab(n, Vector3(w, 0.04, 0.25), Vector3(0, 0.3, -d / 2.0 + 0.35), Color("ffc928"))
 	for i: int in 6:
 		var x: float = -w / 2.0 + 0.8 + i * (w - 1.6) / 5.0
 		Kit.m3("bollard", n, Vector3(x, 0.3, -d / 2.0 + 0.15), 1.2)
-		var tire := cyl(n, 0.22, 0.12, Vector3(x + 0.6, 0.0, -d / 2.0 - 0.02), Color("2b2e3b"), -1.0, 10)
+		var tire := cyl(n, 0.22, 0.12, Vector3(x + 0.6, -0.25, -d / 2.0 - 0.02), Color("2b2e3b"), -1.0, 10)
 		tire.rotation.x = PI / 2.0
 	# Grúa pórtico con la pluma sobre el agua
 	var gx: float = -w / 4.0

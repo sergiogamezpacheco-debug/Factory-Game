@@ -103,3 +103,11 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 - **Golosinas · vertido** (`DepositTray`, `CraftScreen`): el molde de 6 huecos avanza bajo una boquilla fija; se mantiene VERTER mientras un hueco pasa debajo y se suelta al llegar al verde. Chorro visible, hueco bajo la boquilla resaltado en amarillo, barras «MOLDE» con la franja verde de cada hueco, ✔/✖ al salir cada hueco, derrame visible si se vierte entre huecos y desmoldado con las golosinas en sus huecos. Aplica a caramelos, gominolas y piruletas (con palo); el chicle sigue con amasar y cortar. Cámara más cerca.
 - **Ajustes** (botón de engranaje en la barra superior): «Desbloquear todo» (sin límite de nivel, de fábricas ni de zonas del mapa; barcos sin mejorar el puerto; se guarda en la partida) y «+50.000 monedas» para pruebas.
 - Fábricas aún no jugables (limpieza, textil…) aparecen como «próximamente» en el catálogo.
+
+## 2026-12-13 — v0.6.2: río como canal industrial (propuesta B elegida)
+- El agua del mapa va 0,42 por debajo del suelo (terreno en una sola malla con colores por vértice, sin losas que la tapen) y continúa más allá del borde del mapa.
+- Canal y dársena: muros de hormigón, bordillo con línea amarilla, bolardos cada dos tramos y farolas cada cinco. Esclusa decorativa con dos pares de compuertas y caseta en el canal norte, y barcaza amarrada.
+- Mar: escollera de rocas en la orilla (MultiMesh, una sola llamada de dibujo) y escollera en la boca de la dársena con el faro y boyas de entrada.
+- Puentes con pilares hasta el agua, muro de muelle en el puerto, barco del puerto a la altura del agua.
+- Atraque, Grúa y puerto con agua de canal y orillas de hormigón (Atraque).
+- Maqueta de las tres propuestas en `mockups/rivers.tscn`.

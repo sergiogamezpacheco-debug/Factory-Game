@@ -52,13 +52,20 @@ func setup_world() -> void:
 	sim = DockingSim.new(randi(), half, 0.9 if model == "boat_small" else 1.1)
 	time_left = float(Catalog.data()["port"]["docking"]["time"])
 	Kit.world(self, Color("9fd3f5"), Color("e3ecff"))
-	Build.slab(self, Vector3(80, 0.1, 120), Vector3(0, -0.12, 20), Color("2b7fd6"))
+	Build.slab(self, Vector3(80, 0.1, 120), Vector3(0, -0.12, 20), Color("1f6f8b"))
 	var w: float = DockingSim.HALF_W
 	for sx: float in [-1.0, 1.0]:
+		# Muros del canal: hormigón con bordillo amarillo, bolardos y farolas
 		Build.slab(self, Vector3(14, 0.8, 70), Vector3(sx * (w + 7.0), -0.4, 30), Color("74bf55"))
-		Build.slab(self, Vector3(0.8, 0.82, 70), Vector3(sx * (w + 0.4), -0.4, 30), Color("f2dc9b"))
+		Build.slab(self, Vector3(2.4, 0.82, 70), Vector3(sx * (w + 1.2), -0.4, 30), Color("9aa3b3"))
+		Kit.box3(self, Vector3(0.18, 0.02, 70), Vector3(sx * (w + 0.12), 0.43, 30), Color("ffc928"))
+		for i: int in 12:
+			Kit.m3("bollard", self, Vector3(sx * (w + 0.35), 0.42, 4.0 + i * 3.5), 1.2)
+		for i: int in 6:
+			Build.cyl(self, 0.06, 2.4, Vector3(sx * (w + 1.6), 0.42, 6.0 + i * 7.0), Color("4b5468"), -1.0, 6)
+			Kit.box3(self, Vector3(0.3, 0.12, 0.24), Vector3(sx * (w + 1.4), 2.82, 6.0 + i * 7.0), Color("fff3a0"), true)
 		for i: int in 9:
-			Kit.m3("tree", self, Vector3(sx * (w + 3.0 + (i % 3) * 2.2), 0.4, 6.0 + i * 5.5), 1.3, i)
+			Kit.m3("tree", self, Vector3(sx * (w + 4.5 + (i % 3) * 2.2), 0.4, 6.0 + i * 5.5), 1.3, i)
 		for z: float in [10.0, 22.0]:
 			Kit.m3("buoy", self, Vector3(sx * (w - 0.6), 0, z), 1.0)
 	# Muelle al fondo con el atraque marcado

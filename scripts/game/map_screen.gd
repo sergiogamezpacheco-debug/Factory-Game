@@ -79,13 +79,8 @@ func build() -> void:
 	world = Node3D.new()
 	add_child(world)
 	var m: float = company.map_size() * cell_size()
-	Build.slab(world, Vector3(m + 40, 0.3, m + 40), Vector3(0, -0.32, 0), Color("3f7f35"))
 	var o: Rect2i = company.open_rect()
-	Build.slab(world, Vector3(o.size.x * cell_size(), 0.06, o.size.y * cell_size()), rect_center(o) + Vector3(0, -0.04, 0), Color("8fd46f"))
-	for gx: int in range(o.position.x, o.end.x):
-		Build.slab(world, Vector3(0.05, 0.01, o.size.y * cell_size()), cell_to_world(Vector2(gx, o.position.y + o.size.y / 2.0)) + Vector3(0, 0.02, 0), Color("a3dd85"))
-	for gz: int in range(o.position.y, o.end.y):
-		Build.slab(world, Vector3(o.size.x * cell_size(), 0.01, 0.05), cell_to_world(Vector2(o.position.x + o.size.x / 2.0, gz)) + Vector3(0, 0.02, 0), Color("a3dd85"))
+	_terrain()
 	_water(m)
 	for z: Dictionary in ([] if company.unlock_all else Catalog.data()["map"]["locked"]):
 		var r: Array = z["rect"]
@@ -104,10 +99,12 @@ func build() -> void:
 	var b: Vector3 = cell_to_world(Vector2(o.end))
 	for x: float in range(int(a.x), int(b.x) + 1, 2):
 		for zz: float in [a.z, b.z]:
-			Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
+			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(0, 1 if zz == b.z else 0)):
+				Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
 	for zz: float in range(int(a.z), int(b.z) + 1, 2):
 		for x: float in [a.x, b.x]:
-			Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
+			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(1 if x == b.x else 0, 0)):
+				Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
 	# Carretera principal
 	var row: int = company.road_row()
 	Build.slab(world, Vector3(m + 40, 0.06, cell_size()), cell_to_world(Vector2(company.map_size() / 2.0, row + 0.5)) + Vector3(0, -0.02, 0), Color("6b7186"))
@@ -188,30 +185,157 @@ func refresh() -> void:
 		Kit.place(ui, hint, Vector2(40, 172))
 
 
-## Río, desembocadura y mar, con playa, oleaje, boyas, faro y un velero.
-func _water(m: float) -> void:
+const WATER_Y: float = -0.42
+
+
+## Agua fuera del mapa: continúa la del borde (el canal y el mar siguen más allá).
+func _wet(c: Vector2i) -> bool:
+	var n: int = company.map_size()
+	return company.is_water(Vector2i(clampi(c.x, 0, n - 1), clampi(c.y, 0, n - 1)))
+
+
+func _is_sea(c: Vector2i) -> bool:
+	var n: int = company.map_size()
 	var rects: Array = Catalog.data()["map"].get("water", [])
-	for r: Array in rects:
-		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
-		if rect.size.x >= 8:
-			Build.slab(world, Vector3((rect.size.x + 1.2) * cell_size(), 0.07, (rect.size.y + 1.2) * cell_size()), rect_center(rect) + Vector3(0, -0.045, 0), Color("f2dc9b"))
-	for r: Array in rects:
-		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
-		var wm := Build.slab(world, Vector3(rect.size.x * cell_size(), 0.08, rect.size.y * cell_size()), rect_center(rect) + Vector3(0, -0.02, 0), Color("2b7fd6"))
-		wm.name = "Water"
+	if rects.size() < 3:
+		return false
+	var r: Array = rects[2]
+	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])).has_point(Vector2i(clampi(c.x, 0, n - 1), clampi(c.y, 0, n - 1)))
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, normal: Vector3) -> void:
+	st.set_color(col)
+	st.set_normal(normal)
+	for v: Vector3 in [a, b, c, a, c, d]:
+		st.add_vertex(v)
+
+
+func _top(st: SurfaceTool, c: Vector2i, y: float, col: Color) -> void:
+	var p: Vector3 = cell_to_world(Vector2(c))
+	var s: float = cell_size()
+	_quad(st, p + Vector3(0, y, 0), p + Vector3(s, y, 0), p + Vector3(s, y, s), p + Vector3(0, y, s), col, Vector3.UP)
+
+
+func _mesh(st: SurfaceTool, water: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.3 if water else 0.95
+	if water:
+		m.metallic_specular = 0.7
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	world.add_child(mi)
+	return mi
+
+
+## Terreno como canal industrial: el agua va por debajo del suelo, entre muros de hormigón
+## con bordillo amarillo, bolardos y farolas; el mar, con escollera de rocas.
+func _terrain() -> void:
+	var n: int = company.map_size()
+	var mg: int = 10
+	var o: Rect2i = company.open_rect()
+	var s: float = cell_size()
+	var land := SurfaceTool.new()
+	land.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wat := SurfaceTool.new()
+	wat.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rocks: Array[Transform3D] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var edge_i: int = 0
+	for y: int in range(-mg, n + mg):
+		for x: int in range(-mg, n + mg):
+			var c := Vector2i(x, y)
+			if not _wet(c):
+				var inside: bool = o.has_point(c)
+				_top(land, c, 0.0, Color("8fd46f") if inside else Color("3f7f35"))
+				if inside:
+					var p: Vector3 = cell_to_world(Vector2(c))
+					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(0.05, 0.006, 0), p + Vector3(0.05, 0.006, s), p + Vector3(0, 0.006, s), Color("a3dd85"), Vector3.UP)
+					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(s, 0.006, 0), p + Vector3(s, 0.006, 0.05), p + Vector3(0, 0.006, 0.05), Color("a3dd85"), Vector3.UP)
+				continue
+			var sea: bool = _is_sea(c)
+			_top(wat, c, WATER_Y, Color("1b62c4") if sea else Color("1f6f8b"))
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if _wet(c + d):
+					continue
+				# Borde entre el agua (c) y la tierra (c + d)
+				var p0: Vector3 = cell_to_world(Vector2(c) + Vector2(0.5, 0.5) + Vector2(d) * 0.5)
+				var t := Vector3(-d.y, 0, d.x) * (s / 2.0)
+				var out := Vector3(d.x, 0, d.y)
+				_quad(land, p0 - t + Vector3(0, WATER_Y - 0.05, 0), p0 + t + Vector3(0, WATER_Y - 0.05, 0), p0 + t, p0 - t, Color("7d838c") if sea else Color("6f7889"), -out)
+				var in_map: bool = x >= 0 and y >= 0 and x < n and y < n
+				if sea:
+					for k: int in 3:
+						var pos: Vector3 = p0 + t * rng.randf_range(-0.9, 0.9) - out * rng.randf_range(0.15, 0.6) + Vector3(0, WATER_Y + 0.05, 0)
+						var sc: float = rng.randf_range(0.45, 0.8)
+						rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.75, sc)), pos))
+					continue
+				# Muelle de hormigón: bordillo, línea amarilla, bolardos y farolas
+				_quad(land, p0 - t + Vector3(0, 0.012, 0), p0 + t + Vector3(0, 0.012, 0), p0 + t + out * 0.45 + Vector3(0, 0.012, 0), p0 - t + out * 0.45 + Vector3(0, 0.012, 0), Color("c3c9d3"), Vector3.UP)
+				_quad(land, p0 - t + Vector3(0, 0.016, 0), p0 + t + Vector3(0, 0.016, 0), p0 + t + out * 0.12 + Vector3(0, 0.016, 0), p0 - t + out * 0.12 + Vector3(0, 0.016, 0), Color("ffc928"), Vector3.UP)
+				if in_map:
+					edge_i += 1
+					if edge_i % 2 == 0:
+						Kit.m3("bollard", world, p0 + out * 0.25, 1.0)
+					if edge_i % 5 == 0:
+						var lp: Vector3 = p0 + out * 0.6 + t * 0.6
+						Build.cyl(world, 0.05, 2.2, lp, Color("4b5468"), -1.0, 6)
+						Kit.box3(world, Vector3(0.26, 0.1, 0.22), lp + Vector3(0, 2.2, 0) - out * 0.15, Color("fff3a0"), true)
+	_mesh(land, false)
+	_mesh(wat, true).name = "Water"
+	# Escollera en la boca de la dársena, con hueco para los barcos
+	for i: int in 26:
+		var pos: Vector3 = cell_to_world(Vector2(38.2 + rng.randf_range(-0.3, 0.4), 15.4 + rng.randf() * 2.5)) + Vector3(0, WATER_Y + 0.1, 0)
+		var sc: float = rng.randf_range(0.6, 1.0)
+		rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc)), pos))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 0.8
+	sm.radial_segments = 6
+	sm.rings = 3
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color("8e959f")
+	rm.roughness = 1.0
+	sm.material = rm
+	mm.mesh = sm
+	mm.instance_count = rocks.size()
+	for i: int in rocks.size():
+		mm.set_instance_transform(i, rocks[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	world.add_child(mmi)
+
+
+## Ondas, esclusa, barcaza amarrada, faro de la escollera, boyas y velero.
+func _water(m: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var cells: Array = company.water().keys()
-	for i: int in 70:
+	for i: int in 60:
 		var c: Vector2i = cells[rng.randi_range(0, cells.size() - 1)]
-		var wv := Kit.box3(world, Vector3(rng.randf_range(0.6, 1.4), 0.03, 0.12), cell_to_world(Vector2(c) + Vector2(rng.randf(), rng.randf())) + Vector3(0, 0.08, 0), Color(1, 1, 1, 0.75), true)
+		var wv := Kit.box3(world, Vector3(rng.randf_range(0.5, 1.2), 0.02, 0.08), cell_to_world(Vector2(c) + Vector2(rng.randf(), rng.randf())) + Vector3(0, WATER_Y + 0.02, 0), Color(0.75, 0.9, 1.0, 0.7), true)
 		wv.set_meta("base", wv.position)
 		wv.set_meta("ph", rng.randf() * TAU)
 		waves.append(wv)
-	for c: Vector2i in [Vector2i(34, 17), Vector2i(36, 19), Vector2i(31, 10)]:
-		Kit.m3("buoy", world, cell_to_world(Vector2(c) + Vector2(0.5, 0.5)), 0.9)
-	Kit.m3("lighthouse", world, cell_to_world(Vector2(38.5, 23.0)), 1.1)
-	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(43, 8)), 1.6)
+	# Esclusa en el canal (norte): dos pares de compuertas y caseta
+	for gy: float in [6.0, 9.0]:
+		for sx: float in [-1.0, 1.0]:
+			var g := Kit.box3(world, Vector3(2.15, 0.7, 0.22), cell_to_world(Vector2(31.0 + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.3, 0), Color("6b4a2b"))
+			g.rotation.y = sx * 0.22
+			Kit.box3(world, Vector3(2.15, 0.06, 0.3), cell_to_world(Vector2(31.0 + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.68, 0), Color("ffc928"))
+	var hut: Vector3 = cell_to_world(Vector2(32.7, 7.5))
+	Build.slab(world, Vector3(1.4, 1.2, 1.3), hut, Color("f6ead2"))
+	Build.slab(world, Vector3(1.6, 0.16, 1.5), hut + Vector3(0, 1.2, 0), Color("e8494f"))
+	Kit.m3("boat_small", world, cell_to_world(Vector2(30.75, 2.5)) + Vector3(0, WATER_Y - 0.2, 0), 1.0, 0.0)
+	for c: Vector2 in [Vector2(39.6, 18.4), Vector2(39.6, 15.0)]:
+		Kit.m3("buoy", world, cell_to_world(c) + Vector3(0, WATER_Y, 0), 0.9)
+	Kit.m3("lighthouse", world, cell_to_world(Vector2(38.4, 17.9)) + Vector3(0, WATER_Y + 0.3, 0), 1.0)
+	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(43, 8)) + Vector3(0, WATER_Y, 0), 1.6)
 
 
 func _near_water(c: Vector2i) -> bool:
@@ -230,10 +354,10 @@ func _process(delta: float) -> void:
 		wv.scale.x = 0.6 + 0.4 * absf(sin(_t * 0.6 + ph))
 	if sailboat != null:
 		var a: float = _t * 0.05
-		sailboat.position = cell_to_world(Vector2(43.0 + sin(a) * 3.0, 10.0 + cos(a) * 7.0))
+		sailboat.position = cell_to_world(Vector2(43.0 + sin(a) * 3.0, 9.0 + cos(a) * 6.0)) + Vector3(0, WATER_Y, 0)
 		sailboat.rotation.y = -a + PI / 2.0
 	if boat_node != null:
-		boat_node.position.y = sin(_t * 1.5) * 0.06
+		boat_node.position.y = float(boat_node.get_meta("y", 0.0)) + sin(_t * 1.5) * 0.06
 
 
 var boat_node: Node3D
@@ -253,7 +377,9 @@ func _draw_boat(b: Dictionary, n: Node3D) -> void:
 	var dirw := Vector3(quay.x, 0, quay.y)
 	var depth: float = 3.0 * cell_size()
 	var off: float = depth / 2.0 + (1.6 if str(p["state"]) == "amarrado" else 5.0)
-	boat_node = Kit.m3(str(bd["model"]), buildings_node, n.position + dirw * off + Vector3(0, -0.15, 0), 1.0, face(quay) + PI / 2.0)
+	var sink: float = {"boat_small": 0.18, "ferry": 0.32, "ferry_big": 0.42}.get(str(bd["model"]), 0.2)
+	boat_node = Kit.m3(str(bd["model"]), buildings_node, n.position + dirw * off + Vector3(0, WATER_Y - sink, 0), 1.0, face(quay) + PI / 2.0)
+	boat_node.set_meta("y", WATER_Y - sink)
 
 
 # ---------------------------------------------------------------- cámara
