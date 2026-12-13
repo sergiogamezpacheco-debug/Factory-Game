@@ -88,6 +88,15 @@ static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
 		"carretera":
 			slab(n, Vector3(w, 0.06, d), Vector3.ZERO, Color("6b7186"))
 			slab(n, Vector3(0.25, 0.02, 0.9), Vector3(0, 0.06, 0), Color("ffffff"))
+		"puente":
+			slab(n, Vector3(w, 0.16, d), Vector3(0, 0.22, 0), Color("8a90a3"))
+			slab(n, Vector3(0.25, 0.02, 0.9), Vector3(0, 0.38, 0), Color("ffffff"))
+			for x: float in [-w / 2.0 + 0.08, w / 2.0 - 0.08]:
+				slab(n, Vector3(0.1, 0.35, d), Vector3(x, 0.38, 0), Color("e8494f"))
+			for z: float in [-d / 4.0, d / 4.0]:
+				slab(n, Vector3(w * 0.7, 0.3, 0.3), Vector3(0, -0.1, z), Color("5d6679"))
+		"puerto":
+			_port(n, w, d)
 		"arbol":
 			Kit.m3("tree", n, Vector3.ZERO, 1.2, randf() * TAU)
 		"seto":
@@ -116,6 +125,43 @@ static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
 			slab(n, Vector3(w - 0.4, 2.0, d - 0.6), Vector3.ZERO, Color("d9dee8"))
 			slab(n, Vector3(w - 0.2, 0.2, d - 0.4), Vector3(0, 2.0, 0), Color("8e98ae"))
 	return n
+
+
+## Puerto: el muelle (con grúa, bolardos y defensas) mira a -z, hacia el agua.
+static func _port(n: Node3D, w: float, d: float) -> void:
+	slab(n, Vector3(w, 0.35, d), Vector3(0, -0.05, 0), Color("b9bfcc"))
+	slab(n, Vector3(w, 0.04, 0.25), Vector3(0, 0.3, -d / 2.0 + 0.35), Color("ffc928"))
+	for i: int in 6:
+		var x: float = -w / 2.0 + 0.8 + i * (w - 1.6) / 5.0
+		Kit.m3("bollard", n, Vector3(x, 0.3, -d / 2.0 + 0.15), 1.2)
+		var tire := cyl(n, 0.22, 0.12, Vector3(x + 0.6, 0.0, -d / 2.0 - 0.02), Color("2b2e3b"), -1.0, 10)
+		tire.rotation.x = PI / 2.0
+	# Grúa pórtico con la pluma sobre el agua
+	var gx: float = -w / 4.0
+	for lx: float in [gx - 1.0, gx + 1.0]:
+		for lz: float in [-d / 2.0 + 0.6, -d / 2.0 + 2.6]:
+			slab(n, Vector3(0.25, 4.2, 0.25), Vector3(lx, 0.3, lz), Color("e8494f"))
+	slab(n, Vector3(2.4, 0.3, 2.4), Vector3(gx, 4.5, -d / 2.0 + 1.6), Color("e8494f"))
+	slab(n, Vector3(0.5, 0.35, 7.0), Vector3(gx, 4.8, -d / 2.0 - 0.6), Color("ffc928"))
+	slab(n, Vector3(1.2, 0.8, 1.0), Vector3(gx, 5.15, -d / 2.0 + 2.6), Color("f6ead2"))
+	slab(n, Vector3(0.7, 0.4, 0.6), Vector3(gx, 4.35, -d / 2.0 - 2.4), Color("2f74d8"))
+	# Patio de contenedores
+	var cols: Array[String] = ["container_red", "container_blue", "container_yellow", "container_purple", "container_green", "container_orange"]
+	var k: int = 0
+	for i: int in 3:
+		for j: int in 2:
+			for h: int in (2 if (i + j) % 2 == 0 else 1):
+				Kit.m3(cols[k % cols.size()], n, Vector3(w / 2.0 - 4.2 + i * 1.3, 0.3 + h * 0.52, -d / 2.0 + 2.2 + j * 0.6), 1.0, PI / 2.0 if false else 0.0)
+				k += 1
+	# Nave y oficina
+	slab(n, Vector3(3.6, 1.8, 1.6), Vector3(gx - 0.2, 0.3, d / 2.0 - 1.0), Color("dfe6f0"))
+	slab(n, Vector3(3.8, 0.2, 1.8), Vector3(gx - 0.2, 2.1, d / 2.0 - 1.0), Color("2f74d8"))
+	slab(n, Vector3(1.2, 1.2, 0.06), Vector3(gx - 0.2, 0.3, d / 2.0 - 0.18), Color("4b5468"))
+	slab(n, Vector3(1.3, 2.6, 1.3), Vector3(w / 2.0 - 0.9, 0.3, d / 2.0 - 0.9), Color("f6ead2"))
+	slab(n, Vector3(1.5, 0.2, 1.5), Vector3(w / 2.0 - 0.9, 2.9, d / 2.0 - 0.9), Color("e8494f"))
+	_sign(n, "PUERTO", Vector3(w / 2.0 - 0.9, 2.5, d / 2.0 - 0.2), Color("2f74d8"), Color("ffffff"), 1.6)
+	cyl(n, 0.06, 3.0, Vector3(w / 2.0 - 0.4, 0.3, -d / 2.0 + 0.6), Color("5d6679"))
+	Kit.box3(n, Vector3(0.4, 0.15, 0.3), Vector3(w / 2.0 - 0.4, 3.35, -d / 2.0 + 0.6), Color("fff3a0"), true)
 
 
 static func cyl(parent: Node, r: float, h: float, pos: Vector3, color: Color, top_r: float = -1.0, seg: int = 16) -> MeshInstance3D:

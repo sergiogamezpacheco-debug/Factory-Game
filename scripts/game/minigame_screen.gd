@@ -5,6 +5,8 @@ extends Screen
 ## uid de la fábrica real; -1 = práctica.
 var uid: int = -1
 var from_factory: bool = false
+## Minijuego de un puesto del puerto (uid = edificio del puerto).
+var from_port: bool = false
 var f: Dictionary = {}
 var type_id: String = "alimentacion"
 var time_left: float = 90.0
@@ -24,9 +26,11 @@ func objective() -> String:
 
 
 func build() -> void:
-	from_factory = uid >= 0 and not company.factory_by_uid(uid).is_empty()
+	var owner: Dictionary = company.factory_by_uid(uid) if uid >= 0 else {}
+	from_factory = owner.has("factory")
+	from_port = owner.has("port")
 	if from_factory:
-		f = company.factory_by_uid(uid)["factory"]
+		f = owner["factory"]
 		type_id = str(f["type"])
 	else:
 		type_id = app.lab_type if app != null else str(Catalog.data()["lab_type"])
@@ -114,21 +118,23 @@ func end_game(reason: String) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(600, 0)
 		col.add_child(l)
-	if not from_factory:
+	if not from_factory and not from_port:
 		col.add_child(Kit.text("Modo práctica: no cambia tu economía", 18, Color("5a648c")))
 	var row := Kit.hbox(14)
-	var back := Kit.button("A LA FÁBRICA" if from_factory else "MINIJUEGOS", Kit.BLUE, 24, 250, 76)
+	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else "MINIJUEGOS"), Kit.BLUE, 24, 250, 76)
 	back.name = "Back"
 	back.pressed.connect(func() -> void:
 		if from_factory:
 			app.show_factory(uid)
+		elif from_port:
+			app.show_port(uid)
 		else:
 			app.show_lab())
 	row.add_child(back)
 	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
 	again.name = "Again"
 	again.disabled = not can_retry()
-	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory else -1))
+	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port else -1))
 	row.add_child(again)
 	col.add_child(row)
 

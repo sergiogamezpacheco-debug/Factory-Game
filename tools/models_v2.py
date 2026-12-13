@@ -745,6 +745,126 @@ def worker_carry():
 
 MODELS.update({"box_broken": box_broken, "box_soaked": box_soaked, "worker_carry": worker_carry})
 
+# ---------------- puerto (v0.6) ----------------
+PALETTE.update({"hull_red": "#e2463f", "hull_navy": "#22356b", "hull_blue": "#2f74d8", "deck": "#e9dcc0",
+                "water_l": "#bfe9ff", "rope": "#d9b26a", "sail": "#fffaf0", "cont_purple": "#9b5de5", "cont_orange": "#ff8c1f"})
+
+def hull(L, W, H, col, at=(0, 0, 0)):
+    """Casco visto desde arriba con la proa apuntando a -z."""
+    poly = [(-W / 2, L / 2), (W / 2, L / 2), (W / 2, -L / 4), (W * .2, -L * .46), (0, -L / 2), (-W * .2, -L * .46), (-W / 2, -L / 4)]
+    h = Mesh(); h.prism(poly, H, color=col)
+    m = Mesh(); m.add(h, (at[0], at[1] + H / 2, at[2]), rx=math.pi / 2)
+    return m
+
+def windows(m, x0, x1, y, z, side, n, col="glassb_l"):
+    for i in range(n):
+        x = x0 + (i + .5) * (x1 - x0) / n
+        m.rbox((.03, .14, (x1 - x0) / n * .6), (side, y, x) if False else (side, y, x), col, .02)
+
+def container(col="red", lo=False):
+    m = Mesh(); d = {"red": "crate_d", "blue": "blue_d", "cont_purple": "purple", "yellow": "yellow_d", "green": "green_d", "cont_orange": "rust"}[col]
+    m.rbox((1.2, .52, .5), (0, .26, 0), col, .02, seg=1)
+    if lo:
+        for x in (-.3, .3):
+            m.rbox((.04, .48, .51), (x, .26, 0), d, .005, seg=1)
+        return m
+    for i in range(7):
+        x = -.45 + i * .15
+        for z in (.252, -.252):
+            m.rbox((.04, .46, .012), (x, .26, z), d, .005, seg=1)
+    m.rbox((.012, .46, .44), (.601, .26, 0), d, .005, seg=1)
+    for z in (-.1, .1):
+        m.rbox((.014, .44, .025), (.608, .26, z), "steel", .005, seg=1)
+    return m
+
+def boat_small():
+    m = hull(3.4, 1.3, .5, "hull_red")
+    m.add(hull(3.2, 1.18, .06, "deck"), (0, .5, 0))
+    m.rbox((1.0, .7, .9), (0, .9, 1.0), "white", .08)
+    m.rbox((1.04, .2, .94), (0, 1.3, 1.0), "hull_navy", .05)
+    m.rbox((.03, .18, .7), (.52, 1.0, 1.0), "glassb_l", .02); m.rbox((.03, .18, .7), (-.52, 1.0, 1.0), "glassb_l", .02)
+    m.rbox((.8, .18, .03), (0, 1.0, .54), "glassb_l", .02)
+    cyl(m, .07, .7, (0, 1.4, 1.2), "black", seg=8)
+    for z in (-.25, -.85):
+        m.add(container("yellow" if z < -.5 else "blue", True), (0, .56, z), ry=math.pi / 2, s=(.9, 1.0, .95))
+    for z in (-1.3, 1.6):
+        m.ball((.12, .08, .12), (.64, .4, z), "white", seg=8)
+    return m
+
+def ferry():
+    m = hull(6.4, 2.1, .9, "hull_blue")
+    m.rbox((2.12, .16, 4.8), (0, .2, .7), "white", .03)
+    m.add(hull(6.1, 1.95, .06, "deck"), (0, .9, 0))
+    for k, (w, h, z0, z1) in enumerate(((1.9, .55, .2, 3.0), (1.6, .5, .8, 2.8), (1.1, .45, 1.6, 2.6))):
+        y = .93 + sum((.55, .5, .45)[:k])
+        m.rbox((w, h, z1 - z0), (0, y + h / 2, (z0 + z1) / 2), "white", .06)
+        for i in range(int((z1 - z0) / .35)):
+            z = z0 + .2 + i * .35
+            for x in (w / 2 + .005, -w / 2 - .005):
+                m.rbox((.02, .16, .2), (x, y + h * .55, z), "glassb_l", .02)
+    cyl(m, .22, .7, (0, 2.4, 2.2), "red", seg=12); cyl(m, .23, .15, (0, 3.0, 2.2), "black", seg=12)
+    cols = ("red", "blue", "yellow", "green", "cont_purple", "cont_orange")
+    for i in range(3):
+        for j in range(2):
+            m.add(container(cols[(i * 2 + j) % 6], True), ((j - .5) * .62, .96, -.6 - i * .9), ry=math.pi / 2, s=(.95, 1, 1.15))
+    return m
+
+def ferry_big():
+    m = hull(10.0, 2.9, 1.2, "hull_navy")
+    m.rbox((2.92, .22, 7.2), (0, .25, 1.1), "hull_red", .03)
+    m.add(hull(9.7, 2.75, .06, "deck"), (0, 1.2, 0))
+    for k, (w, h, z0, z1) in enumerate(((2.6, .6, 2.6, 4.6), (2.3, .55, 2.9, 4.5), (1.8, .5, 3.2, 4.4), (1.2, .45, 3.4, 4.3))):
+        y = 1.23 + sum((.6, .55, .5, .45)[:k])
+        m.rbox((w, h, z1 - z0), (0, y + h / 2, (z0 + z1) / 2), "white", .06)
+        for i in range(int((z1 - z0) / .3)):
+            z = z0 + .15 + i * .3
+            for x in (w / 2 + .005, -w / 2 - .005):
+                m.rbox((.02, .16, .18), (x, y + h * .55, z), "glassb_l", .02)
+    for x in (-.45, .45):
+        cyl(m, .2, .8, (x, 3.3, 3.8), "red", seg=12); cyl(m, .21, .14, (x, 4.05, 3.8), "black", seg=12)
+    cols = ("red", "blue", "yellow", "green", "cont_purple", "cont_orange")
+    k = 0
+    for i in range(6):
+        for j in range(4):
+            for h in range(2 if (i + j) % 3 else 3):
+                m.add(container(cols[k % 6], True), ((j - 1.5) * .62, 1.26 + h * .52, 2.0 - i * .95), ry=math.pi / 2, s=(.95, 1, 1.15))
+                k += 1
+    return m
+
+def bollard():
+    m = Mesh(); cyl(m, .14, .3, (0, 0, 0), "black", seg=10); m.lathe([(0, .3), (.2, .3), (.2, .36), (0, .36)], color="black", seg=12)
+    return m
+
+def buoy():
+    m = Mesh()
+    m.lathe([(0, 0), (.35, .05), (.38, .2), (.3, .35), (0, .4)], color="red", seg=14)
+    m.lathe([(.3, .35), (.12, .9), (0, .95)], color="white", seg=10)
+    m.ball((.08,) * 3, (0, 1.0, 0), "yellow", seg=8)
+    return m
+
+def lighthouse():
+    m = Mesh()
+    cyl(m, 1.0, .4, (0, 0, 0), "slate", seg=16)
+    for i in range(5):
+        m.lathe([(.6 - i * .06, .4 + i * .8), (.6 - (i + 1) * .06, .4 + (i + 1) * .8)], color="red" if i % 2 == 0 else "white", seg=16)
+    cyl(m, .5, .12, (0, 4.4, 0), "black", seg=16)
+    cyl(m, .32, .5, (0, 4.52, 0), "yellow", seg=14)
+    m.lathe([(.4, 5.02), (0, 5.4)], color="red", seg=14)
+    return m
+
+def sailboat():
+    m = hull(1.8, .7, .3, "white")
+    m.rbox((.6, .03, 1.2), (0, .31, .1), "deck", .01)
+    cyl(m, .03, 1.6, (0, .3, -.1), "steel_d", seg=6)
+    sl = Mesh(); sl.prism([(0, 0), (0, 1.4), (.9, 0)], .02, color="sail")
+    m.add(sl, (0, .4, -.05), ry=math.pi / 2)
+    return m
+
+MODELS.update({"boat_small": boat_small, "ferry": ferry, "ferry_big": ferry_big, "bollard": bollard, "buoy": buoy,
+               "lighthouse": lighthouse, "sailboat": sailboat})
+for c, nm in (("red", "red"), ("blue", "blue"), ("cont_purple", "purple"), ("yellow", "yellow"), ("green", "green"), ("cont_orange", "orange")):
+    MODELS["container_" + nm] = (lambda c=c: container(c))
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     tris = {k: f().save(k) for k, f in MODELS.items()}

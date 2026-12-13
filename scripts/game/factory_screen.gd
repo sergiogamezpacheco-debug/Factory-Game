@@ -598,6 +598,15 @@ func open_section(s: String) -> void:
 		buy.disabled = company.coins < company.lot_quote(f)
 		buy.pressed.connect(_buy)
 		actions.add_child(buy)
+		if Harbor.export_open(company):
+			var imp := Kit.button("IMPORTAR (BARCO)\n%s" % fmt(Harbor.import_quote(company, f)), Color("1d6fb8"), 16, 210, 76)
+			imp.name = "Import"
+			imp.disabled = Harbor.import_block(company, f) != ""
+			imp.pressed.connect(func() -> void:
+				var r: Dictionary = Harbor.buy_import(company, f, uid)
+				Kit.close_modals(ui)
+				toast("%d cajas importadas: llegan con el próximo barco · %d monedas" % [r["boxes"], r["cost"]] if r["ok"] else str(r["reason"])))
+			actions.add_child(imp)
 	var why: String = company.play_block(f, s)
 	if why != "":
 		var wl := Kit.text("⛔ " + why, 19, Kit.RED)
@@ -687,6 +696,8 @@ func open_orders() -> void:
 				needs.add_child(Kit.text("×%d" % q, 20, Kit.NAVY))
 		needs.add_child(Kit.text("  ✔ Preparado" if bool(o["packed"]) else "", 18, Color("2a8a3a")))
 		c.add_child(needs)
+		if bool(o.get("export", false)):
+			c.add_child(Kit.text("EXPORTACIÓN · sale en barco desde el puerto", 17, Color("1d6fb8")))
 		p.add_child(c)
 		col.add_child(p)
 	for s: Dictionary in f["shipments"]:
@@ -696,6 +707,11 @@ func open_orders() -> void:
 	partners.name = "Partners"
 	partners.pressed.connect(open_partners)
 	row.add_child(partners)
+	if not company.port().is_empty():
+		var port_b := Kit.button("PUERTO", Color("1d6fb8"), 18, 140, 60)
+		port_b.name = "GoPort"
+		port_b.pressed.connect(func() -> void: app.show_port(int(company.port()["uid"])))
+		row.add_child(port_b)
 	row.add_child(_close_button())
 	col.add_child(row)
 

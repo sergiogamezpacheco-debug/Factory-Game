@@ -12,6 +12,9 @@ const STATUS_TEXT: Dictionary = {
 	"nivel": "Necesitas más nivel",
 	"dinero": "No tienes monedas suficientes",
 	"limite": "Has llegado al máximo de fábricas de tu nivel",
+	"agua": "No se puede construir en el agua",
+	"orilla": "El puerto tiene que tocar el agua con un lado largo (usa GIRAR)",
+	"un_puerto": "Solo puedes tener un puerto",
 }
 
 var open_catalog_on_start: bool = false
@@ -42,6 +45,9 @@ var confirm_b: Button
 var catalog_b: Button
 var hint: Control
 var _setup_supplier: String = ""
+var waves: Array[Node3D] = []
+var sailboat: Node3D
+var _t: float = 0.0
 
 
 func title() -> String:
@@ -80,6 +86,7 @@ func build() -> void:
 		Build.slab(world, Vector3(0.05, 0.01, o.size.y * cell_size()), cell_to_world(Vector2(gx, o.position.y + o.size.y / 2.0)) + Vector3(0, 0.02, 0), Color("a3dd85"))
 	for gz: int in range(o.position.y, o.end.y):
 		Build.slab(world, Vector3(o.size.x * cell_size(), 0.01, 0.05), cell_to_world(Vector2(o.position.x + o.size.x / 2.0, gz)) + Vector3(0, 0.02, 0), Color("a3dd85"))
+	_water(m)
 	for z: Dictionary in Catalog.data()["map"]["locked"]:
 		var r: Array = z["rect"]
 		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
@@ -88,7 +95,7 @@ func build() -> void:
 		rng.seed = int(r[0]) * 100 + int(r[1])
 		for i: int in int(rect.get_area() / 14.0):
 			var cc := Vector2(rect.position) + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
-			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1:
+			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_water(Vector2i(cc)):
 				Kit.m3("tree" if rng.randf() < 0.7 else "bush", world, cell_to_world(cc), rng.randf_range(1.0, 1.6), rng.randf() * TAU)
 		var lbl := Kit.label3(world, "%s\nNivel %d" % [z["name"], int(z["level"])], c + Vector3(0, 3.0, 0), 160, Color("fff3c4"))
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -145,6 +152,8 @@ func refresh() -> void:
 	for bd: Dictionary in company.buildings:
 		sig += "%d:%s:%d;" % [int(bd["uid"]), str(bd["cell"]), int(bd["rot"])]
 	sig += str(company.has_factory()) + placing
+	if not company.port().is_empty():
+		sig += str(company.port()["port"]["state"]) + str(company.port()["port"]["boat"])
 	if sig == _signature:
 		return
 	_signature = sig
@@ -152,13 +161,18 @@ func refresh() -> void:
 		buildings_node.remove_child(c)
 		c.queue_free()
 	var roads: Dictionary = company.connected_roads()
+	boat_node = null
 	for bd: Dictionary in company.buildings:
 		var id: String = str(bd["kind"])
 		var r: Rect2i = company.footprint(id, bd["cell"], int(bd["rot"]))
 		var s: Array = Catalog.item(id)["size"]
-		var n: Node3D = Build.building(buildings_node, id, float(s[0]) * cell_size(), float(s[1]) * cell_size())
+		var model_id: String = "puente" if id == "carretera" and company.is_water(bd["cell"]) else id
+		var n: Node3D = Build.building(buildings_node, model_id, float(s[0]) * cell_size(), float(s[1]) * cell_size())
 		n.position = rect_center(r)
 		n.rotation.y = -int(bd["rot"]) * PI / 2.0
+		if bd.has("quay"):
+			n.rotation.y = face(bd["quay"])
+			_draw_boat(bd, n)
 		if bd.has("factory") and not company.touches_road(r, roads):
 			var warn := Kit.label3(n, "¡Sin carretera!", Vector3(0, 4.5, 0), 90, Color("ff6b6b"))
 			warn.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -172,6 +186,74 @@ func refresh() -> void:
 		t.custom_minimum_size = Vector2(600, 0)
 		hint.add_child(t)
 		Kit.place(ui, hint, Vector2(40, 172))
+
+
+## Río, desembocadura y mar, con playa, oleaje, boyas, faro y un velero.
+func _water(m: float) -> void:
+	var rects: Array = Catalog.data()["map"].get("water", [])
+	for r: Array in rects:
+		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+		if rect.size.x >= 8:
+			Build.slab(world, Vector3((rect.size.x + 1.2) * cell_size(), 0.07, (rect.size.y + 1.2) * cell_size()), rect_center(rect) + Vector3(0, -0.045, 0), Color("f2dc9b"))
+	for r: Array in rects:
+		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+		var wm := Build.slab(world, Vector3(rect.size.x * cell_size(), 0.08, rect.size.y * cell_size()), rect_center(rect) + Vector3(0, -0.02, 0), Color("2b7fd6"))
+		wm.name = "Water"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var cells: Array = company.water().keys()
+	for i: int in 70:
+		var c: Vector2i = cells[rng.randi_range(0, cells.size() - 1)]
+		var wv := Kit.box3(world, Vector3(rng.randf_range(0.6, 1.4), 0.03, 0.12), cell_to_world(Vector2(c) + Vector2(rng.randf(), rng.randf())) + Vector3(0, 0.08, 0), Color(1, 1, 1, 0.75), true)
+		wv.set_meta("base", wv.position)
+		wv.set_meta("ph", rng.randf() * TAU)
+		waves.append(wv)
+	for c: Vector2i in [Vector2i(34, 17), Vector2i(36, 19), Vector2i(31, 10)]:
+		Kit.m3("buoy", world, cell_to_world(Vector2(c) + Vector2(0.5, 0.5)), 0.9)
+	Kit.m3("lighthouse", world, cell_to_world(Vector2(38.5, 23.0)), 1.1)
+	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(43, 8)), 1.6)
+
+
+func _near_water(c: Vector2i) -> bool:
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if company.is_water(c + Vector2i(dx, dy)):
+				return true
+	return false
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for wv: Node3D in waves:
+		var ph: float = float(wv.get_meta("ph"))
+		wv.position = (wv.get_meta("base") as Vector3) + Vector3(sin(_t * 0.8 + ph) * 0.4, 0, 0)
+		wv.scale.x = 0.6 + 0.4 * absf(sin(_t * 0.6 + ph))
+	if sailboat != null:
+		var a: float = _t * 0.05
+		sailboat.position = cell_to_world(Vector2(43.0 + sin(a) * 3.0, 10.0 + cos(a) * 7.0))
+		sailboat.rotation.y = -a + PI / 2.0
+	if boat_node != null:
+		boat_node.position.y = sin(_t * 1.5) * 0.06
+
+
+var boat_node: Node3D
+
+
+## Rotación de un modelo para que su -z mire hacia `side` (lado de la cuadrícula).
+static func face(side: Vector2i) -> float:
+	return atan2(-float(side.x), -float(side.y))
+
+
+func _draw_boat(b: Dictionary, n: Node3D) -> void:
+	var p: Dictionary = b["port"]
+	var bd: Dictionary = Harbor.boat(b)
+	if bd.is_empty() or not str(p["state"]) in ["esperando", "amarrado"]:
+		return
+	var quay: Vector2i = b["quay"]
+	var dirw := Vector3(quay.x, 0, quay.y)
+	var depth: float = 3.0 * cell_size()
+	var off: float = depth / 2.0 + (1.6 if str(p["state"]) == "amarrado" else 5.0)
+	boat_node = Kit.m3(str(bd["model"]), buildings_node, n.position + dirw * off + Vector3(0, -0.15, 0), 1.0, face(quay) + PI / 2.0)
 
 
 # ---------------------------------------------------------------- cámara
@@ -353,6 +435,8 @@ func _move_ghost(cell: Vector2i) -> void:
 	ghost.position = rect_center(r)
 	var info: Dictionary = company.placement_info(placing, cell, ghost_rot)
 	var st: String = str(info["status"])
+	if placing == "puerto":
+		ghost.rotation.y = face(info["quay"]) if info.has("quay") else -ghost_rot * PI / 2.0
 	var col: Color = Color(0.2, 1.0, 0.3, 0.5) if st in ["ok", "ok_camino"] else (Color(1.0, 0.85, 0.1, 0.55) if Company.can_place(st) else Color(1.0, 0.2, 0.2, 0.55))
 	Build.tint(ghost, col)
 	_show_path(info["path"] if st == "ok_camino" else [])
@@ -457,7 +541,14 @@ func _open_building(b: Dictionary) -> void:
 	pr.add_child(picture(id, 260))
 	col.add_child(pr)
 	var row := Kit.hbox(14)
-	if b.has("factory"):
+	if b.has("port"):
+		var bd: Dictionary = Harbor.boat(b)
+		col.add_child(Kit.text("Puerto de nivel %d · %s" % [int(b["port"]["level"]), str(bd["name"]) if not bd.is_empty() else "sin barco"], 24, Kit.NAVY))
+		var enter_p := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
+		enter_p.name = "Enter"
+		enter_p.pressed.connect(func() -> void: app.show_port(int(b["uid"])))
+		row.add_child(enter_p)
+	elif b.has("factory"):
 		var f: Dictionary = b["factory"]
 		col.add_child(Kit.text("Fábrica de nivel %d" % company.factory_level(f), 24, Kit.NAVY))
 		if not company.has_road_access(b):

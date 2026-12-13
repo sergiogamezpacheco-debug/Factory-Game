@@ -1,0 +1,129 @@
+extends TestBase
+## Puerto: mapa con río y mar, construir el puerto en la orilla, contratar barco,
+## importar y exportar, y jugar Atraque y Grúa con toques simulados.
+
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(shots_dir)
+	Game.reset()
+	var c: Company = Game.company
+	c.coins = 60000
+	var xp10: int = 0
+	for i: int in 9:
+		xp10 += int(Catalog.data()["levels_xp"][i])
+	c.add_xp(xp10)
+	var fb: Dictionary = c.place("golosinas", Vector2i(16, c.road_row() - 3), 0, "dulcemix", "expres")
+	var f: Dictionary = fb["factory"]
+	app = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	add_child(app)
+	await wait(0.8)
+	var ms: MapScreen = app.screen
+	ms.rig.target = ms.cell_to_world(Vector2(31, 19))
+	ms.rig.zoom = 40.0
+	ms.rig.apply()
+	await wait(0.4)
+	await shot("40_mapa_rio_mar")
+	# Colocar el puerto
+	ms.start_placing("puerto")
+	ms._move_ghost(Vector2i(22, 18))
+	await wait(0.3)
+	check(c.placement("puerto", Vector2i(22, 18), 0) == "orilla" and (ms.confirm_b as Button).disabled, "lejos del agua: rojo")
+	ms._move_ghost(Vector2i(29, 20))
+	await wait(0.4)
+	await shot("41_puerto_fantasma")
+	check(not (ms.confirm_b as Button).disabled, "en la orilla: se puede construir")
+	await tap_named("Confirm")
+	await wait(0.8)
+	var pb: Dictionary = c.port()
+	check(not pb.is_empty(), "puerto construido")
+	await shot("42_mapa_con_puerto")
+	# Entrar y contratar el barco
+	app.show_port(int(pb["uid"]))
+	await wait(1.2)
+	await shot("43_puerto_sin_barco")
+	await tap_named("Boats")
+	await wait(0.5)
+	await shot("44_barcos")
+	await tap_named("Contract_pequeno")
+	await wait(0.5)
+	check(Harbor.export_open(c), "barco contratado: exportación abierta")
+	# Importación desde la fábrica y un pedido de exportación empaquetado
+	check(Harbor.buy_import(c, f, int(fb["uid"]))["ok"], "importa un lote por barco")
+	f["export_timer"] = 999.0
+	c.tick(0.1)
+	for o: Dictionary in f["orders"]:
+		if bool(o.get("export", false)):
+			o["packed"] = true
+	c.time_offset += 200.0
+	c.tick(0.1)
+	check(str(pb["port"]["state"]) == "esperando", "el barco llega y espera atraque")
+	app.show_port(int(pb["uid"]))
+	await wait(1.0)
+	await shot("45_puerto_barco_esperando")
+	# Atraque
+	await tap_named("Card_atraque")
+	await tap_named("Play")
+	await wait(0.8)
+	var ds: DockingScreen = app.screen
+	ds.time_left = 60.0
+	ds.sim.speed = 1.0
+	var shot_taken: bool = false
+	while ds.phase == "sail" and not ds.finished:
+		var sim: DockingSim = ds.sim
+		var err: float = sim.berth_x - sim.x
+		var want: float = clampf(err * 1.2 - sim.vx * 0.9 - sim.current * 0.5, -1.0, 1.0)
+		ds.steer = want
+		ds.braking = sim.z < 9.0 and sim.vz > 0.7
+		if not shot_taken and sim.z < 20.0:
+			shot_taken = true
+			await shot("46_atraque")
+		await frames(1)
+	check(ds.sim.docked and not ds.sim.hit, "atraque suave (v=%.2f)" % ds.sim.contact_speed)
+	ds.rope_speed = 0.15
+	for k: int in 2:
+		var bollard_x: float = ds.sim.berth_x + (-1.2 if ds.sim.ropes.is_empty() else 1.2)
+		await until(func() -> bool: return absf(ds.rope_ring.position.x - bollard_x) < 0.08, 20.0)
+		var rp: Vector2 = ds.rope_b.get_global_rect().get_center()
+		_ev(true, rp)
+		_ev(false, rp)
+		await wait(0.3)
+		if k == 0:
+			await shot("47_amarras")
+	await wait(1.4)
+	check(ds.finished and str(pb["port"]["state"]) == "amarrado", "barco amarrado")
+	await shot("48_atraque_fin")
+	await tap_named("Back")
+	await wait(1.0)
+	await shot("49_puerto_amarrado")
+	# Grúa
+	await tap_named("Card_grua")
+	await tap_named("Play")
+	await wait(0.8)
+	var cs: CraneScreen = app.screen
+	cs.time_left = 80.0
+	cs.job.speed = 0.5
+	cs.job.sway = 0.0
+	var n: int = 0
+	while not cs.job.done() and not cs.finished and n < 40:
+		n += 1
+		var target: float
+		var m: Dictionary = cs.job.current()
+		if cs.job.phase == "pick":
+			target = float(m["from"])
+		elif str(m["kind"]) == "import":
+			target = CraneJob.ROWS[CraneJob.ROW_COLORS.find(str(m["color"]))]
+		else:
+			target = CraneJob.SHIP[0]
+		await until(func() -> bool: return absf(cs.job.hook() - target) < 0.3, 45.0)
+		var ap: Vector2 = cs.act_b.get_global_rect().get_center()
+		_ev(true, ap)
+		_ev(false, ap)
+		await wait(0.3)
+		if n == 2:
+			await shot("50_grua")
+	await wait(1.4)
+	check(cs.finished and cs.job.mistakes == 0, "grúa sin fallos (%d movidos)" % cs.moved)
+	check(str(pb["port"]["state"]) == "viaje" and int(f["incoming"]) >= 10 and (pb["port"]["voyages"] as Array).size() == 1, "importación en recepción y exportación navegando")
+	await shot("51_grua_fin")
+	print("PUERTO: %d fallos" % failures)
+	get_tree().quit(1 if failures > 0 else 0)

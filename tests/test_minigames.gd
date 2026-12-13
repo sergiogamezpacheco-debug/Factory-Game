@@ -81,6 +81,40 @@ func _initialize() -> void:
 			break
 	check(t.done() and t.finish() and t.stars() == 3, "carga equilibrada por paradas")
 
+	# Atraque: un piloto sencillo corrige la deriva y frena antes del muelle.
+	var ds := DockingSim.new(4)
+	var guard: int = 0
+	while not ds.docked and guard < 4000:
+		guard += 1
+		var err: float = ds.berth_x - ds.x
+		var steer: float = clampf(err * 1.2 - ds.vx * 0.9 - ds.current * 0.5, -1.0, 1.0)
+		ds.step(0.05, steer, ds.z < 9.0 and ds.vz > 0.7)
+	check(ds.docked and not ds.hit and ds.in_berth(), "atraque: llega despacio y dentro del atraque (v=%.2f, desvío=%.2f)" % [ds.contact_speed, ds.offset])
+	check(ds.throw_rope(0.05) == "perfecto" and ds.throw_rope(0.9) == "fallida" and ds.done(), "amarras: perfecta y fallida")
+	var fast := DockingSim.new(4)
+	while not fast.docked:
+		fast.step(0.05, 0.0, false)
+	check(fast.hit and fast.stars() < 3, "sin frenar golpea el muelle")
+	# Grúa: enganchar alineado y soltar en la fila de su color.
+	var cj := CraneJob.new(2, [{"kind": "import", "color": "purple"}, {"kind": "export", "color": "yellow"}], 0.0)
+	cj.pos = float(cj.current()["from"]) + 2.0
+	check(cj.tap() == "fallo" and cj.mistakes == 1, "grúa: enganchar desalineado es fallo")
+	cj.pos = float(cj.current()["from"])
+	check(cj.tap() == "perfecto" and cj.phase == "drop", "grúa: engancha alineado")
+	cj.pos = CraneJob.ROWS[0]
+	check(cj.tap() == "fila" and cj.mistakes == 2, "grúa: fila de otro color no vale")
+	cj.pos = CraneJob.ROWS[1]
+	check(cj.tap() == "perfecto" and cj.index == 1, "grúa: importación en la fila de golosinas")
+	cj.pos = CraneJob.EXPORT_ROW
+	cj.tap()
+	cj.pos = CraneJob.SHIP[2]
+	check(cj.tap() != "fallo" and cj.done() and cj.stars() == 2, "grúa: exportación al barco")
+	var steps: int = 0
+	var cj2 := CraneJob.new(3, [{"kind": "import", "color": "red"}])
+	while cj2.pos < 0.0 and steps < 1000:
+		cj2.step(0.05)
+		steps += 1
+	check(cj2.pos >= 0.0 and steps < 1000, "grúa: el carro se mueve")
 	print("MINIJUEGOS: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 

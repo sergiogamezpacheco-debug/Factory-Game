@@ -1,6 +1,8 @@
 # SORT FACTORY · Propuesta: río, mar y puerto
 
-Versión 0.5 · pendiente de decisión. Copia del documento del proyecto (claude/PROPUESTA_PUERTO.md).
+Copia del documento del proyecto (claude/PROPUESTA_PUERTO.md).
+
+**Decidido el 13/12/2026 e implementado en la v0.6:** mapa C (río con desembocadura); puerto en nivel 10, alcanzable relativamente rápido; la exportación empieza al construir el puerto y contratar el barco; al mejorar el puerto se desbloquean los barcos (pequeño → ferry → ferry grande); primeros minijuegos: Atraque y Grúa.
 
 ## 1. Opciones de mapa
 - **A · Río interior:** cruza el polígono de norte a sur por la zona oeste. Obliga a hacer puentes; solo barcos pequeños.

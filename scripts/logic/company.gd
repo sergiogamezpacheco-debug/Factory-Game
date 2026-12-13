@@ -9,7 +9,8 @@ signal message(text: String)
 
 const SAVE_VERSION: int = 2
 const SECTIONS: Array[String] = ["recepcion", "produccion", "empaquetado", "expedicion"]
-const SECTION_NAMES: Dictionary = {"recepcion": "Recepción", "produccion": "Producción", "empaquetado": "Empaquetado", "expedicion": "Expedición"}
+const SECTION_NAMES: Dictionary = {"recepcion": "Recepción", "produccion": "Producción", "empaquetado": "Empaquetado", "expedicion": "Expedición",
+		"atraque": "Atraque", "grua": "Grúa"}
 
 var coins: int = 0
 var gems: int = 0
@@ -89,6 +90,63 @@ func open_rect() -> Rect2i:
 
 func road_row() -> int:
 	return int(Catalog.data()["map"]["road_row"])
+
+
+var _water: Dictionary = {}
+
+
+## Casillas de agua (río, desembocadura y mar).
+func water() -> Dictionary:
+	if _water.is_empty():
+		for r: Array in Catalog.data()["map"].get("water", []):
+			for y: int in range(int(r[1]), int(r[1]) + int(r[3])):
+				for x: int in range(int(r[0]), int(r[0]) + int(r[2])):
+					_water[Vector2i(x, y)] = true
+	return _water
+
+
+func is_water(c: Vector2i) -> bool:
+	return water().has(c)
+
+
+func rect_has_water(r: Rect2i) -> bool:
+	for y: int in range(r.position.y, r.end.y):
+		for x: int in range(r.position.x, r.end.x):
+			if is_water(Vector2i(x, y)):
+				return true
+	return false
+
+
+## Lado largo del puerto que toca el agua (al menos 3 casillas): será el muelle. ZERO si no hay.
+func port_quay(r: Rect2i) -> Vector2i:
+	var best := Vector2i.ZERO
+	var count: int = 2
+	var sides: Array[Vector2i] = []
+	if r.size.x >= r.size.y:
+		sides = [Vector2i(0, -1), Vector2i(0, 1)]
+	else:
+		sides = [Vector2i(-1, 0), Vector2i(1, 0)]
+	for side: Vector2i in sides:
+		var n: int = 0
+		if side.y != 0:
+			var y: int = r.end.y if side.y > 0 else r.position.y - 1
+			for x: int in range(r.position.x, r.end.x):
+				n += 1 if is_water(Vector2i(x, y)) else 0
+		else:
+			var x: int = r.end.x if side.x > 0 else r.position.x - 1
+			for y: int in range(r.position.y, r.end.y):
+				n += 1 if is_water(Vector2i(x, y)) else 0
+		if n > count:
+			count = n
+			best = side
+	return best
+
+
+func port() -> Dictionary:
+	for b: Dictionary in buildings:
+		if b.has("port"):
+			return b
+	return {}
 
 
 func footprint(id: String, cell: Vector2i, rot: int) -> Rect2i:
@@ -173,7 +231,7 @@ func road_path(r: Rect2i, occ: Dictionary = {}, roads: Dictionary = {}) -> Array
 		occ = occupied()
 	var open: Rect2i = open_rect()
 	var free := func(c: Vector2i) -> bool:
-		return open.has_point(c) and not occ.has(c) and not r.has_point(c)
+		return open.has_point(c) and not occ.has(c) and not r.has_point(c) and not is_water(c)
 	var prev: Dictionary = {}
 	var queue: Array[Vector2i] = []
 	for y: int in range(r.position.y, r.end.y):
@@ -228,6 +286,22 @@ func placement_info(id: String, cell: Vector2i, rot: int) -> Dictionary:
 			if occ.has(Vector2i(x, y)):
 				out["status"] = "ocupado"
 				return out
+	if id == "carretera" and is_water(cell):
+		cost = int(Catalog.data()["map"].get("bridge_cost", 60))
+		out["cost"] = cost
+		out["bridge"] = true
+	elif rect_has_water(r):
+		out["status"] = "agua"
+		return out
+	if id == "puerto":
+		if not port().is_empty():
+			out["status"] = "un_puerto"
+			return out
+		var quay: Vector2i = port_quay(r)
+		if quay == Vector2i.ZERO:
+			out["status"] = "orilla"
+			return out
+		out["quay"] = quay
 	if needs_road(id):
 		var path: Array[Vector2i] = road_path(r, occ)
 		if path.size() == 1 and path[0] == Vector2i(-1, -1):
@@ -257,11 +331,15 @@ func place(id: String, cell: Vector2i, rot: int, supplier: String = "", logistic
 		return {}
 	if st == "dinero_camino":
 		connect = false
-	coins -= int(Catalog.item(id)["cost"])
+	coins -= int(Catalog.item(id)["cost"]) if not info.has("bridge") else int(info["cost"])
 	var b: Dictionary = {"uid": next_uid, "kind": id, "cell": cell, "rot": rot}
 	next_uid += 1
 	if Catalog.is_factory(id) and Catalog.playable(id):
 		b["factory"] = _new_factory(id, supplier, logistics)
+	if id == "puerto":
+		b["quay"] = info["quay"]
+		b["port"] = Harbor.new_port()
+		message.emit("¡Puerto construido! Entra y contrata un barco para exportar e importar")
 	buildings.append(b)
 	if connect and st == "ok_camino":
 		_build_roads(info["path"])
@@ -501,11 +579,22 @@ func free_puesto(f: Dictionary, section: String) -> int:
 	return -1
 
 
+## Datos con secciones y puestos: fábricas y puerto.
+func staffed() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b: Dictionary in buildings:
+		if b.has("factory"):
+			out.append(b["factory"])
+		elif b.has("port"):
+			out.append(b["port"])
+	return out
+
+
 func workers() -> int:
 	var n: int = 0
-	for b: Dictionary in factories():
-		for s: String in SECTIONS:
-			for p: Dictionary in b["factory"]["sections"][s]:
+	for d: Dictionary in staffed():
+		for s: String in d["sections"]:
+			for p: Dictionary in d["sections"][s]:
 				if not (p["worker"] as Dictionary).is_empty():
 					n += 1
 	return n
@@ -513,9 +602,9 @@ func workers() -> int:
 
 func salaries_per_min() -> float:
 	var t: float = 0.0
-	for b: Dictionary in factories():
-		for s: String in SECTIONS:
-			for p: Dictionary in b["factory"]["sections"][s]:
+	for d: Dictionary in staffed():
+		for s: String in d["sections"]:
+			for p: Dictionary in d["sections"][s]:
 				if not (p["worker"] as Dictionary).is_empty():
 					t += float(p["worker"]["salary"])
 	return t
@@ -605,11 +694,12 @@ func packable_orders(f: Dictionary) -> Array[int]:
 	return out
 
 
+## Pedidos empaquetados que salen en camión (los de exportación esperan al barco en el puerto).
 func packed_orders(f: Dictionary) -> Array[int]:
 	var out: Array[int] = []
 	var orders: Array = f["orders"]
 	for i: int in orders.size():
-		if bool(orders[i]["packed"]):
+		if bool(orders[i]["packed"]) and not bool(orders[i].get("export", false)):
 			out.append(i)
 	return out
 
@@ -635,7 +725,7 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	var sent: int = 0
 	for i: int in range((f["orders"] as Array).size() - 1, -1, -1):
 		var o: Dictionary = f["orders"][i]
-		if bool(o["packed"]):
+		if bool(o["packed"]) and not bool(o.get("export", false)):
 			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": order_value(f, o),
 					"eta": now() + float(logistics(f)["time"]), "xp": int(o["xp"]), "bonus": stars * 0.03})
 			(f["orders"] as Array).remove_at(i)
@@ -669,12 +759,15 @@ func season_mult(f: Dictionary) -> float:
 	return Seasons.multiplier(str(ftype(f)["season"]), now())
 
 
-func new_order(f: Dictionary) -> Dictionary:
+func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 	var t: Dictionary = ftype(f)
-	var clients: Array = Catalog.data()["clients"][str(t["season"])]
+	var clients: Array = Catalog.data()["clients"]["export" if export else str(t["season"])]
 	var size_range: Array = t["order_size"]
 	var mult: float = season_mult(f)
 	var total: int = int(round(rng.randi_range(int(size_range[0]), int(size_range[1])) * (1.25 if mult >= 1.5 else 1.0)))
+	var pc: Dictionary = Catalog.data()["port"]
+	if export:
+		total = int(round(total * float(pc["export_size"])))
 	var need: Array[int] = [0, 0, 0, 0]
 	var kinds: int = 1 if total <= 4 else (2 if total <= 10 else 3)
 	var picks: Array[int] = [0, 1, 2, 3]
@@ -683,7 +776,13 @@ func new_order(f: Dictionary) -> Dictionary:
 		need[picks[n % kinds]] += 1
 	var sat: float = float(saturation.get(str(f["type"]), 0.0))
 	var price: float = float(t["base_price"]) * (1.0 + (mult - 1.0) * 0.3) * (1.0 - sat * 0.4) * rng.randf_range(0.95, 1.1)
-	return {"client": clients[rng.randi_range(0, clients.size() - 1)], "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
+	var o: Dictionary = {"client": clients[rng.randi_range(0, clients.size() - 1)], "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
+	if export:
+		var boat: Dictionary = Harbor.boat(port())
+		o["export"] = true
+		o["unit_price"] = price * float(boat.get("export_bonus", 1.4))
+		o["xp"] = int(round((10 + total) * float(pc["export_xp"])))
+	return o
 
 
 func order_units(o: Dictionary) -> int:
@@ -695,6 +794,13 @@ func order_units(o: Dictionary) -> int:
 
 func order_value(f: Dictionary, o: Dictionary) -> int:
 	return int(round(order_units(o) * float(o["unit_price"]) * float(supplier(f)["quality_mult"])))
+
+
+func export_orders(f: Dictionary) -> int:
+	var n: int = 0
+	for o: Dictionary in f["orders"]:
+		n += 1 if bool(o.get("export", false)) else 0
+	return n
 
 
 func max_orders(f: Dictionary) -> int:
@@ -751,11 +857,21 @@ func tick(dt: float) -> void:
 				if float(p["carry"]) >= 1.0 and _work(f, s, wk):
 					p["carry"] = 0.0
 					dirty = true
+		# Pedidos de exportación cuando hay barco contratado.
+		if Harbor.export_open(self):
+			f["export_timer"] = float(f.get("export_timer", 0.0)) + dt
+			if float(f["export_timer"]) >= float(Catalog.data()["port"]["export_every"]):
+				f["export_timer"] = 0.0
+				if export_orders(f) < int(Catalog.data()["port"]["export_max"]):
+					(f["orders"] as Array).append(new_order(f, true))
+					dirty = true
 		for sh: Dictionary in (f["shipments"] as Array).duplicate():
 			if t >= float(sh["eta"]):
 				(f["shipments"] as Array).erase(sh)
 				_deliver(f, sh)
 				dirty = true
+	if Harbor.tick(self, dt):
+		dirty = true
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
@@ -832,6 +948,8 @@ func to_dict() -> Dictionary:
 	for b: Dictionary in buildings:
 		var d: Dictionary = b.duplicate(true)
 		d["cell"] = [b["cell"].x, b["cell"].y]
+		if b.has("quay"):
+			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
 			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now()}
@@ -867,6 +985,58 @@ static func from_dict(d: Dictionary) -> Company:
 				for v: Variant in o["need"]:
 					need.append(int(v))
 				o["need"] = need
+		if b.has("quay"):
+			b["quay"] = Vector2i(int(b["quay"][0]), int(b["quay"][1])) if b["quay"] is Array else c._parse_v2(str(b["quay"]))
+		if b.has("port"):
+			Harbor.load_port(b["port"])
 		c.buildings.append(b)
+	c.relocate_off_water()
 	c.catch_up(c.now() - float(d.get("saved_at", c.now())))
 	return c
+
+
+func _parse_v2(t: String) -> Vector2i:
+	var p: PackedStringArray = t.trim_prefix("(").trim_suffix(")").split(",")
+	return Vector2i(int(p[0]), int(p[1])) if p.size() == 2 else Vector2i.ZERO
+
+
+## Partidas anteriores al río: los edificios que quedan sobre el agua se mueven al sitio libre más cercano
+## (las carreteras sobre el agua pasan a ser puentes).
+func relocate_off_water() -> int:
+	var moved: int = 0
+	for b: Dictionary in buildings:
+		var id: String = str(b["kind"])
+		if id == "carretera":
+			continue
+		var r: Rect2i = footprint(id, b["cell"], int(b["rot"]))
+		if not rect_has_water(r):
+			continue
+		var others: Array[Dictionary] = buildings.duplicate()
+		others.erase(b)
+		var saved: Array[Dictionary] = buildings
+		buildings = others
+		var occ: Dictionary = occupied()
+		var best := Vector2i(-1, -1)
+		var best_d: float = INF
+		var open: Rect2i = open_rect()
+		for y: int in range(open.position.y, open.end.y - r.size.y + 1):
+			for x: int in range(open.position.x, open.end.x - r.size.x + 1):
+				var nr := Rect2i(Vector2i(x, y), r.size)
+				if rect_has_water(nr):
+					continue
+				var ok: bool = true
+				for yy: int in range(nr.position.y, nr.end.y):
+					for xx: int in range(nr.position.x, nr.end.x):
+						if occ.has(Vector2i(xx, yy)):
+							ok = false
+				var dd: float = Vector2(x, y).distance_to(Vector2(r.position))
+				if ok and dd < best_d:
+					best_d = dd
+					best = Vector2i(x, y)
+		buildings = saved
+		if best.x >= 0:
+			b["cell"] = best
+			moved += 1
+	if moved > 0:
+		message.emit("El río ha llegado al polígono: hemos movido %d edificio(s) a tierra firme" % moved)
+	return moved

@@ -83,3 +83,18 @@ Estado: en pausa. El diseño se va a decidir sobre capturas y bocetos antes de f
 ### Pruebas
 - Lógica, economía y minijuegos (headless): 0 fallos.
 - Juego completo (xvfb): 0 fallos. Laboratorio: ver CI.
+
+## 2026-12-13 — v0.6: río, mar y puerto
+Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alcanzable relativamente rápido, exportación al contratar el barco, barcos desbloqueados al mejorar el puerto, primeros minijuegos Atraque y Grúa.
+### Hecho
+- **Mapa:** río por el norte (x 30–31), desembocadura en la esquina noreste del terreno (x 30–37, y 16–19) y mar al este. Agua animada, playa, boyas, faro y velero. El agua no se edifica; la carretera sobre el agua es un **puente** (60). Las partidas antiguas con edificios sobre el agua los mueven a tierra (`relocate_off_water`).
+- **Curva de experiencia:** nivel 10 con 5.850 exp (antes 11.500).
+- **Puerto** (nivel 10, 8.000, 5×3, uno solo): un lado largo debe tocar el agua y será el muelle; el modelo se orienta solo. `Harbor` (lógica pura): contrato de barco, ciclo viaje → esperando atraque → amarrado → zarpa, tasa por escala, penalización del ferry grande por escala larga, importación por barco (más barata, llega con el siguiente barco, a la Recepción de cada fábrica), pedidos de exportación (pagan ×1,4–1,6 y salen en barco, sin saturar el mercado), trabajadores amarrador y gruista.
+- **Barcos:** pequeño (nivel 1, 20 cajas), ferry (nivel 2, 60) y ferry grande (nivel 3, 150).
+- **Minijuegos:** `DockingScreen` (Atraque: corriente lateral, babor/estribor, frenar, velocidad de contacto, atraque marcado y dos amarras) y `CraneScreen` (Grúa: carro y balanceo, enganchar alineado y soltar en la fila del color de cada fábrica o en el barco). Lógica en `DockingSim` y `CraneJob`.
+- **Pantalla del puerto** (`PortScreen`): muelle girado como en el mapa, grúa animada, barco esperando o amarrado, patio de exportación, puestos, barcos y mejoras.
+- **Fábricas:** botón IMPORTAR (BARCO) en Recepción, pedidos de exportación marcados y botón PUERTO en Pedidos. MINIJUEGOS con pestaña Puerto.
+- Modelos nuevos: barco pequeño, ferry, ferry grande, contenedores de 6 colores, bolardo, boya, faro y velero.
+### Pruebas
+- Economía (incluye puerto completo, guardado y migración): 0 fallos. Minijuegos (DockingSim y CraneJob): 0 fallos.
+- `tests/test_port.tscn` (xvfb, nuevo en CI): construir en la orilla, contratar, importar, exportar, atracar, amarrar y descargar con toques simulados: 0 fallos.

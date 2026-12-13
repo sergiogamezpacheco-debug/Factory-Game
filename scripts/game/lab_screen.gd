@@ -2,7 +2,7 @@ class_name LabScreen
 extends Screen
 ## Minijuegos de las secciones de cada fábrica de nivel 1, en modo práctica.
 
-const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"]]
+const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["puerto", "Puerto"]]
 const PRODUCTION: Dictionary = {
 	"alimentacion": ["Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
 	"golosinas": ["Cocina y moldeado", "Cuece hasta el punto justo y vierte en el molde a tiempo.", "lollipop", "craft"],
@@ -22,6 +22,10 @@ static func script_for(id: String) -> Script:
 			return FillingScreen
 		"craft":
 			return CraftScreen
+		"docking":
+			return DockingScreen
+		"crane":
+			return CraneScreen
 		"packing":
 			return PackingScreen
 		_:
@@ -29,6 +33,11 @@ static func script_for(id: String) -> Script:
 
 
 func games(t: String) -> Array:
+	if t == "puerto":
+		return [
+			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
+			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
+		]
 	var prod: Array = PRODUCTION[t]
 	return [
 		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
@@ -49,7 +58,7 @@ func build() -> void:
 	var col := Kit.vbox(12)
 	var tabs := Kit.hbox(8)
 	for td: Array in TYPES:
-		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 20, 210, 58)
+		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 18, 160, 58)
 		tb.name = "LabTab_" + str(td[0])
 		var tid: String = td[0]
 		tb.pressed.connect(func() -> void:
@@ -57,7 +66,7 @@ func build() -> void:
 			app.show_lab())
 		tabs.add_child(tb)
 	col.add_child(tabs)
-	col.add_child(Kit.text("Práctica · secciones de %s" % Catalog.factory_type(app.lab_type)["name"], 26, Kit.WHITE, 8))
+	col.add_child(Kit.text("Práctica · %s" % ("puestos del puerto" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)

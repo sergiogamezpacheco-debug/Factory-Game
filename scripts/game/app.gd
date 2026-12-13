@@ -41,6 +41,12 @@ func show_factory(uid: int = -1, panel: String = "") -> void:
 	_open(s)
 
 
+func show_port(uid: int) -> void:
+	var s := PortScreen.new()
+	s.uid = uid
+	_open(s)
+
+
 func show_lab() -> void:
 	_open(LabScreen.new())
 

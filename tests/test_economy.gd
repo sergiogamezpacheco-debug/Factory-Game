@@ -91,6 +91,75 @@ func _initialize() -> void:
 	check(toy_bad == 3 and toy_exp == 0, "práctica de juguetes: cajas rotas y mojadas, ninguna caducada")
 	check(float(sup["expired_rate"]) == 0.0 and not bool(Catalog.factory_type("jugueteria")["expires"]), "los juguetes no caducan")
 
+	# Río, mar y puerto
+	var cp := Company.create()
+	cp.rng.seed = 9
+	cp.coins = 100000
+	check(cp.is_water(Vector2i(30, 5)) and cp.is_water(Vector2i(33, 18)) and cp.is_water(Vector2i(45, 10)) and not cp.is_water(Vector2i(20, 20)), "río, desembocadura y mar")
+	check(cp.placement("alimentacion", Vector2i(30, 16), 0) == "agua", "no se construye en el agua")
+	var br: Dictionary = cp.placement_info("carretera", Vector2i(31, 17), 0)
+	check(str(br["status"]) == "ok" and int(br["cost"]) == 60, "carretera sobre el agua = puente")
+	check(cp.placement("puerto", Vector2i(29, 20), 0) == "nivel", "puerto bloqueado hasta nivel 10")
+	var xp10: int = 0
+	for i: int in 9:
+		xp10 += int(Catalog.data()["levels_xp"][i])
+	cp.add_xp(xp10)
+	check(cp.level == 10 and xp10 <= 6000, "nivel 10 con %d exp (relativamente rápido)" % xp10)
+	check(cp.placement("puerto", Vector2i(20, 20), 0) == "orilla", "puerto lejos del agua: no")
+	var fp: Dictionary = cp.place("alimentacion", Vector2i(16, cp.road_row() - 3), 0, "agro", "expres")
+	var ff: Dictionary = fp["factory"]
+	var pb: Dictionary = cp.place("puerto", Vector2i(29, 20), 0)
+	check(not pb.is_empty() and pb["quay"] == Vector2i(0, -1) and cp.has_road_access(pb), "puerto en la orilla, muelle al norte y con carretera")
+	check(cp.placement("puerto", Vector2i(25, 14), 1) == "un_puerto", "solo un puerto")
+	var pp: Dictionary = pb["port"]
+	check(not Harbor.export_open(cp) and Harbor.contract(cp, pp, "ferry") != "", "sin barco no hay exportación; el ferry pide nivel 2")
+	check(Harbor.contract(cp, pp, "pequeno") == "" and str(pp["state"]) == "viaje" and Harbor.export_open(cp), "contrata el barco pequeño")
+	check(Harbor.buy_import(cp, ff, int(fp["uid"]))["ok"] and Harbor.buy_import(cp, ff, int(fp["uid"]))["ok"], "importa dos lotes")
+	check(not Harbor.buy_import(cp, ff, int(fp["uid"]))["ok"], "el barco pequeño no admite un tercer lote (20 cajas)")
+	ff["export_timer"] = 999.0
+	cp.tick(0.1)
+	check(cp.export_orders(ff) == 1, "aparece un pedido de exportación")
+	var eo: Dictionary = {}
+	for o: Dictionary in ff["orders"]:
+		if bool(o.get("export", false)):
+			eo = o
+	eo["packed"] = true
+	check(cp.packed_orders(ff).is_empty(), "la exportación no sale en camión")
+	cp.time_offset += 100.0
+	cp.tick(0.1)
+	check(str(pp["state"]) == "esperando" and (pp["cargo"] as Array).size() == 2, "llega el barco con la importación")
+	check(Harbor.play_block(cp, "atraque") == "" and Harbor.play_block(cp, "grua") != "", "primero atraque, después grúa")
+	Harbor.finish_docking(cp, 3, false)
+	var conts: Array[Dictionary] = Harbor.containers(cp)
+	check(conts.size() == 3, "2 contenedores de importación y 1 de exportación (%d)" % conts.size())
+	var inc0: int = int(ff["incoming"])
+	for ct: Dictionary in conts:
+		Harbor.move_container(cp, ct)
+	check(int(ff["incoming"]) == inc0 + 20, "la importación llega a Recepción")
+	Harbor.finish_crane(cp, 3, 3)
+	check(str(pp["state"]) == "viaje" and (pp["voyages"] as Array).size() == 1, "el barco zarpa con la exportación")
+	var coins_e: int = cp.coins
+	cp.time_offset += 200.0
+	cp.tick(0.1)
+	check(cp.coins > coins_e and (pp["voyages"] as Array).is_empty(), "el cliente extranjero paga")
+	check(Harbor.upgrade(cp, pp) and Harbor.contract(cp, pp, "ferry") == "" and Harbor.capacity(pb) == 60, "puerto nivel 2: ferry de 60 cajas")
+	cp.hire(pp, "atraque", 0, cp.candidates()[0])
+	cp.hire(pp, "grua", 0, cp.candidates()[0])
+	check(cp.workers() == 2 and cp.salaries_per_min() > 0.0, "trabajadores del puerto cobran")
+	Harbor.buy_import(cp, ff, int(fp["uid"]))
+	cp.time_offset += 400.0
+	cp.tick(0.1)
+	for i: int in 30:
+		cp.tick(5.0)
+	check(str(pp["state"]) == "viaje" and (pp["cargo"] as Array).is_empty(), "amarrador y gruista lo hacen solos")
+	var dp: Dictionary = JSON.parse_string(JSON.stringify(cp.to_dict()))
+	var cp2 := Company.from_dict(dp)
+	check(not cp2.port().is_empty() and cp2.port()["quay"] == Vector2i(0, -1) and str(cp2.port()["port"]["boat"]) == "ferry", "guardar y cargar el puerto")
+	# Partida antigua con un edificio sobre el río
+	var old := Company.create()
+	old.buildings.append({"uid": 50, "kind": "almacen", "cell": Vector2i(31, 16), "rot": 0})
+	check(old.relocate_off_water() == 1 and not old.rect_has_water(old.footprint("almacen", old.buildings[0]["cell"], 0)), "edificio antiguo sobre el agua se mueve a tierra")
+
 	# Trabajadores
 	var cand: Array[Dictionary] = c.candidates()
 	check(cand.size() == 3 and float(cand[0]["speed"]) > 0.0, "agencia con 3 candidatos")

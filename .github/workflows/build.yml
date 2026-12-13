@@ -54,9 +54,11 @@ jobs:
           grep -q "LOGICA: 0 fallos" test_output/logic.log
           grep -q "ECONOMIA: 0 fallos" test_output/economy.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_lab.tscn 2>&1 | tee test_output/lab.log
+          timeout 600 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_port.tscn 2>&1 | tee test_output/port.log
           grep -q "JUEGO: 0 fallos" test_output/game.log
           grep -q "MINIJUEGOS: 0 fallos" test_output/minigames.log
           grep -q "LAB: 0 fallos" test_output/lab.log
+          grep -q "PUERTO: 0 fallos" test_output/port.log
           ! grep -E "SCRIPT ERROR|Parse Error" test_output/*.log
       - uses: actions/cache@v4
         with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
