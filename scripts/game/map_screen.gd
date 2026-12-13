@@ -87,7 +87,7 @@ func build() -> void:
 	for gz: int in range(o.position.y, o.end.y):
 		Build.slab(world, Vector3(o.size.x * cell_size(), 0.01, 0.05), cell_to_world(Vector2(o.position.x + o.size.x / 2.0, gz)) + Vector3(0, 0.02, 0), Color("a3dd85"))
 	_water(m)
-	for z: Dictionary in Catalog.data()["map"]["locked"]:
+	for z: Dictionary in ([] if company.unlock_all else Catalog.data()["map"]["locked"]):
 		var r: Array = z["rect"]
 		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
 		var c: Vector3 = rect_center(rect)
@@ -346,7 +346,10 @@ func _catalog_card(it: Dictionary) -> Control:
 		var group: String = str(it["season"])
 		col.add_child(Kit.text("Temporada actual: %s · demanda ×%.1f" % [Seasons.name_at(company.now()), Seasons.multiplier(group, company.now())], 18, Color("d9480f")))
 	var row := Kit.hbox(10)
-	if ok_level:
+	if Catalog.is_factory(id) and not Catalog.playable(id):
+		row.add_child(Kit.icon("lock", 34))
+		row.add_child(Kit.text("Próximamente" if company.unlock_all else "Nivel %d · próximamente" % int(it["level"]), 22, Kit.NAVY))
+	elif ok_level:
 		var b := Kit.button("COLOCAR · %s" % fmt(int(it["cost"])), Kit.GREEN, 22, 280, 64)
 		b.name = "Place_" + id
 		b.disabled = company.coins < int(it["cost"]) or (Catalog.is_factory(id) and company.factories().size() >= company.max_factories())

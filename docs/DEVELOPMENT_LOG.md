@@ -98,3 +98,8 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 ### Pruebas
 - Economía (incluye puerto completo, guardado y migración): 0 fallos. Minijuegos (DockingSim y CraneJob): 0 fallos.
 - `tests/test_port.tscn` (xvfb, nuevo en CI): construir en la orilla, contratar, importar, exportar, atracar, amarrar y descargar con toques simulados: 0 fallos.
+
+## 2026-12-13 — v0.6.1: vertido en molde rediseñado y Ajustes
+- **Golosinas · vertido** (`DepositTray`, `CraftScreen`): el molde de 6 huecos avanza bajo una boquilla fija; se mantiene VERTER mientras un hueco pasa debajo y se suelta al llegar al verde. Chorro visible, hueco bajo la boquilla resaltado en amarillo, barras «MOLDE» con la franja verde de cada hueco, ✔/✖ al salir cada hueco, derrame visible si se vierte entre huecos y desmoldado con las golosinas en sus huecos. Aplica a caramelos, gominolas y piruletas (con palo); el chicle sigue con amasar y cortar. Cámara más cerca.
+- **Ajustes** (botón de engranaje en la barra superior): «Desbloquear todo» (sin límite de nivel, de fábricas ni de zonas del mapa; barcos sin mejorar el puerto; se guarda en la partida) y «+50.000 monedas» para pruebas.
+- Fábricas aún no jugables (limpieza, textil…) aparecen como «próximamente» en el catálogo.

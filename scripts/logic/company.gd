@@ -51,7 +51,13 @@ func add_xp(n: int) -> void:
 		message.emit("¡Nivel %d!" % level)
 
 
+## Ajustes > Desbloquear todo: sin límites de nivel, de fábricas ni de zonas del mapa.
+var unlock_all: bool = false
+
+
 func max_factories() -> int:
+	if unlock_all:
+		return 99
 	var best: int = 1
 	for row: Array in Catalog.data()["max_factories"]:
 		if level >= int(row[0]):
@@ -84,6 +90,9 @@ func map_size() -> int:
 
 
 func open_rect() -> Rect2i:
+	if unlock_all:
+		var size: int = int(Catalog.data()["map"]["size"])
+		return Rect2i(1, 1, size - 2, size - 2)
 	var r: Array = Catalog.data()["map"]["open"]
 	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
 
@@ -208,7 +217,14 @@ func has_road_access(b: Dictionary) -> bool:
 
 
 func unlocked(id: String) -> bool:
-	return level >= int(Catalog.item(id)["level"])
+	return unlock_all or level >= int(Catalog.item(id)["level"])
+
+
+func set_unlock_all(on: bool) -> void:
+	unlock_all = on
+	if on:
+		message.emit("Todo desbloqueado: fábricas, infraestructuras, barcos y zonas del mapa")
+	changed.emit()
 
 
 ## Necesita acceso de camiones por carretera.
@@ -952,7 +968,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now()}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -963,6 +979,7 @@ static func from_dict(d: Dictionary) -> Company:
 	c.gems = int(d["gems"])
 	c.xp = int(d["xp"])
 	c.level = int(d["level"])
+	c.unlock_all = bool(d.get("unlock_all", false))
 	c.next_uid = int(d["next_uid"])
 	c.saturation = d.get("saturation", {})
 	c.salary_debt = float(d.get("salary_debt", 0.0))

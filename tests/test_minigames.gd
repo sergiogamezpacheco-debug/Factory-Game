@@ -115,6 +115,23 @@ func _initialize() -> void:
 		cj2.step(0.05)
 		steps += 1
 	check(cj2.pos >= 0.0 and steps < 1000, "grúa: el carro se mueve")
+	# Vertido en molde: llenar cada hueco al pasar bajo la boquilla.
+	var dt := DepositTray.new()
+	var exits: Array[int] = []
+	while not dt.passed():
+		var i: int = dt.cavity_under()
+		var e: int = dt.step(0.02, i >= 0 and dt.fill[i] < 0.95)
+		if e >= 0:
+			exits.append(e)
+	check(dt.result() == "perfecto" and dt.spill < 0.05 and exits == [5, 4, 3, 2, 1, 0], "vertido: huecos llenos, sin derrame, salen en orden (%s)" % dt.result())
+	var lazy := DepositTray.new()
+	while not lazy.passed():
+		lazy.step(0.02, true)
+	check(lazy.result() == "mal" and lazy.spill > 0.8, "vertido: mantener todo el rato derrama y rebosa")
+	var none := DepositTray.new()
+	while not none.passed():
+		none.step(0.02, false)
+	check(none.result() == "mal" and none.count("falta") == 6, "vertido: sin verter, huecos vacíos")
 	print("MINIJUEGOS: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 

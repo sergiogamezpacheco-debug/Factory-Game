@@ -110,6 +110,9 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
 		await release(bp)
 		first = false
+		if fs is CraftScreen and (fs as CraftScreen).depositing():
+			await _play_pour(fs as CraftScreen, shot_name)
+			continue
 		if not await until(func() -> bool: return fs.phase == "cap", 3.0):
 			break
 		# Pulsa cuando el tapón se acerca al centro (anticipa el retraso de pocos fps).
@@ -119,6 +122,32 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 		_ev(false, cb)
 		await frames(2)
 		await wait(0.2)
+
+
+## Vertido en molde: mantiene VERTER mientras haya un hueco sin llenar bajo la boquilla.
+func _play_pour(cs: CraftScreen, shot_name: String) -> void:
+	cs.tray_speed = 0.3
+	if not await until(func() -> bool: return cs.phase == "pour", 3.0):
+		return
+	cs.tray.speed = 0.3
+	var pp: Vector2 = cs.pour_b.get_global_rect().get_center()
+	var down: bool = false
+	var shot_done: bool = false
+	while cs.phase == "pour" and not cs.finished:
+		var i: int = cs.tray.cavity_under()
+		var want: bool = i >= 0 and cs.tray.fill[i] < 0.93
+		if want != down:
+			_ev(want, pp)
+			down = want
+		if down and not shot_done and shot_name != "":
+			shot_done = true
+			await frames(2)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_vertido.png" % [shots_dir, shot_name])
+		await frames(1)
+	if down:
+		_ev(false, pp)
+	await wait(0.2)
 
 
 func play_reception(rs: ReceptionScreen, shot_name: String = "") -> void:

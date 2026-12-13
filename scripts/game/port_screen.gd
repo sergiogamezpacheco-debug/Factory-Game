@@ -366,7 +366,7 @@ func open_boats() -> void:
 	for bd: Dictionary in Harbor.boats():
 		var id: String = str(bd["id"])
 		var current: bool = id == str(p["boat"])
-		var unlocked: bool = int(p["level"]) >= int(bd["port_level"])
+		var unlocked: bool = int(p["level"]) >= int(bd["port_level"]) or company.unlock_all
 		var pn := Kit.panel(Kit.WHITE if unlocked else Color("e3e7f0"), 18, 4, 12, Kit.GREEN if current else Color("d0d7e6"), 4)
 		var row := Kit.hbox(10)
 		var pic := Kit.thumb(str(bd["model"]), 120)

@@ -406,6 +406,15 @@ static func _draw_icon(c: Control, kind: String, s: float, col: Color) -> void:
 			else:
 				c.draw_arc(m + Vector2(0, -s * 0.12), s * 0.2, 0, TAU, 16, Color("aab3c8"), w * 0.5)
 				c.draw_rect(Rect2(m.x - s * 0.3, m.y + s * 0.12, s * 0.6, s * 0.3), Color("aab3c8"), false, w * 0.5)
+		"gear":
+			for i: int in 8:
+				var a: float = i * TAU / 8.0
+				var tooth := PackedVector2Array()
+				for q: Vector2 in [Vector2(-0.07, 0.28), Vector2(0.07, 0.28), Vector2(0.07, 0.44), Vector2(-0.07, 0.44)]:
+					tooth.append(m + (q * s).rotated(a))
+				c.draw_colored_polygon(tooth, WHITE)
+			c.draw_circle(m, s * 0.32, WHITE)
+			c.draw_circle(m, s * 0.13, Color("2f74d8"))
 		"lock":
 			c.draw_arc(m - Vector2(0, s * 0.08), s * 0.2, PI, TAU, 12, Color("7f8aa3"), w * 1.1)
 			c.draw_rect(Rect2(m.x - s * 0.3, m.y - s * 0.08, s * 0.6, s * 0.46), Color("ffc92b"))

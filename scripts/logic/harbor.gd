@@ -93,7 +93,7 @@ static func contract(c: Company, p: Dictionary, id: String) -> String:
 	var bd: Dictionary = boat_def(id)
 	if bd.is_empty():
 		return "Barco desconocido"
-	if int(p["level"]) < int(bd["port_level"]):
+	if int(p["level"]) < int(bd["port_level"]) and not c.unlock_all:
 		return "Mejora el puerto al nivel %d" % int(bd["port_level"])
 	if str(p["state"]) in ["esperando", "amarrado"]:
 		return "Espera a que el barco actual termine su escala"

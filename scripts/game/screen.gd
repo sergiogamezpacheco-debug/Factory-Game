@@ -95,13 +95,55 @@ func top_bar() -> void:
 	_level = Kit.text("", 17, Kit.WHITE, 6)
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_level.clip_text = true
-	_level.custom_minimum_size = Vector2(150, 0)
+	_level.custom_minimum_size = Vector2(110, 0)
 	lv.add_child(_level)
-	_xp = Bar.new(150, 18, Color("ffc21f"))
+	_xp = Bar.new(110, 18, Color("ffc21f"))
 	lv.add_child(_xp)
 	row.add_child(lv)
 	_coins = _chip(row, "coin")
 	_gems = _chip(row, "gem")
+	var gear := Button.new()
+	gear.name = "Settings"
+	gear.flat = true
+	gear.custom_minimum_size = Vector2(52, 52)
+	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gi := Kit.icon("gear", 46)
+	gi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear.add_child(gi)
+	gear.pressed.connect(open_settings)
+	row.add_child(gear)
+
+
+## Ajustes: modo pruebas para desbloquear todo y conseguir monedas.
+func open_settings() -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Ajustes")
+	var sub := Kit.text("Modo pruebas", 24, Kit.NAVY)
+	col.add_child(sub)
+	var d := Kit.text("Desbloquea todas las fábricas, infraestructuras, barcos y zonas del mapa sin esperar a subir de nivel.", 19, Color("5a648c"))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(600, 0)
+	col.add_child(d)
+	var on: bool = company.unlock_all
+	var ub := Kit.button("DESBLOQUEADO TODO ✔ (QUITAR)" if on else "DESBLOQUEAR TODO", Kit.GREEN if not on else Color("8d98b8"), 22, 520, 74)
+	ub.name = "UnlockAll"
+	ub.pressed.connect(func() -> void:
+		company.set_unlock_all(not company.unlock_all)
+		Game.save()
+		Kit.close_modals(ui)
+		app.show_map())
+	col.add_child(ub)
+	var mb := Kit.button("+50.000 MONEDAS", Kit.ORANGE, 22, 520, 74)
+	mb.name = "AddCoins"
+	mb.pressed.connect(func() -> void:
+		company.coins += 50000
+		company.changed.emit()
+		Game.save()
+		toast("+50.000 monedas"))
+	col.add_child(mb)
+	var r := Kit.hbox(0)
+	r.add_child(_close_button())
+	col.add_child(r)
 
 
 func _chip(row: HBoxContainer, kind: String) -> Label:
