@@ -126,16 +126,17 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 
 ## Vertido en molde: mantiene VERTER mientras haya un hueco sin llenar bajo la boquilla.
 func _play_pour(cs: CraftScreen, shot_name: String) -> void:
-	cs.tray_speed = 0.3
+	cs.tray_speed = 0.5
 	if not await until(func() -> bool: return cs.phase == "pour", 3.0):
 		return
-	cs.tray.speed = 0.3
+	cs.tray.speed = 0.5
 	var pp: Vector2 = cs.pour_b.get_global_rect().get_center()
 	var down: bool = false
 	var shot_done: bool = false
 	while cs.phase == "pour" and not cs.finished:
 		var i: int = cs.tray.cavity_under()
-		var want: bool = i >= 0 and cs.tray.fill[i] < 0.93
+		# Suelta un poco antes del borde del hueco para no derramar con pocos fps.
+		var want: bool = i >= 0 and cs.tray.fill[i] < 0.9 and cs.tray.tray_x + DepositTray.cavity_offset(i) < DepositTray.WIDTH / 2.0 - 0.1
 		if want != down:
 			_ev(want, pp)
 			down = want

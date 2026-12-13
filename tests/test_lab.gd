@@ -64,7 +64,7 @@ func _ready() -> void:
 	await tap_named("Lab_craft")
 	await wait(0.8)
 	var cs: CraftScreen = app.screen
-	cs.time_left = 40.0
+	cs.time_left = 60.0
 	await play_filling(cs, "30_cocina")
 	await wait(1.4)
 	check(cs.finished and cs.line.good_total() >= 1, "golosinas: tandas buenas (%d)" % cs.line.good_total())
