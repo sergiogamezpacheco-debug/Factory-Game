@@ -34,7 +34,9 @@ func _init(seed_value: int, today_day: int, extra_good: int = 1, good_total: int
 		for n: int in expected[k]:
 			boxes.append(_box(k, ""))
 	if expired < 0:
-		var kinds: Array[String] = DEFECTS if expires else ["golpe", "mojada"]
+		var kinds: Array[String] = DEFECTS.duplicate()
+		if not expires:
+			kinds.erase("caducada")
 		for n: int in defects:
 			boxes.append(_box(rng.randi_range(0, 3), kinds[n % kinds.size()]))
 	else:

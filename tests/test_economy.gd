@@ -82,6 +82,13 @@ func _initialize() -> void:
 	var b6: Dictionary = c4.place("almacen", Vector2i(31, c4.road_row() - 2), 0)
 	check(c4.road_side(b6) == Vector2i(0, 1), "junto a la principal: carretera al sur")
 	var sup: Dictionary = Catalog.factory_type("jugueteria")["suppliers"][0]
+	var toy_chk := ReceptionCheck.new(1, 20000, 1, -1, 3, -1, false)
+	var toy_bad: int = 0
+	var toy_exp: int = 0
+	for bx: Dictionary in toy_chk.boxes:
+		toy_bad += 1 if str(bx["defect"]) != "" else 0
+		toy_exp += 1 if str(bx["defect"]) == "caducada" else 0
+	check(toy_bad == 3 and toy_exp == 0, "práctica de juguetes: cajas rotas y mojadas, ninguna caducada")
 	check(float(sup["expired_rate"]) == 0.0 and not bool(Catalog.factory_type("jugueteria")["expires"]), "los juguetes no caducan")
 
 	# Trabajadores
