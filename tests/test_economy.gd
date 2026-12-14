@@ -70,6 +70,20 @@ func _initialize() -> void:
 	c.tick(0.01)
 	check(c.coins > coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
 
+	# Envío parcial: con parte de un pedido se puede empaquetar
+	var cpar := Company.create()
+	var bpar: Dictionary = cpar.place("golosinas", Vector2i(16, cpar.road_row() - 3), 0, "dulcemix", "expres")
+	var fpar: Dictionary = bpar["factory"]
+	fpar["orders"] = [{"client": "Kiosco", "need": [6, 4, 0, 0], "unit_price": 7.0, "xp": 20, "packed": false}]
+	fpar["products"] = [5, 0, 0, 0]
+	check(cpar.packable_orders(fpar).is_empty() and cpar.work_block(fpar, "empaquetado") == "", "parcial: se puede empaquetar con 5 de 10")
+	check(cpar.split_partial(fpar) and (fpar["orders"] as Array).size() == 2, "parcial: se separa la parte disponible")
+	var part: Dictionary = fpar["orders"][0]
+	check(part["need"] == [5, 0, 0, 0] and bool(part["partial"]) and fpar["orders"][1]["need"] == [1, 4, 0, 0], "parcial: 5 se envían y quedan 5 pendientes")
+	check(cpar.packable_orders(fpar) == [0] and cpar.pack_order(fpar, 0), "parcial: se empaqueta la parte")
+	fpar["products"] = [2, 0, 0, 0]
+	check(cpar.partial_take(fpar).is_empty(), "parcial: con menos de 4 útiles no")
+
 	# Carretera automática y conexión posterior
 	var c4 := Company.create()
 	var b4: Dictionary = c4.place("golosinas", Vector2i(18, 15), 0, "dulcemix", "expres")

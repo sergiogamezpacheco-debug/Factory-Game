@@ -12,7 +12,7 @@ const VERBS: Dictionary = {
 		["MANTÉN PARA COCER", "VERTER", "Mantén para cocer el almíbar y suelta cuando el termómetro esté en la franja verde.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece la gelatina hasta la franja verde: si te pasas, se quema.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece el caramelo de la piruleta hasta la franja verde.", POUR_HELP],
-		["MANTÉN PARA AMASAR", "¡CORTAR!", "Amasa la goma de mascar hasta la franja verde.", "Pulsa ¡CORTAR! cuando la cuchilla esté centrada."],
+		["MANTÉN PARA COCER", "VERTER", "Cuece la goma base del chicle hasta la franja verde.", POUR_HELP],
 	],
 	"jugueteria": [
 		["MANTÉN PARA INFLAR", "¡SELLAR!", "Infla la pelota hasta la franja verde: si te pasas, revienta.", "Pulsa ¡SELLAR! cuando la selladora esté sobre la válvula."],
@@ -45,10 +45,12 @@ var molds_ui: Control
 var _spill_t: float = 0.0
 ## Multiplicador de la velocidad del molde (pruebas automáticas).
 var tray_speed: float = 1.0
+## Golosinas: cada molde gasta hasta 6 unidades de mercancía y da una golosina por hueco bien lleno.
+var units_used: int = 0
+var units_made: Array[int] = [0, 0, 0, 0]
 
 
-## Caramelos, gominolas y piruletas se vierten en molde; el chicle se corta.
-## Golosinas: solo vertido en molde (sin cocción).
+## Todas las golosinas se cuecen y después se vierten en molde.
 func depositing() -> bool:
 	return theme() == "golosinas"
 
@@ -67,14 +69,17 @@ func section() -> String:
 
 func objective() -> String:
 	if theme() == "golosinas":
-		return "Llena %d moldes: cada hueco hasta la franja verde" % line.target
+		return "Cocina y llena %d moldes: cuece y vierte hasta la franja verde" % line.target
 	return "Monta %d juguetes: ajusta hasta la franja verde y remata a tiempo" % line.target
 
 
 func setup_world() -> void:
 	var units: int = int(Catalog.data()["craft"]["units"])
 	if from_factory:
-		units = mini(units, int(f["stock"]))
+		if type_id == "golosinas":
+			units = mini(units, int(ceil(int(f["stock"]) / float(DepositTray.CAVITIES))))
+		else:
+			units = mini(units, int(f["stock"]))
 	line = FillingLine.new(randi(), maxi(units, 1))
 	time_left = float(Catalog.data()["craft"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
@@ -106,7 +111,7 @@ func setup_world() -> void:
 		steam.initial_velocity_max = 1.2
 		steam.gravity = Vector3(0, 0.3, 0)
 		steam.position = Vector3(FILL_X, 2.0, -1.9)
-		steam.emitting = true
+		steam.emitting = false
 		add_child(steam)
 		# Tubo de la olla a la boquilla
 		Kit.box3(self, Vector3(3.4, 0.16, 0.16), Vector3((FILL_X + CAP_X) / 2.0, 3.3, -1.2), Color("8a94a8"))
@@ -167,8 +172,6 @@ func _refresh_buttons() -> void:
 		return
 	pour_b.visible = depositing()
 	cap_b.visible = not depositing()
-	hold_b.visible = not depositing()
-	gauge.visible = not depositing()
 	pour_b.disabled = phase != "pour"
 	molds_ui.visible = depositing()
 	molds_ui.queue_redraw()
@@ -214,43 +217,21 @@ func _refresh_texts() -> void:
 	var v: Array = verbs()
 	hold_b.text = v[0]
 	cap_b.text = v[1]
-	if depositing():
-		info("%s: %s" % [product(line.kind)["name"], POUR_HELP])
-	else:
-		info("%s: %s" % [product(line.kind)["name"], v[2]])
+	info("%s: %s" % [product(line.kind)["name"], v[2]])
 
 
 ## Pieza en curso: molde (golosinas) o juguete a medio montar.
 func _new_bottle() -> void:
 	line.begin()
+	if depositing() and from_factory:
+		var k: int = company.needed_kind(f, units_made)
+		if k >= 0:
+			line.kind = k
 	bottle = Node3D.new()
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
 	if depositing():
-		# Directo al vertido: el molde entra por la cinta hasta la boquilla.
 		_build_tray()
-		if pot_fill != null:
-			(pot_fill.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
-		liquid_mesh = MeshInstance3D.new()
-		band = MeshInstance3D.new()
-		bottle.add_child(liquid_mesh)
-		bottle.add_child(band)
-		fill_result = "perfecto"
-		tray = DepositTray.new()
-		tray.speed = tray_speed
-		(stream.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
-		phase = "move"
-		var tw0 := bottle.create_tween()
-		tw0.tween_property(bottle, "position:x", CAP_X + tray.tray_x, 0.5).set_trans(Tween.TRANS_QUAD)
-		tw0.tween_callback(func() -> void:
-			phase = "pour"
-			guide.visible = true
-			_refresh_buttons())
-		_refresh_buttons()
-		_refresh_texts()
-		return
-	elif theme() == "golosinas":
-		Kit.m3("mold_tray", bottle, Vector3.ZERO, 0.42, 0.0)
 		if pot_fill != null:
 			(pot_fill.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
 	else:
@@ -340,12 +321,7 @@ func _cap() -> void:
 	var drop := cap_node.create_tween()
 	drop.tween_property(cap_node, "position:y", 2.2, 0.08)
 	drop.tween_property(cap_node, "position:y", 2.9, 0.15)
-	if theme() == "golosinas":
-		for i: int in 6:
-			var piece: Node3D = Kit.m3(model(line.kind), bottle, Vector3((i - 2.5) * 0.26 + offset * 0.6, 0.12, 0), 0.28)
-			if res == "torcido" or not ok:
-				piece.rotation.z = 0.8
-	elif item != null:
+	if item != null:
 		if ok:
 			item.scale = Vector3.ONE * 1.3
 		else:
@@ -371,7 +347,8 @@ func _exit_piece(ok: bool) -> void:
 		out.tween_property(b, "position", Vector3(3.6, 0.5, 2.6), 0.2)
 		out.tween_callback(b.queue_free)
 	out.tween_callback(func() -> void:
-		if line.done() or (from_factory and line.used >= int(f["stock"])):
+		var spent: int = units_used if depositing() else line.used
+		if line.done() or (from_factory and spent >= int(f["stock"])):
 			end_game("¡Producción terminada!" if line.done() else "Sin mercancía")
 		elif not finished:
 			_new_bottle())
@@ -393,11 +370,15 @@ func _draw_gauge() -> void:
 func results() -> Dictionary:
 	var lines: Array[String] = []
 	if theme() == "golosinas":
-		lines.append("Moldes buenos: %d · perfectos: %d · desechados: %d" % [line.good_total(), line.perfect, line.rejects])
+		var total: int = units_made[0] + units_made[1] + units_made[2] + units_made[3]
+		lines.append("Moldes buenos: %d · desechados: %d · golosinas: %d" % [line.good_total(), line.rejects, total])
 	else:
 		lines.append("Juguetes buenos: %d · perfectos: %d · desechados: %d" % [line.good_total(), line.perfect, line.rejects])
 	if from_factory:
-		lines.append_array(company.finish_production(f, line.used, line.good, line.stars())["lines"])
+		if depositing():
+			lines.append_array(company.finish_production(f, units_used, units_made, line.stars())["lines"])
+		else:
+			lines.append_array(company.finish_production(f, line.used, line.good, line.stars())["lines"])
 	return {"stars": line.stars(), "lines": lines}
 
 
@@ -468,6 +449,12 @@ func _finish_tray() -> void:
 	_refresh_buttons()
 	var res: String = {"perfecto": "perfecto", "bien": "bien", "mal": "torcido"}[tray.result()]
 	var ok: bool = line.finish(fill_result, res)
+	var use: int = DepositTray.CAVITIES
+	if from_factory:
+		use = mini(use, int(f["stock"]) - units_used)
+	units_used += use
+	if ok:
+		units_made[line.kind] += mini(use, tray.count("perfecto") + tray.count("bien"))
 	var msg: Dictionary = {"perfecto": "¡Molde perfecto!", "bien": "Molde aceptable", "torcido": "Molde desechado"}
 	float_text(msg[res] if ok else (msg[res] if res == "torcido" else "Mal cocido: desechado"), ok, cam.unproject_position(bottle.position + Vector3(0, 1.6, 0)))
 	# Desmoldado: las golosinas bien hechas aparecen en su hueco
@@ -476,3 +463,13 @@ func _finish_tray() -> void:
 			cav_fill[i].visible = false
 			Kit.m3(model(line.kind), bottle, Vector3(DepositTray.cavity_offset(i), 0.12, 0), 0.5)
 	_exit_piece(ok)
+
+
+func abandon() -> void:
+	if not from_factory:
+		return
+	if depositing():
+		if units_used > 0:
+			company.apply_production(f, units_used, units_made)
+	else:
+		super.abandon()

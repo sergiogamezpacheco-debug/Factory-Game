@@ -249,3 +249,12 @@ func results() -> Dictionary:
 	if from_factory:
 		lines.append_array(company.finish_production(f, line.used, line.good, line.stars())["lines"])
 	return {"stars": line.stars(), "lines": lines}
+
+
+func exit_note() -> String:
+	return "Lo que ya hayas fabricado se guarda." if from_factory else "Se pierde lo que lleves en esta partida."
+
+
+func abandon() -> void:
+	if from_factory and line.used > 0:
+		company.apply_production(f, line.used, line.good)

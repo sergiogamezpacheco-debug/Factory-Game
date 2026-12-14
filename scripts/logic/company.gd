@@ -650,7 +650,7 @@ func work_block(f: Dictionary, section: String) -> String:
 		"produccion":
 			return "" if int(f["stock"]) > 0 else "Sin mercancía en el almacén: primero revisa cajas en Recepción"
 		"empaquetado":
-			if not packable_orders(f).is_empty():
+			if not packable_orders(f).is_empty() or not partial_take(f).is_empty():
 				return ""
 			var total: int = 0
 			for v: Variant in f["products"]:
@@ -686,10 +686,33 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 
 
 func finish_production(f: Dictionary, used: int, made: Array[int], stars: int) -> Dictionary:
+	apply_production(f, used, made)
+	return _reward(stars, [])
+
+
+## Solo mercancía y productos (al salir de un minijuego de producción a medias, sin recompensa).
+func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 	f["stock"] = maxi(0, int(f["stock"]) - used)
 	for k: int in 4:
 		f["products"][k] = int(f["products"][k]) + made[k]
-	return _reward(stars, [])
+	changed.emit()
+
+
+## Producto que más falta para los pedidos abiertos (contando lo ya fabricado y `extra`).
+func needed_kind(f: Dictionary, extra: Array[int] = [0, 0, 0, 0]) -> int:
+	var short: Array[int] = [0, 0, 0, 0]
+	for o: Dictionary in f["orders"]:
+		if not bool(o["packed"]):
+			for k: int in 4:
+				short[k] += int(o["need"][k])
+	var best: int = -1
+	var best_v: int = 0
+	for k: int in 4:
+		var v: int = short[k] - int(f["products"][k]) - extra[k]
+		if v > best_v:
+			best_v = v
+			best = k
+	return best
 
 
 func packable_orders(f: Dictionary) -> Array[int]:
@@ -708,6 +731,50 @@ func packable_orders(f: Dictionary) -> Array[int]:
 				avail[k] = int(avail[k]) - int(o["need"][k])
 			out.append(i)
 	return out
+
+
+const PARTIAL_MIN: int = 4
+
+
+## Envío parcial: si ningún pedido se puede completar, la parte que sí hay del pedido que más se
+## acerca (al menos PARTIAL_MIN unidades). {} si no hay. Devuelve {index, take: Array[int], units}.
+func partial_take(f: Dictionary) -> Dictionary:
+	if not packable_orders(f).is_empty():
+		return {}
+	var best: Dictionary = {}
+	var orders: Array = f["orders"]
+	for i: int in orders.size():
+		var o: Dictionary = orders[i]
+		if bool(o["packed"]) or bool(o.get("export", false)):
+			continue
+		var take: Array[int] = [0, 0, 0, 0]
+		var n: int = 0
+		for k: int in 4:
+			take[k] = mini(int(o["need"][k]), int(f["products"][k]))
+			n += take[k]
+		if n >= PARTIAL_MIN and n < order_units(o) and n > int(best.get("units", 0)):
+			best = {"index": i, "take": take, "units": n}
+	return best
+
+
+## Separa la parte disponible de un pedido en un pedido propio (marcado como parcial) que ya se puede
+## empaquetar y enviar; el resto del pedido sigue abierto. Devuelve true si separó algo.
+func split_partial(f: Dictionary) -> bool:
+	var pt: Dictionary = partial_take(f)
+	if pt.is_empty():
+		return false
+	var o: Dictionary = f["orders"][int(pt["index"])]
+	var total: int = order_units(o)
+	var part: Dictionary = o.duplicate(true)
+	part["need"] = pt["take"]
+	part["partial"] = true
+	part["xp"] = maxi(1, int(round(float(o["xp"]) * float(pt["units"]) / float(total))))
+	for k: int in 4:
+		o["need"][k] = int(o["need"][k]) - int(pt["take"][k])
+	o["xp"] = maxi(1, int(o["xp"]) - int(part["xp"]))
+	(f["orders"] as Array).insert(int(pt["index"]), part)
+	changed.emit()
+	return true
 
 
 ## Pedidos empaquetados que salen en camión (los de exportación esperan al barco en el puerto).
@@ -928,6 +995,7 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 				f["products"][_most_needed(f)] = int(f["products"][_most_needed(f)]) + 1
 			return true
 		"empaquetado":
+			split_partial(f)
 			var p: Array[int] = packable_orders(f)
 			return not p.is_empty() and pack_order(f, p[0])
 		_:

@@ -125,9 +125,29 @@ func _ready() -> void:
 	check(cs.finished and cs.job.mistakes == 0, "grúa sin fallos (%d movidos)" % cs.moved)
 	check(str(pb["port"]["state"]) == "viaje" and int(f["incoming"]) >= 10 and (pb["port"]["voyages"] as Array).size() == 1, "importación en recepción y exportación navegando")
 	await shot("51_grua_fin")
-	# Ajustes > Desbloquear todo
 	await tap_named("Back")
 	await wait(0.8)
+	# Golosinas: salir tras 2 moldes conserva lo fabricado y deja seguir la cadena
+	f["stock"] = 30
+	f["products"] = [0, 0, 0, 0]
+	for o: Dictionary in f["orders"]:
+		o["packed"] = false
+	var gp := CraftScreen
+	app.show_minigame(gp, int(fb["uid"]))
+	await wait(1.0)
+	var cs2: CraftScreen = app.screen
+	cs2.time_left = 90.0
+	await play_filling(cs2, "", 2)
+	await until(func() -> bool: return cs2.phase != "pour", 10.0)
+	await wait(1.2)
+	await tap_named("Exit")
+	await wait(0.4)
+	await tap_named("ConfirmExit")
+	await wait(0.8)
+	var made2: int = int(f["products"][0]) + int(f["products"][1]) + int(f["products"][2]) + int(f["products"][3])
+	check(made2 >= 6 and int(f["stock"]) <= 18, "2 moldes: %d golosinas guardadas al salir (mercancía %d)" % [made2, int(f["stock"])])
+	check(c.play_block(f, "empaquetado") == "", "con 2 moldes ya se puede empaquetar (%s)" % c.play_block(f, "empaquetado"))
+	# Ajustes > Desbloquear todo
 	await tap_named("Settings")
 	await wait(0.5)
 	await shot("52_ajustes")

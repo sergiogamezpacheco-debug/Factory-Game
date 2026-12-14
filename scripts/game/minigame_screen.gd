@@ -70,7 +70,7 @@ func request_exit() -> void:
 		return
 	paused = true
 	var col := Kit.modal(ui, "¿Salir del minijuego?")
-	var t := Kit.text("Se pierde lo que lleves en esta partida.", 22, Kit.NAVY)
+	var t := Kit.text(exit_note(), 22, Kit.NAVY)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(560, 0)
 	col.add_child(t)
@@ -81,9 +81,21 @@ func request_exit() -> void:
 	row.add_child(stay)
 	var leave := Kit.button("SALIR", Kit.RED, 24, 220, 76)
 	leave.name = "ConfirmExit"
-	leave.pressed.connect(go_back)
+	leave.pressed.connect(func() -> void:
+		abandon()
+		go_back())
 	row.add_child(leave)
 	col.add_child(row)
+
+
+## Texto del aviso al salir a medias.
+func exit_note() -> String:
+	return "Se pierde lo que lleves en esta partida."
+
+
+## Qué se conserva al salir a medias (por defecto, nada).
+func abandon() -> void:
+	pass
 
 
 func resume() -> void:

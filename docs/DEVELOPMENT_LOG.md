@@ -119,3 +119,9 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 
 ## 2026-12-14 — v0.6.4: Golosinas solo con vertido en molde
 - A petición del usuario se quita la cocción (termómetro) de la producción de Golosinas: el molde entra directo por la cinta y solo hay que mantener VERTER con las barras MOLDE y su franja verde. Vale para los cuatro productos (también el chicle). La olla queda de decoración con vapor.
+
+## 2026-12-14 — v0.6.5: cocción + vertido en todas las golosinas y cadena con producción parcial
+- Corrección de la v0.6.4: vuelve la cocción. Lo que el usuario quería quitar era el vertido antiguo (boquilla que se balanceaba), que seguía saliendo con el chicle. Ahora las cuatro golosinas van siempre cocción → vertido en molde con barras MOLDE. Eliminado el código del molde antiguo.
+- Cada molde gasta hasta 6 unidades de mercancía y da una golosina por hueco bien lleno; el producto de cada molde es el que más falta en los pedidos (`Company.needed_kind`).
+- Salir de un minijuego de producción con ✖ guarda lo ya fabricado (`apply_production`, sin recompensa).
+- **Envío parcial** (`partial_take`, `split_partial`): si ningún pedido se puede completar pero hay al menos 4 productos útiles, Empaquetado separa esa parte como pedido propio («ENVÍO PARCIAL») que se empaqueta, se envía y se cobra; el resto queda abierto. Vale para jugador y trabajadores, en todas las fábricas (no en exportación).

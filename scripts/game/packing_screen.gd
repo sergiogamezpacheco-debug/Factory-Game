@@ -44,6 +44,7 @@ func setup_world() -> void:
 	var group: String = str(Catalog.factory_type(type_id)["season"])
 	clients = Catalog.data()["clients"][group]
 	if from_factory:
+		company.split_partial(f)
 		real_orders = company.packable_orders(f).slice(0, 3)
 		orders_target = maxi(real_orders.size(), 1)
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))

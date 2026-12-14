@@ -698,6 +698,8 @@ func open_orders() -> void:
 		c.add_child(needs)
 		if bool(o.get("export", false)):
 			c.add_child(Kit.text("EXPORTACIÓN · sale en barco desde el puerto", 17, Color("1d6fb8")))
+		elif bool(o.get("partial", false)):
+			c.add_child(Kit.text("ENVÍO PARCIAL · el resto del pedido sigue abierto", 17, Color("c9741f")))
 		p.add_child(c)
 		col.add_child(p)
 	for s: Dictionary in f["shipments"]:
