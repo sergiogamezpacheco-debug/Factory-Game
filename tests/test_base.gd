@@ -98,6 +98,10 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 	fs.line.speed = 0.35
 	fs.cap_speed = 0.12
 	while not fs.finished:
+		if fs is CraftScreen and (fs as CraftScreen).depositing():
+			await _play_pour(fs as CraftScreen, "" if not first else shot_name)
+			first = false
+			continue
 		if not await until(func() -> bool: return fs.phase == "fill" or fs.finished, 4.0):
 			break
 		if fs.finished:
@@ -127,7 +131,7 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 ## Vertido en molde: mantiene VERTER mientras haya un hueco sin llenar bajo la boquilla.
 func _play_pour(cs: CraftScreen, shot_name: String) -> void:
 	cs.tray_speed = 0.5
-	if not await until(func() -> bool: return cs.phase == "pour", 3.0):
+	if not await until(func() -> bool: return cs.phase == "pour" or cs.finished, 4.0):
 		return
 	cs.tray.speed = 0.5
 	var pp: Vector2 = cs.pour_b.get_global_rect().get_center()

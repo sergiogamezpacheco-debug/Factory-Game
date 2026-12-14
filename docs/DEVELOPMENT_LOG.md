@@ -116,3 +116,6 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 - **Minijuegos:** botón ✖ arriba a la izquierda; pausa el reloj y pregunta «¿Salir del minijuego?» (SEGUIR / SALIR). Salir no aplica nada de la partida a medias (en la grúa, los contenedores ya movidos quedan movidos).
 - **Botón atrás de Android** (`quit_on_go_back=false`, `App.back()`): en un minijuego pregunta (otra vez atrás = seguir; al terminar, vuelve); con una ventana abierta, la cierra; en fábrica, puerto o MINIJUEGOS, vuelve al mapa; en el mapa cancela la colocación o pregunta «¿Salir de Sort Factory?».
 - **Bordes del mapa:** el terreno se dibuja 60 casillas más allá del borde (por tramos, una malla), con bosque alrededor, carretera, canal y mar que continúan; la cámara sigue parando donde antes (zoom máximo 64). Los árboles del mapa van en MultiMesh (una llamada de dibujo por malla).
+
+## 2026-12-14 — v0.6.4: Golosinas solo con vertido en molde
+- A petición del usuario se quita la cocción (termómetro) de la producción de Golosinas: el molde entra directo por la cinta y solo hay que mantener VERTER con las barras MOLDE y su franja verde. Vale para los cuatro productos (también el chicle). La olla queda de decoración con vapor.

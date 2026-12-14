@@ -48,8 +48,9 @@ var tray_speed: float = 1.0
 
 
 ## Caramelos, gominolas y piruletas se vierten en molde; el chicle se corta.
+## Golosinas: solo vertido en molde (sin cocción).
 func depositing() -> bool:
-	return theme() == "golosinas" and line != null and line.kind <= 2
+	return theme() == "golosinas"
 
 
 func theme() -> String:
@@ -66,7 +67,7 @@ func section() -> String:
 
 func objective() -> String:
 	if theme() == "golosinas":
-		return "Cocina %d tandas: cuece hasta la franja verde y vierte en el molde" % line.target
+		return "Llena %d moldes: cada hueco hasta la franja verde" % line.target
 	return "Monta %d juguetes: ajusta hasta la franja verde y remata a tiempo" % line.target
 
 
@@ -105,7 +106,7 @@ func setup_world() -> void:
 		steam.initial_velocity_max = 1.2
 		steam.gravity = Vector3(0, 0.3, 0)
 		steam.position = Vector3(FILL_X, 2.0, -1.9)
-		steam.emitting = false
+		steam.emitting = true
 		add_child(steam)
 		# Tubo de la olla a la boquilla
 		Kit.box3(self, Vector3(3.4, 0.16, 0.16), Vector3((FILL_X + CAP_X) / 2.0, 3.3, -1.2), Color("8a94a8"))
@@ -166,6 +167,8 @@ func _refresh_buttons() -> void:
 		return
 	pour_b.visible = depositing()
 	cap_b.visible = not depositing()
+	hold_b.visible = not depositing()
+	gauge.visible = not depositing()
 	pour_b.disabled = phase != "pour"
 	molds_ui.visible = depositing()
 	molds_ui.queue_redraw()
@@ -211,7 +214,10 @@ func _refresh_texts() -> void:
 	var v: Array = verbs()
 	hold_b.text = v[0]
 	cap_b.text = v[1]
-	info("%s: %s" % [product(line.kind)["name"], v[2]])
+	if depositing():
+		info("%s: %s" % [product(line.kind)["name"], POUR_HELP])
+	else:
+		info("%s: %s" % [product(line.kind)["name"], v[2]])
 
 
 ## Pieza en curso: molde (golosinas) o juguete a medio montar.
@@ -221,9 +227,28 @@ func _new_bottle() -> void:
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
 	if depositing():
+		# Directo al vertido: el molde entra por la cinta hasta la boquilla.
 		_build_tray()
 		if pot_fill != null:
 			(pot_fill.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
+		liquid_mesh = MeshInstance3D.new()
+		band = MeshInstance3D.new()
+		bottle.add_child(liquid_mesh)
+		bottle.add_child(band)
+		fill_result = "perfecto"
+		tray = DepositTray.new()
+		tray.speed = tray_speed
+		(stream.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
+		phase = "move"
+		var tw0 := bottle.create_tween()
+		tw0.tween_property(bottle, "position:x", CAP_X + tray.tray_x, 0.5).set_trans(Tween.TRANS_QUAD)
+		tw0.tween_callback(func() -> void:
+			phase = "pour"
+			guide.visible = true
+			_refresh_buttons())
+		_refresh_buttons()
+		_refresh_texts()
+		return
 	elif theme() == "golosinas":
 		Kit.m3("mold_tray", bottle, Vector3.ZERO, 0.42, 0.0)
 		if pot_fill != null:
@@ -368,7 +393,7 @@ func _draw_gauge() -> void:
 func results() -> Dictionary:
 	var lines: Array[String] = []
 	if theme() == "golosinas":
-		lines.append("Tandas buenas: %d · perfectas: %d · desechadas: %d" % [line.good_total(), line.perfect, line.rejects])
+		lines.append("Moldes buenos: %d · perfectos: %d · desechados: %d" % [line.good_total(), line.perfect, line.rejects])
 	else:
 		lines.append("Juguetes buenos: %d · perfectos: %d · desechados: %d" % [line.good_total(), line.perfect, line.rejects])
 	if from_factory:
