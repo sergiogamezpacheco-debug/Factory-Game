@@ -61,7 +61,7 @@ func _ready() -> void:
 	await tap_named("Card_produccion")
 	await tap_named("Play")
 	await wait(0.8)
-	(app.screen as MinigameScreen).time_left = 40.0
+	(app.screen as MinigameScreen).time_left = 75.0
 	await play_filling(app.screen)
 	await wait(1.6)
 	var made: int = int(f["products"][0]) + int(f["products"][1]) + int(f["products"][2]) + int(f["products"][3])
