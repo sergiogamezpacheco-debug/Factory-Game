@@ -11,6 +11,8 @@ var f: Dictionary = {}
 var type_id: String = "alimentacion"
 var time_left: float = 90.0
 var finished: bool = false
+## Pausado mientras se pregunta si salir.
+var paused: bool = false
 var _timer_l: Label
 var _bar: Bar
 var _info: Label
@@ -52,7 +54,51 @@ func build() -> void:
 	col.add_child(row)
 	obj.add_child(col)
 	Kit.place(ui, obj, Vector2(70, 120), Vector2(580, 0))
+	var exit := Kit.button("✖", Kit.RED, 26, 54, 54)
+	exit.name = "Exit"
+	exit.pressed.connect(request_exit)
+	Kit.place(ui, exit, Vector2(8, 128))
 	setup_ui()
+
+
+## Botón ✖ o botón atrás del móvil: pregunta antes de abandonar la partida.
+func request_exit() -> void:
+	if finished:
+		go_back()
+		return
+	if paused:
+		return
+	paused = true
+	var col := Kit.modal(ui, "¿Salir del minijuego?")
+	var t := Kit.text("Se pierde lo que lleves en esta partida.", 22, Kit.NAVY)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(560, 0)
+	col.add_child(t)
+	var row := Kit.hbox(14)
+	var stay := Kit.button("SEGUIR", Kit.GREEN, 24, 220, 76)
+	stay.name = "Stay"
+	stay.pressed.connect(resume)
+	row.add_child(stay)
+	var leave := Kit.button("SALIR", Kit.RED, 24, 220, 76)
+	leave.name = "ConfirmExit"
+	leave.pressed.connect(go_back)
+	row.add_child(leave)
+	col.add_child(row)
+
+
+func resume() -> void:
+	Kit.close_modals(ui)
+	paused = false
+
+
+## Vuelve a la fábrica, al puerto o a MINIJUEGOS según de dónde se entró.
+func go_back() -> void:
+	if from_factory:
+		app.show_factory(uid)
+	elif from_port:
+		app.show_port(uid)
+	else:
+		app.show_lab()
 
 
 func title() -> String:
@@ -92,7 +138,7 @@ func info(text_value: String, y: float = -1.0) -> void:
 
 
 func _process(delta: float) -> void:
-	if finished:
+	if finished or paused:
 		return
 	time_left = maxf(0.0, time_left - delta)
 	var t: int = int(ceil(time_left))
@@ -123,13 +169,7 @@ func end_game(reason: String) -> void:
 	var row := Kit.hbox(14)
 	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else "MINIJUEGOS"), Kit.BLUE, 24, 250, 76)
 	back.name = "Back"
-	back.pressed.connect(func() -> void:
-		if from_factory:
-			app.show_factory(uid)
-		elif from_port:
-			app.show_port(uid)
-		else:
-			app.show_lab())
+	back.pressed.connect(go_back)
 	row.add_child(back)
 	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
 	again.name = "Again"

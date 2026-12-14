@@ -46,6 +46,8 @@ var catalog_b: Button
 var hint: Control
 var _setup_supplier: String = ""
 var waves: Array[Node3D] = []
+var _trees: Array[Transform3D] = []
+var _bushes: Array[Transform3D] = []
 var sailboat: Node3D
 var _t: float = 0.0
 
@@ -91,9 +93,13 @@ func build() -> void:
 		for i: int in int(rect.get_area() / 14.0):
 			var cc := Vector2(rect.position) + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
 			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_water(Vector2i(cc)):
-				Kit.m3("tree" if rng.randf() < 0.7 else "bush", world, cell_to_world(cc), rng.randf_range(1.0, 1.6), rng.randf() * TAU)
+				var sc: float = rng.randf_range(1.0, 1.6)
+				(_trees if rng.randf() < 0.7 else _bushes).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), cell_to_world(cc)))
 		var lbl := Kit.label3(world, "%s\nNivel %d" % [z["name"], int(z["level"])], c + Vector3(0, 3.0, 0), 160, Color("fff3c4"))
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_outer_trees()
+	_multi("tree", _trees)
+	_multi("bush", _bushes)
 	# Valla de la zona abierta
 	var a: Vector3 = cell_to_world(Vector2(o.position))
 	var b: Vector3 = cell_to_world(Vector2(o.end))
@@ -107,8 +113,9 @@ func build() -> void:
 				Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
 	# Carretera principal
 	var row: int = company.road_row()
-	Build.slab(world, Vector3(m + 40, 0.06, cell_size()), cell_to_world(Vector2(company.map_size() / 2.0, row + 0.5)) + Vector3(0, -0.02, 0), Color("6b7186"))
-	for x: int in range(-30, int(m / 2.0) + 30, 4):
+	var ext: float = m + MARGIN * 2.0 * cell_size()
+	Build.slab(world, Vector3(ext, 0.06, cell_size()), cell_to_world(Vector2(company.map_size() / 2.0, row + 0.5)) + Vector3(0, -0.02, 0), Color("6b7186"))
+	for x: int in range(-int(ext / 2.0), int(ext / 2.0), 4):
 		Build.slab(world, Vector3(1.6, 0.03, 0.18), Vector3(x, 0.04, cell_to_world(Vector2(0, row + 0.5)).z), Color("ffffff"))
 	Kit.m3("truck", world, cell_to_world(Vector2(8, row + 0.5)), 1.0, 0.0)
 	buildings_node = Node3D.new()
@@ -116,6 +123,7 @@ func build() -> void:
 	rig = OrthoRig.new(self, rect_center(Rect2i(o.position.x, row - 6, o.size.x, 10)), 34.0)
 	cam = rig.cam
 	rig.zmin = 16.0
+	rig.zmax = 64.0
 	rig.bounds = Rect2(-half(), -half(), half() * 2.0, half() * 2.0)
 	rig.on_tap = _tap
 	rig.press_hook = func(p: Vector2) -> bool:
@@ -186,6 +194,15 @@ func refresh() -> void:
 
 
 const WATER_Y: float = -0.42
+## Casillas que se dibujan más allá del borde del mapa (la cámara no llega a verlas acabar).
+const MARGIN: int = 60
+
+
+## 0 campo, 1 terreno del polígono, 2 canal, 3 mar.
+func _cell_kind(c: Vector2i, o: Rect2i) -> int:
+	if _wet(c):
+		return 3 if _is_sea(c) else 2
+	return 1 if o.has_point(c) else 0
 
 
 ## Agua fuera del mapa: continúa la del borde (el canal y el mar siguen más allá).
@@ -234,7 +251,7 @@ func _mesh(st: SurfaceTool, water: bool) -> MeshInstance3D:
 ## con bordillo amarillo, bolardos y farolas; el mar, con escollera de rocas.
 func _terrain() -> void:
 	var n: int = company.map_size()
-	var mg: int = 10
+	var mg: int = MARGIN
 	var o: Rect2i = company.open_rect()
 	var s: float = cell_size()
 	var land := SurfaceTool.new()
@@ -246,18 +263,29 @@ func _terrain() -> void:
 	rng.seed = 31
 	var edge_i: int = 0
 	for y: int in range(-mg, n + mg):
+		# Suelo y agua por tramos del mismo tipo (pocas caras aunque el mapa se dibuje muy lejos)
+		var x0: int = -mg
+		while x0 < n + mg:
+			var c0 := Vector2i(x0, y)
+			var kind: int = _cell_kind(c0, o)
+			var x1: int = x0 + 1
+			while x1 < n + mg and _cell_kind(Vector2i(x1, y), o) == kind:
+				x1 += 1
+			var a: Vector3 = cell_to_world(Vector2(x0, y))
+			var b: Vector3 = cell_to_world(Vector2(x1, y + 1))
+			var col: Color = [Color("3f7f35"), Color("8fd46f"), Color("1f6f8b"), Color("1b62c4")][kind]
+			var yy: float = 0.0 if kind < 2 else WATER_Y
+			_quad(wat if kind >= 2 else land, Vector3(a.x, yy, a.z), Vector3(b.x, yy, a.z), Vector3(b.x, yy, b.z), Vector3(a.x, yy, b.z), col, Vector3.UP)
+			x0 = x1
 		for x: int in range(-mg, n + mg):
 			var c := Vector2i(x, y)
 			if not _wet(c):
-				var inside: bool = o.has_point(c)
-				_top(land, c, 0.0, Color("8fd46f") if inside else Color("3f7f35"))
-				if inside:
+				if o.has_point(c):
 					var p: Vector3 = cell_to_world(Vector2(c))
 					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(0.05, 0.006, 0), p + Vector3(0.05, 0.006, s), p + Vector3(0, 0.006, s), Color("a3dd85"), Vector3.UP)
 					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(s, 0.006, 0), p + Vector3(s, 0.006, 0.05), p + Vector3(0, 0.006, 0.05), Color("a3dd85"), Vector3.UP)
 				continue
 			var sea: bool = _is_sea(c)
-			_top(wat, c, WATER_Y, Color("1b62c4") if sea else Color("1f6f8b"))
 			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 				if _wet(c + d):
 					continue
@@ -266,17 +294,18 @@ func _terrain() -> void:
 				var t := Vector3(-d.y, 0, d.x) * (s / 2.0)
 				var out := Vector3(d.x, 0, d.y)
 				_quad(land, p0 - t + Vector3(0, WATER_Y - 0.05, 0), p0 + t + Vector3(0, WATER_Y - 0.05, 0), p0 + t, p0 - t, Color("7d838c") if sea else Color("6f7889"), -out)
-				var in_map: bool = x >= 0 and y >= 0 and x < n and y < n
+				var near: bool = x >= -12 and y >= -12 and x < n + 12 and y < n + 12
 				if sea:
-					for k: int in 3:
-						var pos: Vector3 = p0 + t * rng.randf_range(-0.9, 0.9) - out * rng.randf_range(0.15, 0.6) + Vector3(0, WATER_Y + 0.05, 0)
-						var sc: float = rng.randf_range(0.45, 0.8)
-						rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.75, sc)), pos))
+					if near:
+						for k: int in 3:
+							var pos: Vector3 = p0 + t * rng.randf_range(-0.9, 0.9) - out * rng.randf_range(0.15, 0.6) + Vector3(0, WATER_Y + 0.05, 0)
+							var sc: float = rng.randf_range(0.45, 0.8)
+							rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.75, sc)), pos))
 					continue
 				# Muelle de hormigón: bordillo, línea amarilla, bolardos y farolas
 				_quad(land, p0 - t + Vector3(0, 0.012, 0), p0 + t + Vector3(0, 0.012, 0), p0 + t + out * 0.45 + Vector3(0, 0.012, 0), p0 - t + out * 0.45 + Vector3(0, 0.012, 0), Color("c3c9d3"), Vector3.UP)
 				_quad(land, p0 - t + Vector3(0, 0.016, 0), p0 + t + Vector3(0, 0.016, 0), p0 + t + out * 0.12 + Vector3(0, 0.016, 0), p0 - t + out * 0.12 + Vector3(0, 0.016, 0), Color("ffc928"), Vector3.UP)
-				if in_map:
+				if near:
 					edge_i += 1
 					if edge_i % 2 == 0:
 						Kit.m3("bollard", world, p0 + out * 0.25, 1.0)
@@ -336,6 +365,53 @@ func _water(m: float) -> void:
 		Kit.m3("buoy", world, cell_to_world(c) + Vector3(0, WATER_Y, 0), 0.9)
 	Kit.m3("lighthouse", world, cell_to_world(Vector2(38.4, 17.9)) + Vector3(0, WATER_Y + 0.3, 0), 1.0)
 	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(43, 8)) + Vector3(0, WATER_Y, 0), 1.6)
+
+
+## Bosque fuera del mapa para que el borde no se vea vacío.
+func _outer_trees() -> void:
+	var n: int = company.map_size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var row: int = company.road_row()
+	for i: int in 420:
+		var c := Vector2(rng.randf_range(-26.0, n + 26.0), rng.randf_range(-26.0, n + 26.0))
+		if c.x >= 0.0 and c.y >= 0.0 and c.x < n and c.y < n:
+			continue
+		var ci := Vector2i(floori(c.x), floori(c.y))
+		if _near_wet(ci) or absi(ci.y - row) <= 1:
+			continue
+		var sc: float = rng.randf_range(1.1, 1.8)
+		(_trees if rng.randf() < 0.75 else _bushes).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), cell_to_world(c)))
+
+
+## Muchas copias de un modelo en una sola llamada de dibujo por malla.
+func _multi(model: String, xf: Array[Transform3D]) -> void:
+	if xf.is_empty():
+		return
+	var inst: Node3D = Kit.m3(model, self, Vector3.ZERO)
+	for mi: Node in inst.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		var local: Transform3D = inst.global_transform.affine_inverse() * m3.global_transform
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m3.mesh
+		mm.instance_count = xf.size()
+		for i: int in xf.size():
+			mm.set_instance_transform(i, xf[i] * local)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		if m3.material_override != null:
+			mmi.material_override = m3.material_override
+		world.add_child(mmi)
+	inst.queue_free()
+
+
+func _near_wet(c: Vector2i) -> bool:
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if _wet(c + Vector2i(dx, dy)):
+				return true
+	return false
 
 
 func _near_water(c: Vector2i) -> bool:

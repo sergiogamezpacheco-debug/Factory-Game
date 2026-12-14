@@ -12,6 +12,60 @@ func _ready() -> void:
 	show_map()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back()
+
+
+## Botón atrás de Android (no cierra el juego):
+## minijuego → pregunta si salir; ventana abierta → la cierra; fábrica, puerto o MINIJUEGOS → mapa;
+## en el mapa → cancela la colocación o pregunta si salir del juego.
+func back() -> void:
+	if screen == null:
+		return
+	if screen is MinigameScreen:
+		var mg := screen as MinigameScreen
+		if mg.finished:
+			mg.go_back()
+		elif mg.paused:
+			mg.resume()
+		else:
+			mg.request_exit()
+		return
+	var open: bool = false
+	for c: Node in screen.ui.get_children():
+		if c.is_in_group("modal"):
+			open = true
+	if open:
+		Kit.close_modals(screen.ui)
+		return
+	if screen is MapScreen:
+		var ms := screen as MapScreen
+		if ms.placing != "":
+			ms._cancel()
+			return
+		_ask_quit()
+		return
+	show_map()
+
+
+func _ask_quit() -> void:
+	var col := Kit.modal(screen.ui, "¿Salir de Sort Factory?")
+	col.add_child(Kit.text("Tu partida se guarda.", 22, Kit.NAVY))
+	var row := Kit.hbox(14)
+	var stay := Kit.button("SEGUIR", Kit.GREEN, 24, 220, 76)
+	stay.name = "Stay"
+	stay.pressed.connect(func() -> void: Kit.close_modals(screen.ui))
+	row.add_child(stay)
+	var leave := Kit.button("SALIR", Kit.RED, 24, 220, 76)
+	leave.name = "QuitGame"
+	leave.pressed.connect(func() -> void:
+		Game.save()
+		get_tree().quit())
+	row.add_child(leave)
+	col.add_child(row)
+
+
 func _open(s: Screen) -> void:
 	s.app = self
 	if screen != null:

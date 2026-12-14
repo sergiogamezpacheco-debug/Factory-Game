@@ -111,3 +111,8 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 - Puentes con pilares hasta el agua, muro de muelle en el puerto, barco del puerto a la altura del agua.
 - Atraque, Grúa y puerto con agua de canal y orillas de hormigón (Atraque).
 - Maqueta de las tres propuestas en `mockups/rivers.tscn`.
+
+## 2026-12-14 — v0.6.3: salir de los minijuegos y bordes del mapa
+- **Minijuegos:** botón ✖ arriba a la izquierda; pausa el reloj y pregunta «¿Salir del minijuego?» (SEGUIR / SALIR). Salir no aplica nada de la partida a medias (en la grúa, los contenedores ya movidos quedan movidos).
+- **Botón atrás de Android** (`quit_on_go_back=false`, `App.back()`): en un minijuego pregunta (otra vez atrás = seguir; al terminar, vuelve); con una ventana abierta, la cierra; en fábrica, puerto o MINIJUEGOS, vuelve al mapa; en el mapa cancela la colocación o pregunta «¿Salir de Sort Factory?».
+- **Bordes del mapa:** el terreno se dibuja 60 casillas más allá del borde (por tramos, una malla), con bosque alrededor, carretera, canal y mar que continúan; la cámara sigue parando donde antes (zoom máximo 64). Los árboles del mapa van en MultiMesh (una llamada de dibujo por malla).
