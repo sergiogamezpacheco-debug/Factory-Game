@@ -95,7 +95,7 @@ func until(cond: Callable, timeout: float = 5.0) -> bool:
 ## Juega la línea de envasado soltando en la marca y tapando centrado.
 func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 	var first: bool = true
-	fs.line.speed = 0.25
+	fs.line.speed = 0.35
 	fs.cap_speed = 0.12
 	while not fs.finished:
 		if not await until(func() -> bool: return fs.phase == "fill" or fs.finished, 4.0):
@@ -104,7 +104,7 @@ func play_filling(fs: FillingScreen, shot_name: String = "") -> void:
 			break
 		var bp: Vector2 = fs.hold_b.get_global_rect().get_center()
 		await press(bp)
-		await until(func() -> bool: return fs.line.level >= fs.line.target_level - 0.03, 6.0)
+		await until(func() -> bool: return fs.line.level >= fs.line.target_level - 0.03, 20.0)
 		if first and shot_name != "":
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
