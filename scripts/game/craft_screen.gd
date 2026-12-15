@@ -419,6 +419,7 @@ func process_game(delta: float) -> void:
 		(cav_well[i].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color("ffd21f") if lit else Color("4a3a5e")
 	# Chorro desde la boquilla hasta lo que haya debajo
 	stream.visible = pouring
+	Sfx.loop(pouring)
 	if pouring:
 		var bottom: float = 0.9 + (minf(tray.fill[was_under], 1.4) * 0.2 if was_under >= 0 else 0.0)
 		var tip: float = cap_node.position.y - 0.7
@@ -443,6 +444,7 @@ func process_game(delta: float) -> void:
 
 func _finish_tray() -> void:
 	pouring = false
+	Sfx.loop(false)
 	stream.visible = false
 	guide.visible = false
 	phase = "move"

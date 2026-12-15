@@ -105,11 +105,11 @@ func build() -> void:
 	var b: Vector3 = cell_to_world(Vector2(o.end))
 	for x: float in range(int(a.x), int(b.x) + 1, 2):
 		for zz: float in [a.z, b.z]:
-			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(0, 1 if zz == b.z else 0)):
+			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(0, 1 if zz == b.z else 0)) and not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(0, 0 if zz == b.z else 1)):
 				Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
 	for zz: float in range(int(a.z), int(b.z) + 1, 2):
 		for x: float in [a.x, b.x]:
-			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(1 if x == b.x else 0, 0)):
+			if not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(1 if x == b.x else 0, 0)) and not _wet(world_to_cell(Vector3(x, 0, zz)) - Vector2i(0 if x == b.x else 1, 0)):
 				Build.slab(world, Vector3(0.12, 0.7, 0.12), Vector3(x, 0, zz), Color("f6ead2"))
 	# Carretera principal
 	var row: int = company.road_row()
@@ -213,11 +213,7 @@ func _wet(c: Vector2i) -> bool:
 
 func _is_sea(c: Vector2i) -> bool:
 	var n: int = company.map_size()
-	var rects: Array = Catalog.data()["map"].get("water", [])
-	if rects.size() < 3:
-		return false
-	var r: Array = rects[2]
-	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])).has_point(Vector2i(clampi(c.x, 0, n - 1), clampi(c.y, 0, n - 1)))
+	return company.is_sea(Vector2i(clampi(c.x, 0, n - 1), clampi(c.y, 0, n - 1)))
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, normal: Vector3) -> void:
@@ -285,10 +281,12 @@ func _terrain() -> void:
 					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(0.05, 0.006, 0), p + Vector3(0.05, 0.006, s), p + Vector3(0, 0.006, s), Color("a3dd85"), Vector3.UP)
 					_quad(land, p + Vector3(0, 0.006, 0), p + Vector3(s, 0.006, 0), p + Vector3(s, 0.006, 0.05), p + Vector3(0, 0.006, 0.05), Color("a3dd85"), Vector3.UP)
 				continue
-			var sea: bool = _is_sea(c)
+			var sea_cell: bool = _is_sea(c)
 			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 				if _wet(c + d):
 					continue
+				# Frente al terreno del polígono el mar tiene muelle de hormigón (el puerto va en primera línea)
+				var sea: bool = sea_cell and not o.has_point(c + d)
 				# Borde entre el agua (c) y la tierra (c + d)
 				var p0: Vector3 = cell_to_world(Vector2(c) + Vector2(0.5, 0.5) + Vector2(d) * 0.5)
 				var t := Vector3(-d.y, 0, d.x) * (s / 2.0)
@@ -315,11 +313,12 @@ func _terrain() -> void:
 						Kit.box3(world, Vector3(0.26, 0.1, 0.22), lp + Vector3(0, 2.2, 0) - out * 0.15, Color("fff3a0"), true)
 	_mesh(land, false)
 	_mesh(wat, true).name = "Water"
-	# Escollera en la boca de la dársena, con hueco para los barcos
-	for i: int in 26:
-		var pos: Vector3 = cell_to_world(Vector2(38.2 + rng.randf_range(-0.3, 0.4), 15.4 + rng.randf() * 2.5)) + Vector3(0, WATER_Y + 0.1, 0)
-		var sc: float = rng.randf_range(0.6, 1.0)
-		rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc)), pos))
+	_rocks(rocks)
+
+
+func _rocks(rocks: Array[Transform3D]) -> void:
+	if rocks.is_empty():
+		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var sm := SphereMesh.new()
@@ -352,19 +351,36 @@ func _water(m: float) -> void:
 		wv.set_meta("ph", rng.randf() * TAU)
 		waves.append(wv)
 	# Esclusa en el canal (norte): dos pares de compuertas y caseta
+	var cx: float = 35.0
 	for gy: float in [6.0, 9.0]:
 		for sx: float in [-1.0, 1.0]:
-			var g := Kit.box3(world, Vector3(2.15, 0.7, 0.22), cell_to_world(Vector2(31.0 + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.3, 0), Color("6b4a2b"))
+			var g := Kit.box3(world, Vector3(2.15, 0.7, 0.22), cell_to_world(Vector2(cx + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.3, 0), Color("6b4a2b"))
 			g.rotation.y = sx * 0.22
-			Kit.box3(world, Vector3(2.15, 0.06, 0.3), cell_to_world(Vector2(31.0 + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.68, 0), Color("ffc928"))
-	var hut: Vector3 = cell_to_world(Vector2(32.7, 7.5))
+			Kit.box3(world, Vector3(2.15, 0.06, 0.3), cell_to_world(Vector2(cx + sx * 0.48, gy)) + Vector3(0, WATER_Y + 0.68, 0), Color("ffc928"))
+	var hut: Vector3 = cell_to_world(Vector2(36.7, 7.5))
 	Build.slab(world, Vector3(1.4, 1.2, 1.3), hut, Color("f6ead2"))
 	Build.slab(world, Vector3(1.6, 0.16, 1.5), hut + Vector3(0, 1.2, 0), Color("e8494f"))
-	Kit.m3("boat_small", world, cell_to_world(Vector2(30.75, 2.5)) + Vector3(0, WATER_Y - 0.2, 0), 1.0, 0.0)
-	for c: Vector2 in [Vector2(39.6, 18.4), Vector2(39.6, 15.0)]:
+	Kit.m3("boat_small", world, cell_to_world(Vector2(cx - 0.25, 2.5)) + Vector3(0, WATER_Y - 0.2, 0), 1.0, 0.0)
+	# Puente de la carretera principal sobre el canal
+	var row: int = company.road_row()
+	for x: int in [34, 35]:
+		var bp: Vector3 = cell_to_world(Vector2(x + 0.5, row + 0.5))
+		for sz: float in [-0.95, 0.95]:
+			Kit.box3(world, Vector3(cell_size(), 0.3, 0.1), bp + Vector3(0, 0.2, sz), Color("e8494f"))
+	Build.slab(world, Vector3(0.6, 0.5, cell_size() * 0.8), cell_to_world(Vector2(35.0, row + 0.5)) + Vector3(0, WATER_Y - 0.05, 0), Color("5d6679"))
+	# Escollera con faro junto a la desembocadura del canal
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 12
+	var jetty: Array[Transform3D] = []
+	for i: int in 30:
+		var pos: Vector3 = cell_to_world(Vector2(37.0 + rng2.randf_range(-0.45, 0.45), 34.0 + rng2.randf() * 3.4)) + Vector3(0, WATER_Y + 0.1, 0)
+		var sc: float = rng2.randf_range(0.6, 1.0)
+		jetty.append(Transform3D(Basis(Vector3.UP, rng2.randf() * TAU).scaled(Vector3(sc, sc * 0.8, sc)), pos))
+	_rocks(jetty)
+	Kit.m3("lighthouse", world, cell_to_world(Vector2(37.0, 37.5)) + Vector3(0, WATER_Y + 0.3, 0), 1.0)
+	for c: Vector2 in [Vector2(30.0, 37.5), Vector2(18.0, 38.5), Vector2(42.0, 31.0)]:
 		Kit.m3("buoy", world, cell_to_world(c) + Vector3(0, WATER_Y, 0), 0.9)
-	Kit.m3("lighthouse", world, cell_to_world(Vector2(38.4, 17.9)) + Vector3(0, WATER_Y + 0.3, 0), 1.0)
-	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(43, 8)) + Vector3(0, WATER_Y, 0), 1.6)
+	sailboat = Kit.m3("sailboat", world, cell_to_world(Vector2(24, 41)) + Vector3(0, WATER_Y, 0), 1.6)
 
 
 ## Bosque fuera del mapa para que el borde no se vea vacío.
@@ -430,7 +446,7 @@ func _process(delta: float) -> void:
 		wv.scale.x = 0.6 + 0.4 * absf(sin(_t * 0.6 + ph))
 	if sailboat != null:
 		var a: float = _t * 0.05
-		sailboat.position = cell_to_world(Vector2(43.0 + sin(a) * 3.0, 9.0 + cos(a) * 6.0)) + Vector3(0, WATER_Y, 0)
+		sailboat.position = cell_to_world(Vector2(24.0 + sin(a) * 12.0, 41.5 + cos(a) * 3.0)) + Vector3(0, WATER_Y, 0)
 		sailboat.rotation.y = -a + PI / 2.0
 	if boat_node != null:
 		boat_node.position.y = float(boat_node.get_meta("y", 0.0)) + sin(_t * 1.5) * 0.06
@@ -690,6 +706,7 @@ func _confirm() -> void:
 		_pick_supplier()
 		return
 	company.place(placing, ghost_cell, ghost_rot)
+	Sfx.play("build")
 	if placing == "carretera":
 		_move_ghost(ghost_cell + (Vector2i.RIGHT if ghost_rot % 2 == 0 else Vector2i.DOWN))
 		refresh()
@@ -724,6 +741,7 @@ func _pick_logistics(sup: String) -> void:
 func _finish_build(logi: String) -> void:
 	Kit.close_modals(ui)
 	var b: Dictionary = company.place(placing, ghost_cell, ghost_rot, _setup_supplier, logi)
+	Sfx.play("build")
 	_cancel()
 	if b.is_empty():
 		toast("No se pudo construir")

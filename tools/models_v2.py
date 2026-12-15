@@ -338,7 +338,13 @@ def pallet_stack():
 def worker(pose="idle", helmet="helmet"):
     m = Mesh(); hd = "helmet_d" if helmet == "helmet" else "green_d"
     for x in (-.13, .13):
-        m.rbox((.2, .38, .22), (x, .27, 0), "pants", .08); m.rbox((.23, .14, .32), (x, .07, .04), "black", .06)
+        if pose == "sit":
+            # Sentado: muslos hacia delante a la altura del asiento y espinillas hasta el suelo
+            m.rbox((.2, .2, .44), (x, .42, .2), "pants", .08)
+            m.rbox((.2, .4, .2), (x, .22, .4), "pants", .08)
+            m.rbox((.23, .14, .32), (x, .07, .46), "black", .06)
+        else:
+            m.rbox((.2, .38, .22), (x, .27, 0), "pants", .08); m.rbox((.23, .14, .32), (x, .07, .04), "black", .06)
     m.rbox((.58, .55, .38), (0, .73, 0), "shirt", .17, seg=3)
     m.rbox((.62, .4, .41), (0, .7, 0), "vest", .15, seg=3)
     for y in (.6, .79):
@@ -354,6 +360,13 @@ def worker(pose="idle", helmet="helmet"):
     elif pose == "work":
         for s in (1, -1):
             m.rbox((.15, .16, .4), (s * .3, .82, .22), "shirt", .07); m.ball((.09,) * 3, (s * .3, .82, .44), "skin")
+    elif pose == "sit":
+        for s in (1, -1):
+            m.rbox((.15, .16, .36), (s * .3, .62, .2), "shirt", .07); m.ball((.09,) * 3, (s * .26, .56, .38), "skin")
+    elif pose == "talk":
+        m.rbox((.15, .42, .16), (-.38, .7, 0), "shirt", .07, rz=-.12); m.ball((.1,) * 3, (-.41, .46, 0), "skin")
+        m.rbox((.15, .16, .36), (.32, .86, .16), "shirt", .07); m.rbox((.14, .34, .14), (.34, 1.0, .34), "shirt", .06)
+        m.ball((.1,) * 3, (.34, 1.2, .36), "skin")
     else:
         for s in (1, -1):
             m.rbox((.15, .42, .16), (s * .38, .7, 0), "shirt", .07, rz=s * .12); m.ball((.1,) * 3, (s * .41, .46, 0), "skin")
@@ -743,7 +756,8 @@ def worker_carry():
     m.add(box(), (0, .78, .5), s=.62)
     return m
 
-MODELS.update({"box_broken": box_broken, "box_soaked": box_soaked, "worker_carry": worker_carry})
+MODELS.update({"box_broken": box_broken, "box_soaked": box_soaked, "worker_carry": worker_carry,
+               "worker_sit": lambda: worker("sit"), "worker_talk": lambda: worker("talk")})
 
 # ---------------- puerto (v0.6) ----------------
 PALETTE.update({"hull_red": "#e2463f", "hull_navy": "#22356b", "hull_blue": "#2f74d8", "deck": "#e9dcc0",

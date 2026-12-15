@@ -18,7 +18,7 @@ func _ready() -> void:
 	add_child(app)
 	await wait(0.8)
 	var ms: MapScreen = app.screen
-	ms.rig.target = ms.cell_to_world(Vector2(31, 19))
+	ms.rig.target = ms.cell_to_world(Vector2(26, 31))
 	ms.rig.zoom = 40.0
 	ms.rig.apply()
 	await wait(0.4)
@@ -28,7 +28,7 @@ func _ready() -> void:
 	ms._move_ghost(Vector2i(22, 18))
 	await wait(0.3)
 	check(c.placement("puerto", Vector2i(22, 18), 0) == "orilla" and (ms.confirm_b as Button).disabled, "lejos del agua: rojo")
-	ms._move_ghost(Vector2i(29, 20))
+	ms._move_ghost(Vector2i(24, 31))
 	await wait(0.4)
 	await shot("41_puerto_fantasma")
 	check(not (ms.confirm_b as Button).disabled, "en la orilla: se puede construir")

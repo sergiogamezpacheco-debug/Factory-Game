@@ -211,6 +211,15 @@ func _props() -> void:
 	Build.slab(root, Vector3(0.5, 0.32, 0.03), Vector3(-0.6, 0.79, -8.76), Color("7ff0ff"))
 	Build.slab(root, Vector3(0.9, 1.6, 0.4), Vector3(1.4, 0, -9.4), Color("8a94a8"))
 	Kit.m3("bush", root, Vector3(1.6, 0, -7.2), 0.6)
+	# Zona de descanso: cajas para sentarse y máquina de bebidas
+	for st: Vector3 in REST_SEATS:
+		Kit.m3("box", root, st + Vector3(0, 0, -0.18), 0.8)
+	Build.slab(root, Vector3(0.8, 1.7, 0.6), Vector3(2.9, 0, -2.4), Color("e8494f"))
+	Build.slab(root, Vector3(0.6, 0.9, 0.04), Vector3(2.9, 0.6, -2.08), Color("7ff0ff"))
+	Build.slab(root, Vector3(0.5, 1.1, 0.5), Vector3(-2.9, 0, -2.4), Color("dfe6f0"))
+	Build.cyl(root, 0.2, 0.45, Vector3(-2.9, 1.1, -2.4), Color("8fd3ff"), -1.0, 10)
+	var rl := Kit.label3(root, "DESCANSO", Vector3(0, 0.03, -0.95), 48, Color("5a648c"))
+	rl.rotation.x = -PI / 2.0
 	# Estanterías y atrezo
 	for z: float in [-2.0, 4.6]:
 		Kit.m3("rack", root, Vector3(-11.0, 0, z), 0.95, PI / 2)
@@ -353,6 +362,11 @@ func _build_dynamic() -> void:
 				_add_walker(s, i)
 
 
+## Descanso cuando su sección no tiene trabajo: asientos (cajas) y corrillo para charlar.
+const REST_SEATS: Array[Vector3] = [Vector3(-1.9, 0, -1.6), Vector3(1.9, 0, -1.6)]
+const REST_CHAT: Vector3 = Vector3(0, 0, -1.9)
+
+
 ## Recorrido de cada trabajador: de donde coge el material (a) a donde lo deja (b).
 const ROUTES: Dictionary = {
 	"recepcion": [Vector3(-7.4, 0, -7.0), Vector3(-6.6, 0, -4.0)],
@@ -366,30 +380,111 @@ func _add_walker(s: String, i: int) -> void:
 	var node := Node3D.new()
 	node.name = "Worker_%s_%d" % [s, i]
 	dyn.add_child(node)
-	var carry: Node3D = Kit.m3("worker_carry", node, Vector3.ZERO, 1.05)
-	var idle: Node3D = Kit.m3("worker_work", node, Vector3.ZERO, 1.05)
+	var models: Dictionary = {}
+	for k: String in ["carry", "work", "sit", "talk"]:
+		var mdl: Node3D = Kit.m3("worker_" + k, node, Vector3.ZERO, 1.05)
+		mdl.visible = false
+		models[k] = mdl
+	var bubble := Kit.label3(node, "· · ·", Vector3(0, 2.05, 0), 90, Color("ffffff"))
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.outline_size = 14
+	bubble.outline_modulate = Color("1d2b5e")
+	bubble.visible = false
 	var off := Vector3(0, 0, i * 0.9)
 	var route: Array = ROUTES[s]
-	node.position = (route[0] as Vector3) + off
-	walkers.append({"node": node, "carry": carry, "idle": idle, "a": (route[0] as Vector3) + off, "b": (route[1] as Vector3) + off,
-			"t": randf(), "dir": 1.0, "section": s})
+	var w: Dictionary = {"node": node, "models": models, "bubble": bubble, "a": (route[0] as Vector3) + off, "b": (route[1] as Vector3) + off,
+			"t": randf(), "dir": 1.0, "section": s, "mode": "work", "ph": randf() * TAU}
+	walkers.append(w)
+	node.position = w["a"]
+	if not _active(s):
+		w["mode"] = "rest"
+		w["place_now"] = true
+
+
+func _show(w: Dictionary, k: String) -> void:
+	for key: String in w["models"]:
+		(w["models"][key] as Node3D).visible = key == k
+
+
+## Sitio de descanso de cada trabajador parado: 1 → se sienta; 2 → charlan; 3 → uno sentado y
+## dos charlando; 4 o más → dos sentados y el resto en corrillo.
+func _rest_spots() -> Dictionary:
+	var idle: Array[Dictionary] = []
+	for w: Dictionary in walkers:
+		if not _active(str(w["section"])):
+			idle.append(w)
+	var n: int = idle.size()
+	var seats: int = 1 if n == 1 else (0 if n == 2 else (1 if n == 3 else 2))
+	var chat: int = n - seats
+	var out: Dictionary = {}
+	for i: int in n:
+		var w: Dictionary = idle[i]
+		if i < seats:
+			var st: Vector3 = REST_SEATS[i]
+			out[w["node"]] = {"pos": st + Vector3(0, 0, 0.1), "face": 0.0, "pose": "sit"}
+		else:
+			var j: int = i - seats
+			var a: float = TAU * j / maxf(1.0, chat) + 0.4
+			var pos: Vector3 = REST_CHAT + Vector3(cos(a), 0, sin(a)) * (0.75 if chat > 2 else 0.55)
+			var to_c: Vector3 = REST_CHAT - pos
+			out[w["node"]] = {"pos": pos, "face": atan2(to_c.x, to_c.z), "pose": "talk" if j % 2 == 0 else "work"}
+	return out
 
 
 func _animate_walkers(delta: float) -> void:
+	var spots: Dictionary = _rest_spots()
+	var t: float = Time.get_ticks_msec() / 1000.0
 	for w: Dictionary in walkers:
 		var node: Node3D = w["node"]
 		if not is_instance_valid(node):
 			continue
 		var a: Vector3 = w["a"]
 		var bb: Vector3 = w["b"]
-		var active: bool = _active(str(w["section"]))
-		if not active:
-			node.position = node.position.lerp(bb, minf(1.0, delta * 3.0))
-			node.position.y = absf(sin(Time.get_ticks_msec() / 400.0)) * 0.04
-			(w["carry"] as Node3D).visible = false
-			(w["idle"] as Node3D).visible = true
-			node.rotation.y = PI
+		var bubble: Label3D = w["bubble"]
+		if not _active(str(w["section"])):
+			var sp_r: Dictionary = spots.get(node, {})
+			if sp_r.is_empty():
+				continue
+			var target: Vector3 = sp_r["pos"]
+			if w.get("place_now", false):
+				node.position = target
+				w["place_now"] = false
+			var flat := Vector3(node.position.x, 0, node.position.z)
+			if flat.distance_to(target) > 0.08:
+				# Camina hacia el descanso
+				var dir: Vector3 = (target - flat).normalized()
+				node.position = flat + dir * minf(flat.distance_to(target), delta * 1.8)
+				node.position.y = absf(sin(t * 7.0)) * 0.06
+				node.rotation.y = atan2(dir.x, dir.z)
+				_show(w, "work")
+				bubble.visible = false
+			else:
+				node.position = target
+				node.rotation.y = float(sp_r["face"])
+				_show(w, str(sp_r["pose"]))
+				if str(sp_r["pose"]) == "sit":
+					node.position.y = 0.0
+					bubble.visible = false
+				else:
+					# Charlan por turnos con un pequeño balanceo
+					node.position.y = absf(sin(t * 2.2 + float(w["ph"]))) * 0.03
+					bubble.visible = fmod(t + float(w["ph"]), 4.0) < 1.6
+			w["mode"] = "rest"
 			continue
+		bubble.visible = false
+		if str(w["mode"]) != "work":
+			# Vuelve a su puesto antes de trabajar
+			var flat2 := Vector3(node.position.x, 0, node.position.z)
+			if flat2.distance_to(a) > 0.1:
+				var d2: Vector3 = (a - flat2).normalized()
+				node.position = flat2 + d2 * minf(flat2.distance_to(a), delta * 2.4)
+				node.position.y = absf(sin(t * 8.0)) * 0.06
+				node.rotation.y = atan2(d2.x, d2.z)
+				_show(w, "work")
+				continue
+			w["mode"] = "work"
+			w["t"] = 0.0
+			w["dir"] = 1.0
 		var length: float = maxf(a.distance_to(bb), 0.1)
 		w["t"] = float(w["t"]) + float(w["dir"]) * delta * 1.7 / length
 		if float(w["t"]) >= 1.0:
@@ -400,12 +495,11 @@ func _animate_walkers(delta: float) -> void:
 			w["dir"] = 1.0
 		var going: bool = float(w["dir"]) > 0.0
 		var p: Vector3 = a.lerp(bb, float(w["t"]))
-		p.y = absf(sin(Time.get_ticks_msec() / 130.0)) * 0.08
+		p.y = absf(sin(t * 7.7)) * 0.08
 		node.position = p
 		var d: Vector3 = (bb - a) * float(w["dir"])
 		node.rotation.y = atan2(d.x, d.z)
-		(w["carry"] as Node3D).visible = going
-		(w["idle"] as Node3D).visible = not going
+		_show(w, "carry" if going else "work")
 
 
 ## Una sección se mueve si tiene trabajador y material con el que trabajar.

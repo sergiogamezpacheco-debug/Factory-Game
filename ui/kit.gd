@@ -628,6 +628,7 @@ static func button(t: String, bg: Color, size: int = 28, min_w: float = 0.0, min
 	var b := Button.new()
 	b.text = t
 	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func() -> void: Sfx.play("tap"))
 	b.custom_minimum_size = Vector2(min_w, min_h)
 	b.add_theme_font_override("font", font())
 	b.add_theme_font_size_override("font_size", size)
@@ -652,6 +653,7 @@ static func tappable(c: Control, callback: Callable) -> Control:
 			return
 		c.pivot_offset = c.size / 2.0
 		if mb.pressed:
+			Sfx.play("tap")
 			c.scale = Vector2.ONE * 0.95
 		else:
 			c.scale = Vector2.ONE

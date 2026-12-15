@@ -37,6 +37,7 @@ func refresh() -> void:
 		_gems.text = str(company.gems)
 		_level.text = "NIVEL %d · %s" % [company.level, title()]
 		_xp.value = float(company.xp) / float(company.xp_needed())
+		Sfx.watch(company.level, company.coins)
 
 
 func title() -> String:
@@ -52,6 +53,7 @@ func sp(p: Vector3) -> Vector2:
 
 
 func toast(t: String) -> void:
+	Sfx.play("notify")
 	Kit.toast(ui, t)
 
 
@@ -118,8 +120,6 @@ func top_bar() -> void:
 func open_settings() -> void:
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, "Ajustes")
-	var sub := Kit.text("Modo pruebas", 24, Kit.NAVY)
-	col.add_child(sub)
 	var d := Kit.text("Desbloquea todas las fábricas, infraestructuras, barcos y zonas del mapa sin esperar a subir de nivel.", 19, Color("5a648c"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(600, 0)
@@ -133,6 +133,26 @@ func open_settings() -> void:
 		Kit.close_modals(ui)
 		app.show_map())
 	col.add_child(ub)
+	col.add_child(Kit.text("Sonido", 24, Kit.NAVY))
+	var tr := Kit.hbox(8)
+	for td: Array in Sfx.TRACKS + [["off", "Sin música"]]:
+		var tid: String = td[0]
+		var on_t: bool = Sfx.track == tid
+		var tb := Kit.button(td[1], Kit.BLUE if on_t else Color("8d98b8"), 17, 0, 60)
+		tb.name = "Track_" + tid
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.pressed.connect(func() -> void:
+			Sfx.set_track(tid)
+			open_settings())
+		tr.add_child(tb)
+	col.add_child(tr)
+	var sb := Kit.button("EFECTOS DE SONIDO: %s" % ("SÍ" if Sfx.sfx_on else "NO"), Kit.GREEN if Sfx.sfx_on else Color("8d98b8"), 20, 520, 60)
+	sb.name = "SfxToggle"
+	sb.pressed.connect(func() -> void:
+		Sfx.set_sfx(not Sfx.sfx_on)
+		open_settings())
+	col.add_child(sb)
+	col.add_child(Kit.text("Modo pruebas", 24, Kit.NAVY))
 	var mb := Kit.button("+50.000 MONEDAS", Kit.ORANGE, 22, 520, 74)
 	mb.name = "AddCoins"
 	mb.pressed.connect(func() -> void:

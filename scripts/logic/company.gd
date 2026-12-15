@@ -118,6 +118,16 @@ func is_water(c: Vector2i) -> bool:
 	return water().has(c)
 
 
+## Casilla de mar (el resto del agua es el canal).
+func is_sea(c: Vector2i) -> bool:
+	var rects: Array = Catalog.data()["map"].get("water", [])
+	for i: Variant in Catalog.data()["map"].get("sea", []):
+		var r: Array = rects[int(i)]
+		if Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])).has_point(c):
+			return true
+	return false
+
+
 func rect_has_water(r: Rect2i) -> bool:
 	for y: int in range(r.position.y, r.end.y):
 		for x: int in range(r.position.x, r.end.x):
@@ -1076,6 +1086,7 @@ static func from_dict(d: Dictionary) -> Company:
 			Harbor.load_port(b["port"])
 		c.buildings.append(b)
 	c.relocate_off_water()
+	c.relocate_port_to_shore()
 	c.catch_up(c.now() - float(d.get("saved_at", c.now())))
 	return c
 
@@ -1125,3 +1136,55 @@ func relocate_off_water() -> int:
 	if moved > 0:
 		message.emit("El río ha llegado al polígono: hemos movido %d edificio(s) a tierra firme" % moved)
 	return moved
+
+
+## Si el puerto ya no toca el agua (cambio del mapa), se mueve a la orilla libre más cercana,
+## con su carretera, sin coste.
+func relocate_port_to_shore() -> bool:
+	var b: Dictionary = port()
+	if b.is_empty():
+		return false
+	if port_quay(footprint("puerto", b["cell"], int(b["rot"]))) != Vector2i.ZERO:
+		return false
+	var others: Array[Dictionary] = buildings.duplicate()
+	others.erase(b)
+	var saved: Array[Dictionary] = buildings
+	buildings = others
+	var occ: Dictionary = occupied()
+	var open: Rect2i = open_rect()
+	var best_d: float = INF
+	var best_cell := Vector2i(-1, -1)
+	var best_rot: int = 0
+	for rot: int in [0, 1]:
+		var size: Vector2i = footprint("puerto", Vector2i.ZERO, rot).size
+		for y: int in range(open.position.y, open.end.y - size.y + 1):
+			for x: int in range(open.position.x, open.end.x - size.x + 1):
+				var r := Rect2i(Vector2i(x, y), size)
+				if rect_has_water(r) or port_quay(r) == Vector2i.ZERO:
+					continue
+				var ok: bool = true
+				for yy: int in range(r.position.y, r.end.y):
+					for xx: int in range(r.position.x, r.end.x):
+						if occ.has(Vector2i(xx, yy)):
+							ok = false
+				var dd: float = Vector2(x, y).distance_to(Vector2(b["cell"]))
+				if ok and dd < best_d:
+					best_d = dd
+					best_cell = Vector2i(x, y)
+					best_rot = rot
+	buildings = saved
+	if best_cell.x < 0:
+		return false
+	b["cell"] = best_cell
+	b["rot"] = best_rot
+	b["quay"] = port_quay(footprint("puerto", best_cell, best_rot))
+	var p: Dictionary = b["port"]
+	if str(p["state"]) in ["esperando", "amarrado"]:
+		p["state"] = "viaje"
+		p["eta"] = now() + 20.0
+	var path: Array[Vector2i] = connect_path(b)
+	if not path.is_empty() and path[0] != Vector2i(-1, -1):
+		coins += path.size() * road_cost()
+		_build_roads(path)
+	message.emit("El mar está ahora al sur: hemos movido tu puerto a la costa")
+	return true

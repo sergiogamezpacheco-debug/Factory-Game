@@ -165,6 +165,8 @@ func end_game(reason: String) -> void:
 	if finished:
 		return
 	finished = true
+	Sfx.loop(false)
+	Sfx.play("stars")
 	var r: Dictionary = results()
 	await get_tree().create_timer(0.7).timeout
 	var col := Kit.modal(ui, reason)
@@ -205,6 +207,7 @@ func plane_point(p: Vector2, y: float) -> Vector3:
 
 
 func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
+	Sfx.play(("perfect" if t.contains("erfect") or t.contains("¡Justo") else "good") if good else "bad")
 	var l := Kit.text(t, 44, Color("7dff8a") if good else Color("ff6b6b"), 12, Color("1d2b5e"))
 	ui.add_child(l)
 	l.reset_size()

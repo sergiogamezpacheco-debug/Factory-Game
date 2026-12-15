@@ -109,11 +109,14 @@ func _initialize() -> void:
 	var cp := Company.create()
 	cp.rng.seed = 9
 	cp.coins = 100000
-	check(cp.is_water(Vector2i(30, 5)) and cp.is_water(Vector2i(33, 18)) and cp.is_water(Vector2i(45, 10)) and not cp.is_water(Vector2i(20, 20)), "río, desembocadura y mar")
-	check(cp.placement("alimentacion", Vector2i(30, 16), 0) == "agua", "no se construye en el agua")
-	var br: Dictionary = cp.placement_info("carretera", Vector2i(31, 17), 0)
+	check(cp.is_water(Vector2i(34, 5)) and not cp.is_sea(Vector2i(34, 5)) and cp.is_sea(Vector2i(20, 40)) and cp.is_sea(Vector2i(45, 30)) and not cp.is_water(Vector2i(20, 20)) and not cp.is_water(Vector2i(31, 18)), "canal al este y mar al sur")
+	check(cp.is_sea(Vector2i(20, cp.open_rect().end.y)), "el mar toca el terreno: sin zona intermedia")
+	cp.unlock_all = true
+	check(cp.placement("alimentacion", Vector2i(34, 10), 0) == "agua", "no se construye en el agua")
+	var br: Dictionary = cp.placement_info("carretera", Vector2i(34, 10), 0)
 	check(str(br["status"]) == "ok" and int(br["cost"]) == 60, "carretera sobre el agua = puente")
-	check(cp.placement("puerto", Vector2i(29, 20), 0) == "nivel", "puerto bloqueado hasta nivel 10")
+	cp.unlock_all = false
+	check(cp.placement("puerto", Vector2i(24, 31), 0) == "nivel", "puerto bloqueado hasta nivel 10")
 	var xp10: int = 0
 	for i: int in 9:
 		xp10 += int(Catalog.data()["levels_xp"][i])
@@ -122,9 +125,9 @@ func _initialize() -> void:
 	check(cp.placement("puerto", Vector2i(20, 20), 0) == "orilla", "puerto lejos del agua: no")
 	var fp: Dictionary = cp.place("alimentacion", Vector2i(16, cp.road_row() - 3), 0, "agro", "expres")
 	var ff: Dictionary = fp["factory"]
-	var pb: Dictionary = cp.place("puerto", Vector2i(29, 20), 0)
-	check(not pb.is_empty() and pb["quay"] == Vector2i(0, -1) and cp.has_road_access(pb), "puerto en la orilla, muelle al norte y con carretera")
-	check(cp.placement("puerto", Vector2i(25, 14), 1) == "un_puerto", "solo un puerto")
+	var pb: Dictionary = cp.place("puerto", Vector2i(24, 31), 0)
+	check(not pb.is_empty() and pb["quay"] == Vector2i(0, 1) and cp.has_road_access(pb), "puerto en primera línea de mar, muelle al sur y con carretera")
+	check(cp.placement("puerto", Vector2i(16, 31), 0) == "un_puerto", "solo un puerto")
 	var pp: Dictionary = pb["port"]
 	check(not Harbor.export_open(cp) and Harbor.contract(cp, pp, "ferry") != "", "sin barco no hay exportación; el ferry pide nivel 2")
 	check(Harbor.contract(cp, pp, "pequeno") == "" and str(pp["state"]) == "viaje" and Harbor.export_open(cp), "contrata el barco pequeño")
@@ -168,11 +171,15 @@ func _initialize() -> void:
 	check(str(pp["state"]) == "viaje" and (pp["cargo"] as Array).is_empty(), "amarrador y gruista lo hacen solos")
 	var dp: Dictionary = JSON.parse_string(JSON.stringify(cp.to_dict()))
 	var cp2 := Company.from_dict(dp)
-	check(not cp2.port().is_empty() and cp2.port()["quay"] == Vector2i(0, -1) and str(cp2.port()["port"]["boat"]) == "ferry", "guardar y cargar el puerto")
+	check(not cp2.port().is_empty() and cp2.port()["quay"] == Vector2i(0, 1) and str(cp2.port()["port"]["boat"]) == "ferry", "guardar y cargar el puerto")
 	# Partida antigua con un edificio sobre el río
 	var old := Company.create()
-	old.buildings.append({"uid": 50, "kind": "almacen", "cell": Vector2i(31, 16), "rot": 0})
+	old.buildings.append({"uid": 50, "kind": "almacen", "cell": Vector2i(34, 16), "rot": 0})
 	check(old.relocate_off_water() == 1 and not old.rect_has_water(old.footprint("almacen", old.buildings[0]["cell"], 0)), "edificio antiguo sobre el agua se mueve a tierra")
+	# Puerto de una partida antigua (en la antigua dársena): se mueve a la costa
+	var oldp := Company.create()
+	oldp.buildings.append({"uid": 60, "kind": "puerto", "cell": Vector2i(29, 20), "rot": 0, "quay": Vector2i(0, -1), "port": Harbor.new_port()})
+	check(oldp.relocate_port_to_shore() and oldp.port_quay(oldp.footprint("puerto", oldp.port()["cell"], int(oldp.port()["rot"]))) != Vector2i.ZERO and oldp.has_road_access(oldp.port()), "puerto antiguo recolocado en la costa con carretera")
 
 	# Trabajadores
 	var cand: Array[Dictionary] = c.candidates()
