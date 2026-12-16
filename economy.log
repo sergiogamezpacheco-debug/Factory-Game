@@ -1,0 +1,82 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    tablero tres en raya guardado sigue válido
+OK    Navidad multiplica juguetes
+OK    Halloween multiplica golosinas
+OK    fuera de temporada x1 (día laborable)
+OK    fábrica junto a la carretera: verde
+OK    encima de la carretera: rojo
+OK    zona bloqueada: rojo
+OK    lejos de la carretera: se construirá el tramo (ok_camino, 6)
+OK    limpieza bloqueada hasta nivel 5
+OK    construye alimentación (500)
+OK    nivel 1: una sola fábrica
+OK    carretera conectada
+OK    nivel 1: un puesto por sección
+OK    empieza sin trabajadores
+OK    primer lote en recepción
+OK    primer lote: 1 rota y 1 caducada
+OK    cadena: sin mercancía no se produce
+OK    cadena: sin productos no se empaqueta ni se expide
+OK    recepción: 8 cajas buenas = 24 uds (24)
+OK    aceptar la caducada multa y la rota se devuelve
+OK    defectos revisados
+OK    con mercancía ya se puede producir
+OK    producción consume y produce
+OK    empaqueta un pedido
+OK    expedición envía lo preparado
+OK    el cliente paga
+OK    parcial: se puede empaquetar con 5 de 10
+OK    parcial: se separa la parte disponible
+OK    parcial: 5 se envían y quedan 5 pendientes
+OK    parcial: se empaqueta la parte
+OK    parcial: con menos de 4 útiles no
+OK    construir lejos crea la carretera (6 tramos)
+OK    lado de la carretera detectado
+OK    sin conectar si se pide
+OK    CONECTAR CARRETERA después
+OK    junto a la principal: carretera al sur
+OK    práctica de juguetes: cajas rotas y mojadas, ninguna caducada
+OK    los juguetes no caducan
+OK    canal al este y mar al sur
+OK    el mar toca el terreno: sin zona intermedia
+OK    no se construye en el agua
+OK    carretera sobre el agua = puente
+OK    puerto bloqueado hasta nivel 10
+OK    nivel 10 con 5850 exp (relativamente rápido)
+OK    puerto lejos del agua: no
+OK    puerto en primera línea de mar, muelle al sur y con carretera
+OK    solo un puerto
+OK    sin barco no hay exportación; el ferry pide nivel 2
+OK    contrata el barco pequeño
+OK    importa dos lotes
+OK    el barco pequeño no admite un tercer lote (20 cajas)
+OK    aparece un pedido de exportación
+OK    la exportación no sale en camión
+OK    llega el barco con la importación
+OK    primero atraque, después grúa
+OK    2 contenedores de importación y 1 de exportación (3)
+OK    la importación llega a Recepción
+OK    el barco zarpa con la exportación
+OK    el cliente extranjero paga
+OK    puerto nivel 2: ferry de 60 cajas
+OK    trabajadores del puerto cobran
+OK    amarrador y gruista lo hacen solos
+OK    guardar y cargar el puerto
+OK    edificio antiguo sobre el agua se mueve a tierra
+OK    puerto antiguo recolocado en la costa con carretera
+OK    agencia con 3 candidatos
+OK    contrata en producción
+OK    el trabajador produce solo
+OK    mejora: 2º puesto de producción
+OK    nivel 5 con 1.500 exp: abre la 2ª tanda
+OK    guardar y cargar
+OK    posición guardada
+OK    partida nueva: tutorial al principio
+OK    partida antigua con fábricas: tutorial terminado
+OK    el paso del tutorial se guarda
+ECONOMIA: 0 fallos
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

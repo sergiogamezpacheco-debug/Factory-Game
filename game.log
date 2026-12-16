@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    arranca en el mapa vacío
+OK    pellizcar acerca la cámara
+OK    arrastrar mueve el mapa
+OK    modo colocación
+OK    sobre la carretera: rojo y no deja construir
+OK    junto a la carretera: verde
+OK    fábrica construida
+OK    entra en la fábrica
+OK    sin trabajadores al empezar
+OK    recepción: mercancía aceptada (24 uds)
+OK    producción: 10 productos
+OK    empaquetado: pedidos preparados (3)
+OK    expedición: pedidos en camino
+OK    contrata un trabajador
+OK    mejora la fábrica a nivel 2
+OK    vuelve al mapa
+OK    abre los minijuegos
+JUEGO: 0 fallos
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
