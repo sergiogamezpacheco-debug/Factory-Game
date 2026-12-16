@@ -201,6 +201,13 @@ func _initialize() -> void:
 	var c3 := Company.from_dict(d)
 	check(c3.factories().size() == 1 and c3.buildings.size() == 2 and c3.workers() == 1, "guardar y cargar")
 	check(c3.factories()[0]["cell"] == cell, "posición guardada")
+	# Tutorial: partida nueva empieza en el paso 0; partida antigua con fábricas lo da por hecho
+	check(Company.create().tutorial == 0, "partida nueva: tutorial al principio")
+	var old_save: Dictionary = d.duplicate(true)
+	old_save.erase("tutorial")
+	check(Company.from_dict(old_save).tutorial == 99, "partida antigua con fábricas: tutorial terminado")
+	c.tutorial = 4
+	check(Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict()))).tutorial == 4, "el paso del tutorial se guarda")
 
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)

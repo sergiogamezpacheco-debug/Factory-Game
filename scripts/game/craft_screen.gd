@@ -124,7 +124,6 @@ func setup_world() -> void:
 		# Chorro de almíbar y guía de dónde cae
 		stream = _cyl(0.07, 1.0, Color("ff8fb8"))
 		stream.visible = false
-		add_child(stream)
 		guide = Kit.box3(self, Vector3(0.04, 1.5, 0.04), Vector3(CAP_X, 1.65, 0), Color(1, 0.9, 0.2, 0.5), true)
 		guide.visible = false
 		Kit.m3("jar_sugar", self, Vector3(FILL_X - 2.4, 0, -2.6), 1.2)

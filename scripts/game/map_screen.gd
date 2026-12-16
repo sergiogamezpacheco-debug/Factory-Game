@@ -46,6 +46,7 @@ var catalog_b: Button
 var hint: Control
 var _setup_supplier: String = ""
 var waves: Array[Node3D] = []
+var life: MapLife
 var _trees: Array[Transform3D] = []
 var _bushes: Array[Transform3D] = []
 var sailboat: Node3D
@@ -92,11 +93,12 @@ func build() -> void:
 		rng.seed = int(r[0]) * 100 + int(r[1])
 		for i: int in int(rect.get_area() / 14.0):
 			var cc := Vector2(rect.position) + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
-			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_water(Vector2i(cc)):
+			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_wet(Vector2i(cc)) and not _in_props(Vector2i(cc)):
 				var sc: float = rng.randf_range(1.0, 1.6)
 				(_trees if rng.randf() < 0.7 else _bushes).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), cell_to_world(cc)))
-		var lbl := Kit.label3(world, "%s\nNivel %d" % [z["name"], int(z["level"])], c + Vector3(0, 3.0, 0), 160, Color("fff3c4"))
-		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	life = MapLife.new()
+	world.add_child(life)
+	life.setup(self)
 	_outer_trees()
 	_multi("tree", _trees)
 	_multi("bush", _bushes)
@@ -178,6 +180,8 @@ func refresh() -> void:
 		if bd.has("quay"):
 			n.rotation.y = face(bd["quay"])
 			_draw_boat(bd, n)
+		if life != null:
+			life.decorate(bd, n)
 		if bd.has("factory") and not company.touches_road(r, roads):
 			var warn := Kit.label3(n, "¡Sin carretera!", Vector3(0, 4.5, 0), 90, Color("ff6b6b"))
 			warn.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -311,6 +315,9 @@ func _terrain() -> void:
 						var lp: Vector3 = p0 + out * 0.6 + t * 0.6
 						Build.cyl(world, 0.05, 2.2, lp, Color("4b5468"), -1.0, 6)
 						Kit.box3(world, Vector3(0.26, 0.1, 0.22), lp + Vector3(0, 2.2, 0) - out * 0.15, Color("fff3a0"), true)
+						var halo := Kit.box3(world, Vector3(0.9, 0.04, 0.9), lp + Vector3(0, 0.03, 0) - out * 0.15, Color(1.0, 0.92, 0.5, 0.45), true)
+						halo.add_to_group("night_light")
+						halo.visible = false
 	_mesh(land, false)
 	_mesh(wat, true).name = "Water"
 	_rocks(rocks)
@@ -420,6 +427,13 @@ func _multi(model: String, xf: Array[Transform3D]) -> void:
 			mmi.material_override = m3.material_override
 		world.add_child(mmi)
 	inst.queue_free()
+
+
+func _in_props(c: Vector2i) -> bool:
+	for r: Rect2i in MapLife.prop_rects():
+		if r.grow(1).has_point(c):
+			return true
+	return false
 
 
 func _near_wet(c: Vector2i) -> bool:
@@ -625,6 +639,17 @@ func start_placing(id: String) -> void:
 	ghost_rot = 0
 	var c: Vector2i = world_to_cell(cam_target)
 	ghost_cell = c - _ghost_half()
+	# Empieza en el sitio libre más cercano al centro de la pantalla
+	if not company.placement(id, ghost_cell, 0).begins_with("ok"):
+		var best: Vector2i = ghost_cell
+		var bd: int = 1 << 30
+		for y: int in range(ghost_cell.y - 8, ghost_cell.y + 9):
+			for x: int in range(ghost_cell.x - 8, ghost_cell.x + 9):
+				var d: int = (x - ghost_cell.x) * (x - ghost_cell.x) + (y - ghost_cell.y) * (y - ghost_cell.y)
+				if d < bd and company.placement(id, Vector2i(x, y), 0).begins_with("ok"):
+					bd = d
+					best = Vector2i(x, y)
+		ghost_cell = best
 	_rebuild_ghost()
 	place_bar.visible = true
 	catalog_b.visible = false

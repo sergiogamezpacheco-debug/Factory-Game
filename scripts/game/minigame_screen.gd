@@ -208,6 +208,7 @@ func plane_point(p: Vector2, y: float) -> Vector3:
 
 func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
 	Sfx.play(("perfect" if t.contains("erfect") or t.contains("¡Justo") else "good") if good else "bad")
+	Sfx.vibrate(25 if good else 70)
 	var l := Kit.text(t, 44, Color("7dff8a") if good else Color("ff6b6b"), 12, Color("1d2b5e"))
 	ui.add_child(l)
 	l.reset_size()
@@ -220,8 +221,7 @@ func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
 	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.9)
 	tw.tween_property(l, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(l.queue_free)
-	if not good:
-		Input.vibrate_handheld(50)
+
 
 
 func burst(at: Vector3, color: Color, amount: int = 12) -> void:

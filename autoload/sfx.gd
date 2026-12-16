@@ -9,7 +9,9 @@ var music: AudioStreamPlayer
 var loop_player: AudioStreamPlayer
 var pool: Array[AudioStreamPlayer] = []
 var cache: Dictionary = {}
-var track: String = "kalimba"
+var track: String = "marimba"
+## Vibrar en aciertos y fallos solo cuando el teléfono está en silencio o en vibración.
+var vibrate_on: bool = true
 var sfx_on: bool = true
 var last_level: int = -1
 var last_coins: int = -1
@@ -20,8 +22,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var cfg := ConfigFile.new()
 	if cfg.load(CFG) == OK:
-		track = str(cfg.get_value("audio", "track", "kalimba"))
+		track = str(cfg.get_value("audio", "track", "marimba"))
 		sfx_on = bool(cfg.get_value("audio", "sfx", true))
+		vibrate_on = bool(cfg.get_value("audio", "vibrate", true))
 	music = AudioStreamPlayer.new()
 	music.volume_db = -11.0
 	add_child(music)
@@ -40,7 +43,45 @@ func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "track", track)
 	cfg.set_value("audio", "sfx", sfx_on)
+	cfg.set_value("audio", "vibrate", vibrate_on)
 	cfg.save(CFG)
+
+
+func set_vibrate(on: bool) -> void:
+	vibrate_on = on
+	_save()
+
+
+## Modo de timbre de Android: 0 silencio, 1 vibración, 2 normal (-1 si no se puede saber).
+func ringer_mode() -> int:
+	if OS.get_name() != "Android":
+		return -1
+	var rt: Object = Engine.get_singleton("AndroidRuntime") if Engine.has_singleton("AndroidRuntime") else null
+	if rt == null:
+		return -1
+	var ctx: Object = rt.call("getApplicationContext")
+	if ctx == null:
+		return -1
+	var am: Object = ctx.call("getSystemService", "audio")
+	if am == null:
+		return -1
+	return int(am.call("getRingerMode"))
+
+
+var _ringer_t: int = -100000
+var _ringer: int = -1
+
+
+## Vibra solo si el ajuste está activo y el móvil no está en modo sonido normal.
+func vibrate(ms: int = 40) -> void:
+	if not vibrate_on:
+		return
+	var now: int = Time.get_ticks_msec()
+	if now - _ringer_t > 3000:
+		_ringer_t = now
+		_ringer = ringer_mode()
+	if _ringer == 0 or _ringer == 1:
+		Input.vibrate_handheld(ms)
 
 
 func _stream(name: String) -> AudioStream:

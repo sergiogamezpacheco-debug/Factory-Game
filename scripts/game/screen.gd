@@ -152,6 +152,19 @@ func open_settings() -> void:
 		Sfx.set_sfx(not Sfx.sfx_on)
 		open_settings())
 	col.add_child(sb)
+	var vb := Kit.button("VIBRAR CON EL MÓVIL EN SILENCIO: %s" % ("SÍ" if Sfx.vibrate_on else "NO"), Kit.GREEN if Sfx.vibrate_on else Color("8d98b8"), 18, 520, 60)
+	vb.name = "VibToggle"
+	vb.pressed.connect(func() -> void:
+		Sfx.set_vibrate(not Sfx.vibrate_on)
+		open_settings())
+	col.add_child(vb)
+	var tb2 := Kit.button("REPETIR TUTORIAL", Kit.BLUE, 18, 520, 56)
+	tb2.name = "TutorialRestart"
+	tb2.pressed.connect(func() -> void:
+		company.tutorial = 0
+		Kit.close_modals(ui)
+		app.show_map())
+	col.add_child(tb2)
 	col.add_child(Kit.text("Modo pruebas", 24, Kit.NAVY))
 	var mb := Kit.button("+50.000 MONEDAS", Kit.ORANGE, 22, 520, 74)
 	mb.name = "AddCoins"

@@ -131,3 +131,17 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 - **Fábrica:** zona de descanso delante de la oficina (cajas, máquina de bebidas, fuente). Los trabajadores sin trabajo caminan allí: uno se sienta (`worker_sit`) y el resto charla en corrillo (`worker_talk`, bocadillos «· · ·»); con material vuelven andando a su puesto.
 - **Audio** (`autoload/sfx.gd`, `tools/make_audio.py`): 3 pistas sintetizadas en bucle (Kalimba lo-fi, Piano suave, Marimba alegre) y 11 efectos; Ajustes con pista o sin música y efectos sí/no (`user://ajustes.cfg`). Sonidos en botones, tarjetas, construir, aciertos/fallos/perfecto, estrellas, nivel, monedas, avisos y vertido continuo.
 - Propuestas de mapa, sonido y hoja de ruta: `claude/PROPUESTAS_v0.7.md` (proyecto).
+
+## 2026-12-16 — v0.8: mapa vivo, tutorial, vibración y música C
+- **Mapa vivo** (`scripts/game/map_life.gd`, `MapLife`):
+  - camiones que entran y salen por la carretera hasta la puerta de cada fábrica (BFS sobre la red de carreteras) y tráfico de paso;
+  - chimenea en cada fábrica con **humo solo cuando la cadena está activa** (`chain_active`: alguna sección con trabajador y algo que hacer);
+  - obra al construir (andamio, grúa que gira, polvo; el edificio sube con rebote y confeti; `Company.last_built`);
+  - zonas bloqueadas con carácter y cartel «SE VENDE · Nivel N»: polígono químico al oeste (depósitos, tuberías, chimenea), zona tecnológica al este (placas solares, antenas con luz roja, oficina de cristal), estación de tren al norte con un tren que va y viene;
+  - corros de flores, ciudad al fondo con ventanas encendidas de noche, gaviotas, dos barcas de pesca, barco del puerto entrando y saliendo por el mar durante el viaje;
+  - **día y noche con el reloj del móvil** (día, atardecer 19–21 h / 6:30–8 h, noche): cielo, luz y ambiente; de noche se encienden farolas del muelle, faro y ventanas.
+- **Colocar:** el fantasma empieza en el sitio libre más cercano al centro de la pantalla.
+- **Tutorial** (`autoload/tutor.gd`): 11 pasos con bocadillo y marco amarillo que señala el botón; avanza solo con lo que hace el jugador (catálogo → Alimentación → construir → proveedor y logística → entrar → recepción → producción → empaquetado → expedición → contratar). Botón SALTAR; «Repetir tutorial» en Ajustes. Partidas antiguas con fábricas lo dan por hecho. No aparece en los tests automáticos (salvo `SF_TUTORIAL=1`).
+- **Vibración** solo con el móvil en silencio o en vibración (`Sfx.ringer_mode` vía `AndroidRuntime` → `AudioManager.getRingerMode`), en aciertos y fallos; desactivable en Ajustes.
+- **Música:** por defecto la pista C (Marimba alegre).
+- Corregido un `add_child` duplicado en el vertido de golosinas.

@@ -9,6 +9,7 @@ var lab_type: String = "alimentacion"
 
 
 func _ready() -> void:
+	add_to_group("app")
 	show_map()
 
 

@@ -53,6 +53,10 @@ func add_xp(n: int) -> void:
 
 ## Ajustes > Desbloquear todo: sin límites de nivel, de fábricas ni de zonas del mapa.
 var unlock_all: bool = false
+## Último edificio construido (para la animación de obra del mapa).
+var last_built: int = -1
+## Paso del tutorial (99 = terminado).
+var tutorial: int = 0
 
 
 func max_factories() -> int:
@@ -359,6 +363,7 @@ func place(id: String, cell: Vector2i, rot: int, supplier: String = "", logistic
 		connect = false
 	coins -= int(Catalog.item(id)["cost"]) if not info.has("bridge") else int(info["cost"])
 	var b: Dictionary = {"uid": next_uid, "kind": id, "cell": cell, "rot": rot}
+	last_built = next_uid
 	next_uid += 1
 	if Catalog.is_factory(id) and Catalog.playable(id):
 		b["factory"] = _new_factory(id, supplier, logistics)
@@ -1046,7 +1051,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1058,6 +1063,7 @@ static func from_dict(d: Dictionary) -> Company:
 	c.xp = int(d["xp"])
 	c.level = int(d["level"])
 	c.unlock_all = bool(d.get("unlock_all", false))
+	c.tutorial = int(d.get("tutorial", 99 if (d["buildings"] as Array).size() > 0 else 0))
 	c.next_uid = int(d["next_uid"])
 	c.saturation = d.get("saturation", {})
 	c.salary_debt = float(d.get("salary_debt", 0.0))
