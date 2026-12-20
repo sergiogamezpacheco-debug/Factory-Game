@@ -1671,5 +1671,146 @@
   },
   "speedup_gem_minutes": 10,
   "insurance_per_min": 2.0
+ },
+ "recycle": {
+  "waste_from_level": 3,
+  "factory_capacity": 40,
+  "municipal_fee": 1.0,
+  "types": [
+   {
+    "id": "carton",
+    "name": "Cartón",
+    "color": "c99a5b",
+    "price": 3,
+    "level": 1,
+    "model": "cardboard",
+    "bin": "wheelie_blue"
+   },
+   {
+    "id": "plastico",
+    "name": "Plástico",
+    "color": "ffd21f",
+    "price": 5,
+    "level": 1,
+    "model": "pet",
+    "bin": "wheelie_yellow"
+   },
+   {
+    "id": "organico",
+    "name": "Orgánico",
+    "color": "8b5a2b",
+    "price": 2,
+    "level": 1,
+    "model": "",
+    "bin": "wheelie_green"
+   },
+   {
+    "id": "vidrio",
+    "name": "Vidrio",
+    "color": "3fcf9e",
+    "price": 4,
+    "level": 2,
+    "model": "glass",
+    "bin": "station_green"
+   },
+   {
+    "id": "metal",
+    "name": "Metal",
+    "color": "9aa3b8",
+    "price": 9,
+    "level": 2,
+    "model": "scrap",
+    "bin": "station_grey"
+   },
+   {
+    "id": "electronico",
+    "name": "Electrónico",
+    "color": "8b3fd1",
+    "price": 15,
+    "level": 4,
+    "model": "ebox",
+    "bin": "wheelie_red"
+   }
+  ],
+  "rates": {
+   "recepcion": {
+    "carton": 0.3,
+    "plastico": 0.1
+   },
+   "empaquetado": {
+    "carton": 0.25,
+    "plastico": 0.15
+   },
+   "expedicion": {
+    "carton": 0.1
+   },
+   "produccion": {
+    "alimentacion": {
+     "organico": 0.25,
+     "vidrio": 0.1,
+     "plastico": 0.1
+    },
+    "golosinas": {
+     "organico": 0.2,
+     "plastico": 0.15
+    },
+    "jugueteria": {
+     "plastico": 0.25,
+     "metal": 0.1,
+     "electronico": 0.03
+    },
+    "_": {
+     "plastico": 0.2,
+     "metal": 0.05
+    }
+   }
+  },
+  "levels": [
+   {
+    "capacity": 100,
+    "cost": 0,
+    "player": 1,
+    "price_mult": 1.0,
+    "text": "Cartón, plástico y orgánico"
+   },
+   {
+    "capacity": 160,
+    "cost": 3000,
+    "player": 6,
+    "price_mult": 1.0,
+    "text": "Se añaden vidrio y metal"
+   },
+   {
+    "capacity": 240,
+    "cost": 7000,
+    "player": 9,
+    "price_mult": 1.2,
+    "text": "Clasificación por calidad: +20 % de precio"
+   },
+   {
+    "capacity": 320,
+    "cost": 15000,
+    "player": 12,
+    "price_mult": 1.2,
+    "text": "Residuos electrónicos"
+   },
+   {
+    "capacity": 400,
+    "cost": 30000,
+    "player": 15,
+    "price_mult": 1.45,
+    "text": "Tratamiento avanzado: más capacidad y +45 % de precio"
+   }
+  ],
+  "transfer_seconds": 10.0,
+  "sorter": {
+   "hire": 300,
+   "salary": 4.0,
+   "sort_seconds": 6.0,
+   "speed": 1.0,
+   "precision": 0.9
+  },
+  "sort_time": 60,
+  "xp_per_unit": 1
  }
 }

@@ -159,5 +159,33 @@ func _ready() -> void:
 	check(Company.can_place(c.placement("almacen", Vector2i(26, 11), 0)), "se puede construir en el distrito industrial")
 	check(Harbor.contract(c, pb["port"], "ferry_grande") == "" or str(pb["port"]["state"]) != "viaje", "barcos grandes sin mejorar el puerto")
 	await shot("53_mapa_desbloqueado")
+	# Planta de reciclaje: construir, entrar y clasificar en la cinta
+	Kit.close_modals(app.screen.ui)
+	var rb: Dictionary = c.place("reciclaje", Vector2i(3, 22), 0)
+	check(not rb.is_empty() and rb["plot"] == "V1", "planta de reciclaje en el distrito verde")
+	rb["recycle"]["store"] = {"carton": 5, "plastico": 5, "organico": 3, "vidrio": 2}
+	app.show_recycle(int(rb["uid"]))
+	await wait(1.0)
+	check(app.screen is RecycleScreen, "entra en la planta")
+	await shot("54_planta_reciclaje")
+	await tap_named("Play")
+	await wait(1.0)
+	var rs := app.screen as RecycleSortScreen
+	check(rs != null and rs.from_plant and rs.bins.has("resto"), "minijuego de triaje desde la planta")
+	await wait(2.5)
+	await shot("55_triaje")
+	var good: int = 0
+	for k: int in 6:
+		if rs.items.is_empty():
+			await wait(1.5)
+		if rs.items.is_empty():
+			break
+		var it: Dictionary = rs.items[0]
+		var right: String = Recycle.right_bin(rs.p, str(it["type"]))
+		rs._drop(it, Vector3(float(rs.bin_x[right]), 0, RecycleSortScreen.BIN_Z))
+		good += 1
+		await wait(0.3)
+	check(good > 0 and rs.ok_n == good and Recycle.recovered_value(rb["recycle"]) > 0, "triaje correcto recupera material (%d)" % rs.ok_n)
+	await shot("56_triaje_aciertos")
 	print("PUERTO: %d fallos" % failures)
 	get_tree().quit(1 if failures > 0 else 0)

@@ -257,6 +257,39 @@ func _initialize() -> void:
 	check((fl2["fault"] as Dictionary).is_empty(), "sin averías antes del nivel 4 de empresa")
 	check(not Plant.map_icon(low, fl2).is_empty(), "icono de aviso sobre la fábrica")
 
+	# Residuos y planta de reciclaje
+	var cr := Company.create()
+	cr.coins = 100000
+	cr.add_xp(100 + 250 + 450 + 700)
+	var frb: Dictionary = cr.place("alimentacion", Vector2i(5, 5), 0, "agro", "expres")
+	var fr: Dictionary = frb["factory"]
+	Recycle.add_waste(cr, fr, "recepcion", 10)
+	check(Recycle.waste_total(fr) > 0.0, "las secciones dejan residuos")
+	var c_before: int = cr.coins
+	Recycle.add_waste(cr, fr, "recepcion", 200)
+	check(Recycle.waste_total(fr) < 1.0 and cr.coins < c_before, "sin planta: recogida municipal (cobra)")
+	var pb2: Dictionary = cr.place("reciclaje", Vector2i(10, 5), 0)
+	check(not pb2.is_empty() and pb2.has("recycle") and cr.placement("reciclaje", Vector2i(15, 5), 0) == "una_planta", "planta de reciclaje (solo una)")
+	var rp: Dictionary = pb2["recycle"]
+	Recycle.add_waste(cr, fr, "produccion", 60)
+	for i: int in 3:
+		cr.tick(5.0)
+	check(Recycle.stored(rp) > 0, "con planta: los residuos van a su almacén")
+	rp["store"] = {"carton": 3, "vidrio": 2}
+	check(Recycle.sort_item(cr, rp, "carton", "carton") and int(rp["recovered"]["carton"]) == 1, "cartón bien clasificado se recupera")
+	check(not Recycle.processable(rp, "vidrio") and Recycle.sort_item(cr, rp, "vidrio", "resto"), "nivel 1: el vidrio va a resto")
+	check(not Recycle.sort_item(cr, rp, "carton", "plastico"), "fallo: cartón al plástico")
+	var cs: int = cr.coins
+	check(Recycle.sell(cr, rp) == 3 and cr.coins == cs + 3, "vende lo recuperado")
+	cr.add_xp(600 + 700)
+	check(Recycle.upgrade(cr, rp) and Recycle.processable(rp, "vidrio") and "vidrio" in Recycle.bins(rp), "nivel 2: vidrio y metal")
+	check(Recycle.hire_sorter(cr, rp, "Paco"), "contrata un clasificador")
+	rp["store"] = {"plastico": 6}
+	var rec0: int = cr.stat_value("recycled")
+	for i: int in 10:
+		cr.tick(6.0)
+	check(cr.stat_value("recycled") > rec0 and int(rp["recovered"].get("plastico", 0)) > 0, "el clasificador trabaja solo")
+
 	# Misiones y logros
 	var cg := Company.create()
 	Goals.tick(cg)

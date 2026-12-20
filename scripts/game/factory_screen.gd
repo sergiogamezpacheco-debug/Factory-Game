@@ -106,6 +106,8 @@ func build() -> void:
 	var sub: String = Plant.TIER_NAMES[Plant.tier_of(lv)]
 	if Plant.building(f):
 		sub = "Obra → Nv %d · %s" % [lv + 1, Plant.clock(Plant.build_left(company, f))]
+	if Recycle.on(company):
+		sub += " · Residuos %d/%d" % [int(Recycle.waste_total(f)), int(Recycle.cfg()["factory_capacity"])]
 	var subl := Kit.text(sub, 15, Color("fff3c4"), 4)
 	subl.name = "TierLabel"
 	tl.add_child(subl)

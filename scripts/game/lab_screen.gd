@@ -2,7 +2,7 @@ class_name LabScreen
 extends Screen
 ## Minijuegos de las secciones de cada fábrica de nivel 1, en modo práctica.
 
-const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["puerto", "Puerto"]]
+const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["puerto", "Otros"]]
 const PRODUCTION: Dictionary = {
 	"alimentacion": ["Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
 	"golosinas": ["Cocina y moldeado", "Cuece hasta el punto justo y vierte en el molde a tiempo.", "lollipop", "craft"],
@@ -26,6 +26,8 @@ static func script_for(id: String) -> Script:
 			return DockingScreen
 		"crane":
 			return CraneScreen
+		"recycle":
+			return RecycleSortScreen
 		"packing":
 			return PackingScreen
 		_:
@@ -37,6 +39,7 @@ func games(t: String) -> Array:
 		return [
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
+			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],
 		]
 	var prod: Array = PRODUCTION[t]
 	return [
@@ -66,7 +69,7 @@ func build() -> void:
 			app.show_lab())
 		tabs.add_child(tb)
 	col.add_child(tabs)
-	col.add_child(Kit.text("Práctica · %s" % ("puestos del puerto" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
+	col.add_child(Kit.text("Práctica · %s" % ("puerto y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)

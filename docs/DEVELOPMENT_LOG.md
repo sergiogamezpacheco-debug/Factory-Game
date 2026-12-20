@@ -201,3 +201,24 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
   - Un tren de mercancías llega a la terminal; el barco entra y sale del muelle.
   - De día y de noche, se encienden las ventanas de la ciudad del fondo.
 - **Migración:** las partidas anteriores (`map_v` < 3) llevan sus edificios a parcelas compatibles, primero en los distritos abiertos, y el puerto al muelle. Las carreteras, árboles y setos desaparecen. Al entrar sale un aviso.
+
+## 2026-12-20 — v0.11: residuos y planta de reciclaje
+- **Residuos** (`scripts/logic/recycle.gd`, `Recycle`), desde el nivel 3 de empresa:
+  - Cada sección deja residuos en el contenedor de su fábrica (40 unidades). Cada fábrica tiene su mezcla: alimentación deja orgánico, vidrio y plástico; juguetería, plástico, metal y algo de electrónico.
+  - La cabecera de la fábrica muestra el contenedor.
+  - Sin planta, al llenarse pasa la recogida municipal, que cobra 1 moneda por unidad.
+- **Planta de reciclaje** (`reciclaje`, una por empresa, en parcela grande; pensada para el Distrito Verde):
+  - Cada 10 s los camiones traen los residuos a su almacén (100 a 400 unidades según nivel).
+  - Pantalla `RecycleScreen`: nave con cinta, contenedores y balas recuperadas; botones CLASIFICAR, VENDER, MEJORAR y CLASIFICADOR (trabajador que clasifica solo).
+  - Niveles 1-5 según el documento maestro:
+    1. Cartón, plástico y orgánico.
+    2. Se añaden vidrio y metal.
+    3. Clasificación por calidad (+20 % de precio).
+    4. Residuos electrónicos.
+    5. Tratamiento avanzado (+45 % de precio).
+- **Minijuego «Triaje en cinta»** (`RecycleSortScreen`):
+  - Los residuos avanzan por la cinta y hay que arrastrarlos a su contenedor; lo que la planta aún no trata va a RESTO.
+  - Si un residuo llega al final, se escapa. Cada 10 aciertos la prensa hace una bala (+5 s).
+  - También está en MINIJUEGOS → Otros.
+- **Misiones y logros:** misión diaria «Recicla N residuos», cadena «Semana verde» y logro «Verde de verdad».
+- **Propuesta de 10 niveles de fábrica:** `docs/PROPUESTA_NIVELES_10.md`, dibujo en `scripts/game/factory_levels.gd` y lámina en `mockups/factory_levels10.tscn`. Todavía no está activa en el juego.

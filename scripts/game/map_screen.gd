@@ -13,6 +13,7 @@ const STATUS_TEXT: Dictionary = {
 	"dinero": "No tienes monedas suficientes",
 	"limite": "Has llegado al máximo de fábricas de tu nivel",
 	"un_puerto": "Solo puedes tener un puerto",
+	"una_planta": "Solo puedes tener una planta de reciclaje",
 }
 const WATER_Y: float = MapScenery.WATER_Y
 
@@ -565,6 +566,13 @@ func _open_building(b: Dictionary) -> void:
 		enter_p.name = "Enter"
 		enter_p.pressed.connect(func() -> void: app.show_port(int(b["uid"])))
 		row.add_child(enter_p)
+	elif b.has("recycle"):
+		var rp: Dictionary = b["recycle"]
+		col.add_child(Kit.text("Planta de nivel %d · almacén %d/%d" % [int(rp["level"]), Recycle.stored(rp), Recycle.capacity(rp)], 24, Kit.NAVY))
+		var enter_r := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
+		enter_r.name = "Enter"
+		enter_r.pressed.connect(func() -> void: app.show_recycle(int(b["uid"])))
+		row.add_child(enter_r)
 	elif b.has("factory"):
 		var f: Dictionary = b["factory"]
 		col.add_child(Kit.text("Nivel %d · %s" % [company.factory_level(f), Plant.TIER_NAMES[Plant.tier_of(company.factory_level(f))]], 24, Kit.NAVY))

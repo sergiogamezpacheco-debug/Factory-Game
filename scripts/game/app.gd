@@ -114,6 +114,12 @@ func show_port(uid: int) -> void:
 	_open(s)
 
 
+func show_recycle(uid: int) -> void:
+	var s := RecycleScreen.new()
+	s.uid = uid
+	_open(s)
+
+
 func show_lab() -> void:
 	_open(LabScreen.new())
 

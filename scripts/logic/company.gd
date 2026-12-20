@@ -315,6 +315,8 @@ func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 		out["status"] = "no_cabe"
 	elif id == "puerto" and not port().is_empty():
 		out["status"] = "un_puerto"
+	elif id == "reciclaje" and not Recycle.plant_building(self).is_empty():
+		out["status"] = "una_planta"
 	elif coins < int(it["cost"]):
 		out["status"] = "dinero"
 	return out
@@ -349,6 +351,9 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	next_uid += 1
 	if Catalog.is_factory(id) and Catalog.playable(id):
 		b["factory"] = _new_factory(id, supplier, logistics)
+	if id == "reciclaje":
+		b["recycle"] = Recycle.new_plant()
+		message.emit("¡Planta de reciclaje construida! Los residuos de tus fábricas vendrán aquí")
 	if id == "puerto":
 		b["quay"] = face_dir(str(pl["face"]))
 		b["port"] = Harbor.new_port()
@@ -594,6 +599,7 @@ func salaries_per_min() -> float:
 	var t: float = 0.0
 	for b: Dictionary in factories():
 		t += Plant.costs_per_min(b["factory"])
+	t += Recycle.costs_per_min(self)
 	for d: Dictionary in staffed():
 		for s: String in d["sections"]:
 			for p: Dictionary in d["sections"][s]:
@@ -658,6 +664,7 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 	f["stock"] = int(f["stock"]) + good_boxes * box_units()
 	coins = maxi(0, coins + refunded - fine)
 	stat("boxes_checked", check.index)
+	Recycle.add_waste(self, f, "recepcion", check.index)
 	Plant.add_wear(self, f, "recepcion", float(Plant.cfg()["wear"]["play"]))
 	var lines: Array = ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Devolución al proveedor: %d monedas" % refunded]
 	if fine > 0:
@@ -679,6 +686,7 @@ func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 		f["products"][k] = int(f["products"][k]) + made[k]
 		total += made[k]
 	stat("products_made", total)
+	Recycle.add_waste(self, f, "produccion", maxf(1.0, used / 2.0))
 	changed.emit()
 
 
@@ -779,6 +787,7 @@ func pack_order(f: Dictionary, i: int) -> bool:
 	for k: int in 4:
 		f["products"][k] = int(f["products"][k]) - int(o["need"][k])
 	o["packed"] = true
+	Recycle.add_waste(self, f, "empaquetado")
 	Plant.add_wear(self, f, "empaquetado", float(Plant.cfg()["wear"]["unit"]) * 2.0)
 	changed.emit()
 	return true
@@ -800,6 +809,7 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 			sent += 1
 	if sent > 0:
 		stat("orders_shipped", sent)
+		Recycle.add_waste(self, f, "expedicion", sent)
 		stat("orders_" + str(f["type"]), sent)
 		Plant.add_wear(self, f, "expedicion", float(Plant.cfg()["wear"]["unit"]) * 2.0)
 		message.emit("%d pedido(s) en camino con %s" % [sent, logistics(f)["name"]])
@@ -942,6 +952,7 @@ func tick(dt: float) -> void:
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
+	Recycle.tick(self, dt)
 	Goals.tick(self)
 	while salary_debt >= 1.0:
 		salary_debt -= 1.0
@@ -973,6 +984,8 @@ func work_unit(f: Dictionary, section: String, wk: Dictionary, robot: bool = fal
 	var ok: bool = _work(f, section, wk)
 	if not ok:
 		return false
+	if section in ["recepcion", "produccion"]:
+		Recycle.add_waste(self, f, section)
 	if section == "recepcion" and int(f["incoming"]) < stock0:
 		stat("boxes_checked")
 	elif section == "produccion":
@@ -1099,6 +1112,9 @@ static func from_dict(d: Dictionary) -> Company:
 		if b.has("port"):
 			Harbor.load_port(b["port"])
 		c.buildings.append(b)
+	for bb: Dictionary in c.buildings:
+		if str(bb["kind"]) == "reciclaje" and not bb.has("recycle"):
+			bb["recycle"] = Recycle.new_plant()
 	if int(d.get("map_v", 1)) < MAP_VERSION and not c.buildings.is_empty():
 		var moved: int = c.migrate_to_plots()
 		c.pending_note = "¡Nuevo mapa por distritos! Hemos llevado tus %d edificios a parcelas con calle." % moved

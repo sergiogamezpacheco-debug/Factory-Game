@@ -13,12 +13,14 @@ const DAILY: Array = [
 	["hire", "hires", 1, "Contrata a un trabajador", ""],
 	["export", "exports", 1, "Exporta un pedido por barco", "port"],
 	["repair", "repairs", 1, "Repara una avería", "faults"],
+	["recycle", "recycled", 20, "Recicla %d residuos", "recycle"],
 ]
 
 ## Temas semanales: [nombre, [[estadística, objetivo, texto], ...]]
 const WEEKLY: Array = [
 	["Semana dulce", [["products_made", 150, "Fabrica %d productos"], ["orders_shipped", 10, "Envía %d pedidos"], ["perfects", 10, "Consigue %d «¡Perfecto!»"], ["coins_sales", 5000, "Gana %d monedas con ventas"], ["upgrades", 1, "Haz una mejora"]]],
 	["Semana logística", [["orders_shipped", 8, "Envía %d pedidos"], ["boxes_checked", 120, "Revisa %d cajas"], ["orders_shipped", 20, "Envía %d pedidos más"], ["coins_sales", 6000, "Gana %d monedas con ventas"], ["upgrades", 1, "Haz una mejora"]]],
+	["Semana verde", [["recycled", 30, "Recicla %d residuos"], ["orders_shipped", 8, "Envía %d pedidos"], ["recycle_sales", 300, "Vende %d monedas de material reciclado"], ["recycled", 80, "Recicla %d residuos más"], ["upgrades", 1, "Haz una mejora"]]],
 	["Semana de crecimiento", [["hires", 2, "Contrata a %d trabajadores"], ["upgrades", 1, "Haz una mejora"], ["products_made", 300, "Fabrica %d productos"], ["coins_sales", 8000, "Gana %d monedas con ventas"], ["upgrades", 2, "Haz %d mejoras"]]],
 ]
 
@@ -34,6 +36,7 @@ const ACH: Array = [
 	["manitas", "Manitas", "repairs", [5, 50, 500], "Averías reparadas", false],
 	["comercial", "Comercial estrella", "coins_sales", [10000, 100000, 1000000], "Monedas ganadas con ventas", false],
 	["arquitecto", "Arquitecto", "upgrades", [5, 25, 60], "Mejoras hechas", false],
+	["verde", "Verde de verdad", "recycled", [100, 1000, 10000], "Residuos reciclados", false],
 	["noctambulo", "Noctámbulo", "night_play", [1], "Juega a las 3 de la madrugada", true],
 	["marinero", "Marinero", "boat_departures", [50], "Barcos que han zarpado", true],
 ]
@@ -78,6 +81,8 @@ static func _available(c: Company, need: String) -> bool:
 			return not c.port().is_empty()
 		"faults":
 			return Plant.faults_on(c)
+		"recycle":
+			return not Recycle.plant_building(c).is_empty()
 	return true
 
 
