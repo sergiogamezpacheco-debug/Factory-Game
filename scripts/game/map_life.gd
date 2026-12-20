@@ -43,158 +43,12 @@ func setup(map: MapScreen) -> void:
 				sun = c
 			elif fill == null:
 				fill = c
-	_zones()
-	_city()
-	_flowers()
 	_sea_life()
 	update_daytime()
 
 
 func cw(c: Vector2) -> Vector3:
 	return ms.cell_to_world(c)
-
-
-# ---------------------------------------------------------------- zonas bloqueadas con personalidad
-func _sign(at: Vector2, text: String) -> void:
-	var p: Vector3 = cw(at)
-	var sg := Node3D.new()
-	add_child(sg)
-	sg.position = p
-	sg.rotation.y = PI / 4.0
-	for dx: float in [-2.0, 2.0]:
-		Build.slab(sg, Vector3(0.25, 3.6, 0.25), Vector3(dx, 0, 0), Color("8a5a2b"))
-	Build.slab(sg, Vector3(5.6, 2.6, 0.2), Vector3(0, 1.8, 0), Color("ffffff"))
-	Build.slab(sg, Vector3(5.8, 0.5, 0.24), Vector3(0, 4.3, 0), Color("e8494f"))
-	var l := Kit.label3(self, text, p + Vector3(0, 3.2, 0), 170, Color("e8494f"))
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.outline_size = 28
-	l.outline_modulate = Color.WHITE
-
-
-## Zonas que tiene props (para que el mapa no ponga árboles encima).
-static func prop_rects() -> Array[Rect2i]:
-	var out: Array[Rect2i] = []
-	for r: Array in Catalog.data()["map"].get("props", []):
-		out.append(Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])))
-	return out
-
-
-func _zones() -> void:
-	var locked: Array = Catalog.data()["map"]["locked"]
-	for z: Dictionary in locked:
-		var r: Array = z["rect"]
-		var name: String = str(z["name"])
-		var lv: int = int(z["level"])
-		if name.contains("oeste"):
-			# Polígono químico: depósitos, tuberías y chimenea
-			for i: int in 4:
-				var tp: Vector3 = cw(Vector2(4.0 + (i % 2) * 3.5, 15.0 + (i / 2) * 3.5))
-				Build.cyl(self, 1.3, 3.2, tp, Color("eef1f8"), -1.0, 16)
-				Build.cyl(self, 1.32, 0.3, tp + Vector3(0, 2.2, 0), Color("e8494f"), -1.0, 16)
-				Build.cyl(self, 1.0, 0.4, tp + Vector3(0, 3.2, 0), Color("c3c9d4"), 0.3, 16)
-			Build.slab(self, Vector3(12, 0.25, 0.25), cw(Vector2(5.75, 16.75)) + Vector3(0, 1.4, 0), Color("ffc928"))
-			Build.slab(self, Vector3(0.25, 0.25, 12), cw(Vector2(5.75, 16.75)) + Vector3(0, 1.0, 0), Color("2f74d8"))
-			Build.cyl(self, 0.5, 8.0, cw(Vector2(10.5, 21.0)), Color("c3c9d4"), 0.35, 12)
-			for k: int in 3:
-				Build.cyl(self, 0.47 - k * 0.03, 0.4, cw(Vector2(10.5, 21.0)) + Vector3(0, 5.5 + k * 0.9, 0), Color("e8494f"), -1.0, 12)
-			_sign(Vector2(10.5, 20.0), "SE VENDE\nNivel %d" % lv)
-		elif name.contains("este"):
-			# Zona tecnológica: placas solares, antenas y oficinas de cristal
-			for i: int in 12:
-				var sp: Vector3 = cw(Vector2(38.5 + (i % 4) * 2.0, 3.5 + (i / 4) * 2.4))
-				var panel := Kit.box3(self, Vector3(3.4, 0.08, 1.9), sp + Vector3(0, 0.7, 0), Color("1d3f8c"))
-				panel.rotation.x = -0.5
-				Build.slab(self, Vector3(0.1, 0.6, 0.1), sp, Color("8a94a8"))
-			for i: int in 2:
-				var ap: Vector3 = cw(Vector2(44.5, 11.0 + i * 2.5))
-				Build.cyl(self, 0.08, 5.0, ap, Color("dfe6f0"), -1.0, 6)
-				var tip := Kit.box3(self, Vector3(0.25, 0.25, 0.25), ap + Vector3(0, 5.1, 0), Color("ff3b3b"), true)
-				tip.add_to_group("blink")
-			Build.slab(self, Vector3(4.0, 3.0, 3.0), cw(Vector2(40.0, 13.0)), Color(0.65, 0.88, 1.0))
-			Build.slab(self, Vector3(4.2, 0.2, 3.2), cw(Vector2(40.0, 13.0)) + Vector3(0, 3.0, 0), Color("2f74d8"))
-			_sign(Vector2(41.0, 20.5), "SE VENDE\nNivel %d" % lv)
-		elif name.contains("norte"):
-			# Estación de tren con vía y un tren que pasa
-			var row: float = 6.5
-			var track := Node3D.new()
-			add_child(track)
-			track.position = cw(Vector2(9.5, row))
-			Build.slab(track, Vector3(94, 0.06, 1.6), Vector3(0, 0.01, 0), Color("b8a589"))
-			for sz: float in [-0.45, 0.45]:
-				Build.slab(track, Vector3(94, 0.08, 0.1), Vector3(0, 0.07, sz), Color("6b7186"))
-			Build.slab(track, Vector3(0.6, 1.0, 2.0), Vector3(46.5, 0, 0), Color("e8494f"))
-			Build.slab(self, Vector3(9.0, 2.4, 3.0), cw(Vector2(22.0, 4.2)), Color("f6ead2"))
-			Build.slab(self, Vector3(9.6, 0.3, 3.6), cw(Vector2(22.0, 4.2)) + Vector3(0, 2.4, 0), Color("e8494f"))
-			Build.slab(self, Vector3(9.0, 0.3, 1.6), cw(Vector2(22.0, 5.4)) + Vector3(0, 0.0, 0), Color("c3c9d4"))
-			var st := Kit.label3(self, "ESTACIÓN", cw(Vector2(22.0, 5.0)) + Vector3(0, 2.0, 0.6), 90, Color("ffffff"))
-			st.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			train = Node3D.new()
-			add_child(train)
-			Kit.box3(train, Vector3(4.0, 1.6, 1.4), Vector3(0, 1.0, 0), Color("e8494f"))
-			Kit.box3(train, Vector3(1.2, 0.5, 1.2), Vector3(1.2, 2.0, 0), Color("2b2e3b"))
-			for k: int in 3:
-				Kit.box3(train, Vector3(4.2, 1.3, 1.4), Vector3(-4.6 - k * 4.6, 0.9, 0), [Color("2f74d8"), Color("ffc928"), Color("3fcf5e")][k])
-			train.position = cw(Vector2(-20.0, row))
-			_sign(Vector2(28.5, 11.0), "SE VENDE\nNivel %d" % lv)
-
-
-# ---------------------------------------------------------------- ciudad al fondo y flores
-func _city() -> void:
-	var cols: Array[Color] = [Color("f6ead2"), Color("dfe6f0"), Color("ffd6c2"), Color("cfe3ff"), Color("e6d8ff")]
-	for i: int in 34:
-		var c := Vector2(rng.randf_range(-34.0, -14.0), rng.randf_range(-30.0, 30.0)) if i < 22 else Vector2(rng.randf_range(-20.0, 40.0), rng.randf_range(-34.0, -16.0))
-		var h: float = rng.randf_range(4.0, 14.0)
-		var w: float = rng.randf_range(3.0, 5.5)
-		var col: Color = cols[i % cols.size()]
-		Build.slab(self, Vector3(w, h, w), cw(c), col)
-		Build.slab(self, Vector3(w + 0.2, 0.3, w + 0.2), cw(c) + Vector3(0, h, 0), col.darkened(0.25))
-		for k: int in int(h / 1.6):
-			var win := Kit.box3(self, Vector3(w + 0.04, 0.35, w + 0.04), cw(c) + Vector3(0, 1.0 + k * 1.6, 0), Color("ffe9a0"), true)
-			win.visible = false
-			night_nodes.append(win)
-
-
-func _flowers() -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var sm := SphereMesh.new()
-	sm.radius = 0.16
-	sm.height = 0.2
-	sm.radial_segments = 6
-	sm.rings = 2
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	sm.material = mat
-	mm.mesh = sm
-	var xf: Array[Transform3D] = []
-	var cl: Array[Color] = []
-	var palette: Array[Color] = [Color("ff6fa8"), Color("ffd21f"), Color("ffffff"), Color("b07cff"), Color("ff7b54")]
-	var n: int = company.map_size()
-	var o: Rect2i = company.base_open_rect()
-	var centers: Array[Vector2] = []
-	for i: int in 70:
-		centers.append(Vector2(rng.randf_range(-8.0, n + 8.0), rng.randf_range(-8.0, n + 8.0)))
-	for i: int in 560:
-		var c: Vector2 = centers[i % centers.size()] + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
-		var ci := Vector2i(floori(c.x), floori(c.y))
-		if o.grow(1).has_point(ci) or ms._near_wet(ci) or absi(ci.y - company.road_row()) <= 1:
-			continue
-		var inside_prop: bool = false
-		for r: Rect2i in prop_rects():
-			inside_prop = inside_prop or r.grow(1).has_point(ci)
-		if inside_prop:
-			continue
-		xf.append(Transform3D(Basis(), cw(c) + Vector3(0, 0.08, 0)))
-		cl.append(palette[(i % centers.size()) % palette.size()])
-	mm.instance_count = xf.size()
-	for i: int in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cl[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	add_child(mmi)
 
 
 # ---------------------------------------------------------------- mar: gaviotas, barcas, faro
@@ -206,13 +60,14 @@ func _sea_life() -> void:
 			var w := Kit.box3(g, Vector3(0.7, 0.06, 0.16), Vector3(s * 0.3, 0, 0), Color("ffffff"))
 			w.rotation.z = s * 0.35
 		g.set_meta("ph", rng.randf() * TAU)
-		g.set_meta("c", Vector2(rng.randf_range(8.0, 44.0), rng.randf_range(36.0, 44.0)))
+		g.set_meta("c", Vector2(rng.randf_range(8.0, 44.0), rng.randf_range(38.0, 46.0)))
 		gulls.append(g)
 	for i: int in 2:
 		var b: Node3D = Kit.m3("boat_small", self, Vector3.ZERO, 0.8)
 		b.set_meta("ph", i * 3.0)
 		fishers.append(b)
-	beam = Kit.box3(self, Vector3(1.1, 0.9, 1.1), cw(Vector2(37.0, 37.5)) + Vector3(0, MapScreen.WATER_Y + 4.1, 0), Color(1.0, 0.95, 0.55), true)
+	beam = Kit.box3(self, Vector3(1.4, 1.1, 1.4), cw(Vector2(2.5, 42.5)) + Vector3(0, MapScreen.WATER_Y + 6.3, 0), Color(1.0, 0.95, 0.55), true)
+	_train()
 	beam.visible = false
 
 
@@ -482,53 +337,56 @@ func _road_path(from: Vector2i, to: Vector2i, roads: Dictionary) -> Array[Vector
 	return []
 
 
+## Casilla de calle frente a la entrada de la parcela del edificio.
 func _door_cell(b: Dictionary, roads: Dictionary) -> Vector2i:
-	var r: Rect2i = company.footprint(str(b["kind"]), b["cell"], int(b["rot"]))
-	for y: int in range(r.position.y - 1, r.end.y + 1):
-		for x: int in range(r.position.x - 1, r.end.x + 1):
-			var c := Vector2i(x, y)
-			if not r.has_point(c) and roads.has(c):
-				return c
+	var r: Rect2i = company.brect(b)
+	var fd: Vector2i = Company.face_dir(str(company.plot(str(b.get("plot", ""))).get("face", "s")))
+	var mid := Vector2i(r.position.x + r.size.x / 2, r.position.y + r.size.y / 2)
+	var c: Vector2i = Vector2i(mid.x, r.end.y) if fd.y > 0 else (Vector2i(mid.x, r.position.y - 1) if fd.y < 0 else (Vector2i(r.end.x, mid.y) if fd.x > 0 else Vector2i(r.position.x - 1, mid.y)))
+	for k: int in 3:
+		if roads.has(c + fd * k):
+			return c + fd * k
 	return Vector2i(-1, -1)
 
 
+## Camiones de proveedores que llegan por la autovía hasta la fábrica (o salen con pedidos)
+## y tráfico de paso por la autovía. Circulan por la derecha.
 func _spawn_vehicle() -> void:
-	if vehicles.size() >= 7:
+	if vehicles.size() >= 9:
 		return
-	var row: int = company.road_row()
 	var n: int = company.map_size()
 	var pts: Array[Vector3] = []
-	var col := Color.WHITE
+	var roads: Dictionary = company.road_cells()
 	var facts: Array[Dictionary] = company.factories()
-	if not facts.is_empty() and rng.randf() < 0.6:
-		var roads: Dictionary = company.connected_roads()
+	if not facts.is_empty() and rng.randf() < 0.65:
 		var b: Dictionary = facts[rng.randi_range(0, facts.size() - 1)]
 		var door: Vector2i = _door_cell(b, roads)
 		if door.x < 0:
 			return
-		var edge := Vector2i(0 if rng.randf() < 0.5 else n - 1, row)
+		var west: bool = rng.randf() < 0.5
+		var edge := Vector2i(0 if west else n - 1, 1)
 		var path: Array[Vector2i] = _road_path(edge, door, roads)
 		if path.is_empty():
 			return
 		var f: Dictionary = b["factory"]
-		var delivering: bool = not (f["shipments"] as Array).is_empty() or rng.randf() < 0.4
-		if delivering:
+		var leaving: bool = not (f["shipments"] as Array).is_empty() and rng.randf() < 0.6
+		if leaving:
 			path.reverse()
 		for c: Vector2i in path:
 			pts.append(cw(Vector2(c) + Vector2(0.5, 0.5)))
-		if delivering:
-			pts.append(cw(Vector2(-12 if path[-1].x < n / 2 else n + 12, row + 0.5)))
+		var off := cw(Vector2(-14 if west else n + 14, 1.5))
+		if leaving:
+			pts.append(off)
 		else:
-			pts.insert(0, cw(Vector2(-12 if path[0].x < n / 2 else n + 12, row + 0.5)))
-		col = Color("ffffff") if delivering else Color("ff8c1f")
+			pts.insert(0, off)
 		if rng.randf() < 0.2:
 			Sfx.play("horn")
 	else:
-		var left: bool = rng.randf() < 0.5
-		var lane: float = 0.3 if left else 0.7
-		pts = [cw(Vector2(-14 if left else n + 14, row + lane)), cw(Vector2(n + 14 if left else -14, row + lane))]
+		var east: bool = rng.randf() < 0.5
+		var lane: float = 2.2 if east else 0.8
+		pts = [cw(Vector2(-16 if east else n + 16, lane)), cw(Vector2(n + 16 if east else -16, lane))]
 	var v: Node3D = Kit.m3("truck", self, pts[0], 0.42)
-	vehicles.append({"node": v, "pts": pts, "i": 0, "speed": rng.randf_range(4.5, 6.5)})
+	vehicles.append({"node": v, "pts": pts, "i": 0, "speed": rng.randf_range(5.0, 7.0), "base": pts[0]})
 
 
 func _move_vehicles(delta: float) -> void:
@@ -540,15 +398,20 @@ func _move_vehicles(delta: float) -> void:
 			vehicles.erase(v)
 			node.queue_free()
 			continue
+		var base: Vector3 = v["base"]
 		var target: Vector3 = pts[i + 1]
-		var to: Vector3 = target - node.position
+		var to: Vector3 = target - base
 		var step: float = float(v["speed"]) * delta
 		if to.length() <= step:
-			node.position = target
+			base = target
 			v["i"] = i + 1
 		else:
-			node.position += to.normalized() * step
+			base += to.normalized() * step
 			node.rotation.y = atan2(-to.z, to.x)
+		v["base"] = base
+		# Por la derecha del sentido de la marcha
+		var dir: Vector3 = to.normalized() if to.length() > 0.01 else Vector3.RIGHT
+		node.position = base + Vector3(-dir.z, 0, dir.x) * 0.55
 
 
 # ---------------------------------------------------------------- día y noche (reloj real)
@@ -574,7 +437,7 @@ func update_daytime() -> void:
 		var v: Array = {
 			"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
 			"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
-			"dia": [Color("a8dcff"), Color("e3ecff"), 0.5, Color("fff4e0"), 0.88, 0.3],
+			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.45, Color("fff4e0"), 0.95, 0.3],
 		}[ph]
 		env.background_color = v[0]
 		env.ambient_light_color = v[1]
@@ -587,6 +450,8 @@ func update_daytime() -> void:
 		if is_instance_valid(nd):
 			nd.visible = ph == "noche"
 	Sfx.ambient("amb_night" if ph == "noche" else "amb_day")
+	for nd: Node in get_tree().get_nodes_in_group("night_window"):
+		(nd as Node3D).visible = ph == "noche"
 	for nd: Node in get_tree().get_nodes_in_group("night_light"):
 		(nd as Node3D).visible = ph != "dia"
 	if beam != null:
@@ -626,9 +491,9 @@ func _port_boat() -> void:
 		if travel_boat != null:
 			travel_boat.visible = false
 		return
-	var r: Rect2i = company.footprint("puerto", b["cell"], int(b["rot"]))
+	var r: Rect2i = company.brect(b)
 	var quay: Vector2i = b["quay"]
-	var near: Vector3 = ms.rect_center(r) + Vector3(quay.x, 0, quay.y) * (3.0 * ms.cell_size() / 2.0 + 5.0)
+	var near: Vector3 = ms.rect_center(r) + Vector3(quay.x, 0, quay.y) * (r.size.y * ms.cell_size() / 2.0 + 7.0)
 	var far: Vector3 = near + Vector3(quay.x, 0, quay.y) * 40.0 + Vector3(25.0, 0, 0)
 	if travel_boat == null:
 		travel_boat = Kit.m3(str(bd["model"]), self, far, 1.0)
@@ -679,20 +544,35 @@ func _process(delta: float) -> void:
 	for i: int in fishers.size():
 		var b2: Node3D = fishers[i]
 		var a2: float = _t * 0.03 + float(b2.get_meta("ph"))
-		b2.position = cw(Vector2(14.0 + i * 16.0 + sin(a2) * 6.0, 42.0 + cos(a2) * 2.5)) + Vector3(0, MapScreen.WATER_Y - 0.15, 0)
+		b2.position = cw(Vector2(10.0 + i * 22.0 + sin(a2) * 6.0, 47.0 + cos(a2) * 2.5)) + Vector3(0, MapScreen.WATER_Y - 0.15, 0)
 		b2.rotation.y = -a2 + (PI if i == 1 else 0.0)
 	if beam != null and _phase != "dia":
 		beam.visible = fmod(_t, 2.0) < 1.2
 	if train != null:
-		# Va y viene entre la estación y las afueras, con parada en el andén
-		var cyc: float = fmod(_t, 50.0)
+		# Llega por el este hasta la terminal, para, y vuelve a salir
+		var cyc: float = fmod(_t, 60.0)
 		var k: float = 0.0
-		if cyc < 15.0:
-			k = smoothstep(0.0, 1.0, cyc / 15.0)
-		elif cyc < 25.0:
+		if cyc < 16.0:
+			k = smoothstep(0.0, 1.0, cyc / 16.0)
+		elif cyc < 32.0:
 			k = 1.0
-		elif cyc < 40.0:
-			k = 1.0 - smoothstep(0.0, 1.0, (cyc - 25.0) / 15.0)
-		train.position = cw(Vector2(-12.0 + k * 38.0, 6.5))
+		elif cyc < 48.0:
+			k = 1.0 - smoothstep(0.0, 1.0, (cyc - 32.0) / 16.0)
+		train.position = cw(Vector2(80.0 - k * 46.0, 35.5))
 	for n: Node in get_tree().get_nodes_in_group("blink"):
 		(n as Node3D).visible = fmod(_t, 1.4) < 0.7
+
+
+## Tren de mercancías que entra por el este por las vías de la terminal.
+func _train() -> void:
+	train = Node3D.new()
+	add_child(train)
+	Kit.box3(train, Vector3(3.0, 1.5, 1.3), Vector3(0, 0.95, 0), Color("e8494f"))
+	Kit.box3(train, Vector3(1.0, 0.6, 1.2), Vector3(-0.8, 2.0, 0), Color("2b2e3b"))
+	Kit.box3(train, Vector3(3.05, 0.2, 1.35), Vector3(0, 1.2, 0), Color("ffc928"))
+	var cont: Array[String] = ["container_blue", "container_orange", "container_green", "container_red", "container_yellow"]
+	for i: int in 7:
+		var wx: float = 2.9 + i * 2.6
+		Kit.box3(train, Vector3(2.4, 0.25, 1.1), Vector3(wx, 0.45, 0), Color("4b5468"))
+		if i % 3 != 2:
+			Kit.m3(cont[i % cont.size()], train, Vector3(wx, 0.58, 0), 1.6)

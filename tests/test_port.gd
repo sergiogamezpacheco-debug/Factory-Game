@@ -1,5 +1,5 @@
 extends TestBase
-## Puerto: mapa con río y mar, construir el puerto en la orilla, contratar barco,
+## Puerto: construir el puerto en el muelle, contratar barco,
 ## importar y exportar, y jugar Atraque y Grúa con toques simulados.
 
 
@@ -12,26 +12,27 @@ func _ready() -> void:
 	for i: int in 9:
 		xp10 += int(Catalog.data()["levels_xp"][i])
 	c.add_xp(xp10)
-	var fb: Dictionary = c.place("golosinas", Vector2i(16, c.road_row() - 3), 0, "dulcemix", "expres")
+	var fb: Dictionary = c.place("golosinas", Vector2i(32, 17), 0, "dulcemix", "expres")
 	var f: Dictionary = fb["factory"]
 	app = (load("res://scenes/game.tscn") as PackedScene).instantiate()
 	add_child(app)
 	await wait(0.8)
 	var ms: MapScreen = app.screen
-	ms.rig.target = ms.cell_to_world(Vector2(26, 31))
+	ms.rig.target = ms.cell_to_world(Vector2(34, 36))
 	ms.rig.zoom = 40.0
 	ms.rig.apply()
 	await wait(0.4)
 	await shot("40_mapa_rio_mar")
 	# Colocar el puerto
 	ms.start_placing("puerto")
-	ms._move_ghost(Vector2i(22, 18))
 	await wait(0.3)
-	check(c.placement("puerto", Vector2i(22, 18), 0) == "orilla" and (ms.confirm_b as Button).disabled, "lejos del agua: rojo")
-	ms._move_ghost(Vector2i(24, 31))
+	check(c.placement("puerto", Vector2i(32, 17), 0) == "ocupado" and c.placement("puerto", Vector2i(5, 5), 0) == "no_cabe", "el puerto solo va en el muelle")
+	ms._select_plot(Vector2i(5, 5))
+	check((ms.confirm_b as Button).disabled, "fuera del muelle: no deja construir")
+	ms._select_plot(Vector2i(30, 39))
 	await wait(0.4)
 	await shot("41_puerto_fantasma")
-	check(not (ms.confirm_b as Button).disabled, "en la orilla: se puede construir")
+	check(c.plot_at(ms.ghost_cell)["id"] == "PUERTO" and not (ms.confirm_b as Button).disabled, "en el muelle: se puede construir")
 	await tap_named("Confirm")
 	await wait(0.8)
 	var pb: Dictionary = c.port()
@@ -151,11 +152,11 @@ func _ready() -> void:
 	await tap_named("Settings")
 	await wait(0.5)
 	await shot("52_ajustes")
-	check(c.placement("almacen", Vector2i(6, 27), 0) == "fuera", "zona oeste bloqueada antes")
+	check(c.placement("almacen", Vector2i(26, 11), 0) == "zona", "distrito industrial cerrado antes")
 	await tap_named("UnlockAll")
 	await wait(1.0)
 	check(c.unlock_all and c.unlocked("tren") and c.max_factories() > 10, "todo desbloqueado")
-	check(Company.can_place(c.placement("almacen", Vector2i(6, 27), 0)), "se puede construir en la zona oeste")
+	check(Company.can_place(c.placement("almacen", Vector2i(26, 11), 0)), "se puede construir en el distrito industrial")
 	check(Harbor.contract(c, pb["port"], "ferry_grande") == "" or str(pb["port"]["state"]) != "viaje", "barcos grandes sin mejorar el puerto")
 	await shot("53_mapa_desbloqueado")
 	print("PUERTO: %d fallos" % failures)

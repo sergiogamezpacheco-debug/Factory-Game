@@ -59,6 +59,10 @@ func add_xp(n: int) -> void:
 var unlock_all: bool = false
 ## Último edificio construido (para la animación de obra del mapa).
 var last_built: int = -1
+## Versión del mapa guardada (3 = distritos con parcelas).
+const MAP_VERSION: int = 3
+## Aviso para mostrar al cargar (p. ej. tras migrar la partida).
+var pending_note: String = ""
 ## Paso del tutorial (99 = terminado).
 var tutorial: int = 0
 ## Contadores de por vida (misiones y logros): cajas revisadas, productos, pedidos, ventas…
@@ -104,46 +108,107 @@ func factory_by_uid(uid: int) -> Dictionary:
 	return {}
 
 
-# ---------------------------------------------------------------- mapa
+# ---------------------------------------------------------------- mapa (distritos con parcelas)
+## El mapa es fijo (calles, vías, puerto, plaza): se construye en parcelas que ya dan a una calle.
+## Cada parcela es de un distrito que se desbloquea por nivel. Ver data/economy.json → "map".
+func map_def() -> Dictionary:
+	return Catalog.data()["map"]
+
+
 func map_size() -> int:
-	return int(Catalog.data()["map"]["size"])
+	return int(map_def()["size"])
 
 
-## Zona abierta del mapa sin contar «Desbloquear todo» (el dibujo del mapa usa siempre esta).
-func base_open_rect() -> Rect2i:
-	var r: Array = Catalog.data()["map"]["open"]
+func sea_y() -> int:
+	return int(map_def()["sea_y"])
+
+
+static func rect_of(r: Array) -> Rect2i:
 	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
 
 
-## Casillas con decorado fijo de las zonas (no se puede construir encima).
-func prop_cells() -> Dictionary:
-	var out: Dictionary = {}
-	for r: Array in Catalog.data()["map"].get("props", []):
-		for y: int in range(int(r[1]), int(r[1]) + int(r[3])):
-			for x: int in range(int(r[0]), int(r[0]) + int(r[2])):
-				out[Vector2i(x, y)] = true
-	return out
+func plots() -> Array:
+	return map_def()["plots"]
 
 
-func open_rect() -> Rect2i:
-	if unlock_all:
-		var size: int = int(Catalog.data()["map"]["size"])
-		return Rect2i(1, 1, size - 2, size - 2)
-	var r: Array = Catalog.data()["map"]["open"]
-	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+func plot(id: String) -> Dictionary:
+	for pl: Dictionary in plots():
+		if str(pl["id"]) == id:
+			return pl
+	return {}
 
 
-func road_row() -> int:
-	return int(Catalog.data()["map"]["road_row"])
+func plot_rect(pl: Dictionary) -> Rect2i:
+	return rect_of(pl["r"])
+
+
+## Parcela que contiene la casilla ({} si no hay).
+func plot_at(c: Vector2i) -> Dictionary:
+	for pl: Dictionary in plots():
+		if plot_rect(pl).has_point(c):
+			return pl
+	return {}
+
+
+## Edificio construido en la parcela ({} si está libre).
+func building_on(plot_id: String) -> Dictionary:
+	for b: Dictionary in buildings:
+		if str(b.get("plot", "")) == plot_id:
+			return b
+	return {}
+
+
+func zone(id: String) -> Dictionary:
+	for z: Dictionary in map_def()["zones"]:
+		if str(z["id"]) == id:
+			return z
+	return {}
+
+
+func zone_open(id: String) -> bool:
+	return unlock_all or level >= int(zone(id).get("level", 1))
+
+
+## El edificio cabe en la parcela (las parcelas especiales solo admiten su instalación).
+func fits(id: String, pl: Dictionary) -> bool:
+	var kind: String = str(pl.get("kind", "grande"))
+	if kind in ["logistica", "tren", "puerto"]:
+		return id == kind
+	if id in ["logistica", "tren", "puerto"]:
+		return false
+	if Catalog.is_factory(id) and kind != "grande":
+		return false
+	var s: Array = Catalog.item(id)["size"]
+	var r: Rect2i = plot_rect(pl)
+	var a := Vector2i(int(s[0]), int(s[1]))
+	return maxi(a.x, a.y) <= maxi(r.size.x, r.size.y) and mini(a.x, a.y) <= mini(r.size.x, r.size.y)
+
+
+## Rectángulo que ocupa un edificio (su parcela).
+func brect(b: Dictionary) -> Rect2i:
+	if b.has("plot"):
+		return plot_rect(plot(str(b["plot"])))
+	return footprint(str(b["kind"]), b["cell"], int(b["rot"]))
+
+
+## Lado de la parcela que da a la calle: (0,1) sur, (0,-1) norte, (1,0) este, (-1,0) oeste.
+static func face_dir(face: String) -> Vector2i:
+	match face:
+		"n":
+			return Vector2i(0, -1)
+		"e":
+			return Vector2i(1, 0)
+		"w":
+			return Vector2i(-1, 0)
+	return Vector2i(0, 1)
 
 
 var _water: Dictionary = {}
 
 
-## Casillas de agua (río, desembocadura y mar).
 func water() -> Dictionary:
 	if _water.is_empty():
-		for r: Array in Catalog.data()["map"].get("water", []):
+		for r: Array in map_def().get("water", []):
 			for y: int in range(int(r[1]), int(r[1]) + int(r[3])):
 				for x: int in range(int(r[0]), int(r[0]) + int(r[2])):
 					_water[Vector2i(x, y)] = true
@@ -154,47 +219,26 @@ func is_water(c: Vector2i) -> bool:
 	return water().has(c)
 
 
-## Casilla de mar (el resto del agua es el canal).
 func is_sea(c: Vector2i) -> bool:
-	var rects: Array = Catalog.data()["map"].get("water", [])
-	for i: Variant in Catalog.data()["map"].get("sea", []):
-		var r: Array = rects[int(i)]
-		if Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])).has_point(c):
-			return true
-	return false
+	return c.y >= sea_y()
 
 
-func rect_has_water(r: Rect2i) -> bool:
-	for y: int in range(r.position.y, r.end.y):
-		for x: int in range(r.position.x, r.end.x):
-			if is_water(Vector2i(x, y)):
-				return true
-	return false
+var _roads: Dictionary = {}
 
 
-## Lado largo del puerto que toca el agua (al menos 3 casillas): será el muelle. ZERO si no hay.
-func port_quay(r: Rect2i) -> Vector2i:
-	var best := Vector2i.ZERO
-	var count: int = 2
-	var sides: Array[Vector2i] = []
-	if r.size.x >= r.size.y:
-		sides = [Vector2i(0, -1), Vector2i(0, 1)]
-	else:
-		sides = [Vector2i(-1, 0), Vector2i(1, 0)]
-	for side: Vector2i in sides:
-		var n: int = 0
-		if side.y != 0:
-			var y: int = r.end.y if side.y > 0 else r.position.y - 1
-			for x: int in range(r.position.x, r.end.x):
-				n += 1 if is_water(Vector2i(x, y)) else 0
-		else:
-			var x: int = r.end.x if side.x > 0 else r.position.x - 1
+## Casillas de calle del mapa: casilla -> tipo ("hw" autovía, "av" avenida, "st" calle).
+func road_cells() -> Dictionary:
+	if _roads.is_empty():
+		for rd: Dictionary in map_def()["roads"]:
+			var r: Rect2i = rect_of(rd["r"])
 			for y: int in range(r.position.y, r.end.y):
-				n += 1 if is_water(Vector2i(x, y)) else 0
-		if n > count:
-			count = n
-			best = side
-	return best
+				for x: int in range(r.position.x, r.end.x):
+					_roads[Vector2i(x, y)] = str(rd.get("k", "st"))
+	return _roads
+
+
+func connected_roads() -> Dictionary:
+	return road_cells()
 
 
 func port() -> Dictionary:
@@ -212,54 +256,24 @@ func footprint(id: String, cell: Vector2i, rot: int) -> Rect2i:
 	return Rect2i(cell, size)
 
 
+## Casillas ocupadas por edificios: casilla -> uid.
 func occupied() -> Dictionary:
 	var occ: Dictionary = {}
-	for x: int in map_size():
-		occ[Vector2i(x, road_row())] = 0
 	for b: Dictionary in buildings:
-		var r: Rect2i = footprint(str(b["kind"]), b["cell"], int(b["rot"]))
+		var r: Rect2i = brect(b)
 		for y: int in range(r.position.y, r.end.y):
 			for x: int in range(r.position.x, r.end.x):
 				occ[Vector2i(x, y)] = int(b["uid"])
 	return occ
 
 
-## Carreteras conectadas a la carretera principal.
-func connected_roads() -> Dictionary:
-	var roads: Dictionary = {}
-	for b: Dictionary in buildings:
-		if str(b["kind"]) == "carretera":
-			roads[b["cell"]] = true
-	var seen: Dictionary = {}
-	var stack: Array[Vector2i] = []
-	for x: int in map_size():
-		var c := Vector2i(x, road_row())
-		seen[c] = true
-		stack.append(c)
-	while not stack.is_empty():
-		var c: Vector2i = stack.pop_back()
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var n: Vector2i = c + d
-			if roads.has(n) and not seen.has(n):
-				seen[n] = true
-				stack.append(n)
-	return seen
+## Todas las parcelas dan a una calle.
+func touches_road(_r: Rect2i, _roads: Dictionary = {}) -> bool:
+	return true
 
 
-func touches_road(r: Rect2i, roads: Dictionary = {}) -> bool:
-	if roads.is_empty():
-		roads = connected_roads()
-	for y: int in range(r.position.y - 1, r.end.y + 1):
-		for x: int in range(r.position.x - 1, r.end.x + 1):
-			var inside: bool = x >= r.position.x and x < r.end.x and y >= r.position.y and y < r.end.y
-			var corner: bool = (x == r.position.x - 1 or x == r.end.x) and (y == r.position.y - 1 or y == r.end.y)
-			if not inside and not corner and roads.has(Vector2i(x, y)):
-				return true
-	return false
-
-
-func has_road_access(b: Dictionary) -> bool:
-	return touches_road(footprint(str(b["kind"]), b["cell"], int(b["rot"])))
+func has_road_access(_b: Dictionary) -> bool:
+	return true
 
 
 func unlocked(id: String) -> bool:
@@ -269,206 +283,131 @@ func unlocked(id: String) -> bool:
 func set_unlock_all(on: bool) -> void:
 	unlock_all = on
 	if on:
-		message.emit("Todo desbloqueado: fábricas, infraestructuras, barcos y zonas del mapa")
+		message.emit("Todo desbloqueado: fábricas, infraestructuras, barcos y distritos del mapa")
 	changed.emit()
 
 
-## Necesita acceso de camiones por carretera.
-static func needs_road(id: String) -> bool:
-	return not id in ["arbol", "seto", "carretera"]
+static func needs_road(_id: String) -> bool:
+	return true
 
 
-func road_cost() -> int:
-	return int(Catalog.item("carretera")["cost"])
-
-
-## Camino más corto de casillas libres desde un lado del rectángulo hasta la red de carreteras.
-## [] si ya toca una carretera; [Vector2i(-1, -1)] si no hay camino posible.
-func road_path(r: Rect2i, occ: Dictionary = {}, roads: Dictionary = {}) -> Array[Vector2i]:
-	if roads.is_empty():
-		roads = connected_roads()
-	if touches_road(r, roads):
-		return []
-	if occ.is_empty():
-		occ = occupied()
-	var open: Rect2i = open_rect()
-	var free := func(c: Vector2i) -> bool:
-		return open.has_point(c) and not occ.has(c) and not r.has_point(c) and not is_water(c)
-	var prev: Dictionary = {}
-	var queue: Array[Vector2i] = []
-	for y: int in range(r.position.y, r.end.y):
-		for c: Vector2i in [Vector2i(r.position.x - 1, y), Vector2i(r.end.x, y)]:
-			if free.call(c) and not prev.has(c):
-				prev[c] = c
-				queue.append(c)
-	for x: int in range(r.position.x, r.end.x):
-		for c: Vector2i in [Vector2i(x, r.position.y - 1), Vector2i(x, r.end.y)]:
-			if free.call(c) and not prev.has(c):
-				prev[c] = c
-				queue.append(c)
-	var head: int = 0
-	var limit: int = int(Catalog.data().get("road_auto_max", 40))
-	while head < queue.size():
-		var c: Vector2i = queue[head]
-		head += 1
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if roads.has(c + d):
-				var path: Array[Vector2i] = [c]
-				while prev[path[-1]] != path[-1]:
-					path.append(prev[path[-1]])
-				return path if path.size() <= limit else [Vector2i(-1, -1)]
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var n: Vector2i = c + d
-			if free.call(n) and not prev.has(n):
-				prev[n] = c
-				queue.append(n)
-	return [Vector2i(-1, -1)]
-
-
-## Estado de colocación con el coste total y el tramo de carretera que se construirá.
-## status: "ok", "ok_camino" (se conectará con carretera), "sin_carretera" (sin camino posible),
-## "ocupado", "fuera", "nivel", "dinero", "limite".
-func placement_info(id: String, cell: Vector2i, rot: int) -> Dictionary:
+## Estado de construcción en la parcela que contiene `cell`.
+## status: "ok", "fuera" (no hay parcela), "ocupado", "zona" (distrito cerrado), "no_cabe",
+## "nivel", "dinero", "limite", "un_puerto".
+func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 	var it: Dictionary = Catalog.item(id)
-	var cost: int = int(it["cost"])
-	var out: Dictionary = {"status": "ok", "path": [] as Array[Vector2i], "cost": cost}
-	if not unlocked(id):
-		out["status"] = "nivel"
-		return out
-	if Catalog.is_factory(id) and factories().size() >= max_factories():
-		out["status"] = "limite"
-		return out
-	var r: Rect2i = footprint(id, cell, rot)
-	if not open_rect().encloses(r):
+	var out: Dictionary = {"status": "ok", "cost": int(it["cost"]), "plot": ""}
+	var pl: Dictionary = plot_at(cell)
+	if pl.is_empty():
 		out["status"] = "fuera"
 		return out
-	var occ: Dictionary = occupied()
-	var props: Dictionary = prop_cells()
-	for y: int in range(r.position.y, r.end.y):
-		for x: int in range(r.position.x, r.end.x):
-			if occ.has(Vector2i(x, y)) or props.has(Vector2i(x, y)):
-				out["status"] = "ocupado"
-				return out
-	if id == "carretera" and is_water(cell):
-		cost = int(Catalog.data()["map"].get("bridge_cost", 60))
-		out["cost"] = cost
-		out["bridge"] = true
-	elif rect_has_water(r):
-		out["status"] = "agua"
-		return out
-	if id == "puerto":
-		if not port().is_empty():
-			out["status"] = "un_puerto"
-			return out
-		var quay: Vector2i = port_quay(r)
-		if quay == Vector2i.ZERO:
-			out["status"] = "orilla"
-			return out
-		out["quay"] = quay
-	if needs_road(id):
-		var path: Array[Vector2i] = road_path(r, occ)
-		if path.size() == 1 and path[0] == Vector2i(-1, -1):
-			out["status"] = "sin_carretera"
-		elif not path.is_empty():
-			out["status"] = "ok_camino"
-			out["path"] = path
-			out["cost"] = cost + path.size() * road_cost()
-	if coins < int(out["cost"]):
-		out["status"] = "dinero" if coins < cost or out["status"] != "ok_camino" else "dinero_camino"
+	out["plot"] = str(pl["id"])
+	if not unlocked(id):
+		out["status"] = "nivel"
+	elif Catalog.is_factory(id) and factories().size() >= max_factories():
+		out["status"] = "limite"
+	elif not building_on(str(pl["id"])).is_empty():
+		out["status"] = "ocupado"
+	elif not zone_open(str(pl["zone"])):
+		out["status"] = "zona"
+		out["zone_level"] = int(zone(str(pl["zone"]))["level"])
+	elif not fits(id, pl):
+		out["status"] = "no_cabe"
+	elif id == "puerto" and not port().is_empty():
+		out["status"] = "un_puerto"
+	elif coins < int(it["cost"]):
+		out["status"] = "dinero"
 	return out
 
 
-func placement(id: String, cell: Vector2i, rot: int) -> String:
+func placement(id: String, cell: Vector2i, rot: int = 0) -> String:
 	return str(placement_info(id, cell, rot)["status"])
 
 
 static func can_place(status: String) -> bool:
-	return status in ["ok", "ok_camino", "sin_carretera", "dinero_camino"]
+	return status == "ok"
 
 
-## Construye. connect: si hace falta, también el tramo de carretera hasta la red.
-func place(id: String, cell: Vector2i, rot: int, supplier: String = "", logistics: String = "", connect: bool = true) -> Dictionary:
-	var info: Dictionary = placement_info(id, cell, rot)
-	var st: String = str(info["status"])
-	if not can_place(st):
+## Parcelas libres donde se puede construir el edificio ahora mismo.
+func free_plots_for(id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for pl: Dictionary in plots():
+		if can_place(placement(id, plot_rect(pl).position)):
+			out.append(pl)
+	return out
+
+
+## Construye en la parcela que contiene `cell`.
+func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", logistics: String = "", _connect: bool = true) -> Dictionary:
+	var info: Dictionary = placement_info(id, cell)
+	if not can_place(str(info["status"])):
 		return {}
-	if st == "dinero_camino":
-		connect = false
-	coins -= int(Catalog.item(id)["cost"]) if not info.has("bridge") else int(info["cost"])
-	var b: Dictionary = {"uid": next_uid, "kind": id, "cell": cell, "rot": rot}
+	var pl: Dictionary = plot(str(info["plot"]))
+	coins -= int(Catalog.item(id)["cost"])
+	var b: Dictionary = {"uid": next_uid, "kind": id, "cell": plot_rect(pl).position, "rot": 0, "plot": str(pl["id"])}
 	last_built = next_uid
 	next_uid += 1
 	if Catalog.is_factory(id) and Catalog.playable(id):
 		b["factory"] = _new_factory(id, supplier, logistics)
 	if id == "puerto":
-		b["quay"] = info["quay"]
+		b["quay"] = face_dir(str(pl["face"]))
 		b["port"] = Harbor.new_port()
 		message.emit("¡Puerto construido! Entra y contrata un barco para exportar e importar")
 	buildings.append(b)
-	if connect and st == "ok_camino":
-		_build_roads(info["path"])
 	changed.emit()
 	return b
 
 
-func _build_roads(path: Array) -> void:
-	for c: Vector2i in path:
-		coins -= road_cost()
-		buildings.append({"uid": next_uid, "kind": "carretera", "cell": c, "rot": 0})
-		next_uid += 1
-
-
-## Tramo que conectaría un edificio ya construido ([] si ya tiene acceso, [(-1,-1)] si es imposible).
-func connect_path(b: Dictionary) -> Array[Vector2i]:
-	var r: Rect2i = footprint(str(b["kind"]), b["cell"], int(b["rot"]))
-	var occ: Dictionary = occupied()
-	return road_path(r, occ)
-
-
-## Conecta un edificio con la red de carreteras. Devuelve las casillas construidas o -1.
-func connect_road(b: Dictionary) -> int:
-	var path: Array[Vector2i] = connect_path(b)
-	if path.is_empty():
-		return 0
-	if path[0] == Vector2i(-1, -1) or coins < path.size() * road_cost():
-		return -1
-	_build_roads(path)
-	changed.emit()
-	return path.size()
-
-
-## Lado de la fábrica por el que llega la carretera (para orientar el interior):
-## Vector2i(0,-1) norte, (0,1) sur, (-1,0) oeste, (1,0) este. ZERO si no hay acceso.
+## Lado por el que llega la calle (para orientar el interior de la fábrica).
 func road_side(b: Dictionary) -> Vector2i:
-	var r: Rect2i = footprint(str(b["kind"]), b["cell"], int(b["rot"]))
-	var roads: Dictionary = connected_roads()
-	var best := Vector2i.ZERO
-	var count: int = 0
-	for side: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
-		var n: int = 0
-		if side.y != 0:
-			var y: int = r.end.y if side.y > 0 else r.position.y - 1
-			for x: int in range(r.position.x, r.end.x):
-				n += 1 if roads.has(Vector2i(x, y)) else 0
-		else:
-			var x: int = r.end.x if side.x > 0 else r.position.x - 1
-			for y: int in range(r.position.y, r.end.y):
-				n += 1 if roads.has(Vector2i(x, y)) else 0
-		if n > count:
-			count = n
-			best = side
-	return best
+	if b.has("plot"):
+		return face_dir(str(plot(str(b["plot"])).get("face", "s")))
+	return Vector2i(0, 1)
 
 
-func remove_road(cell: Vector2i) -> void:
-	for b: Dictionary in buildings:
-		if str(b["kind"]) == "carretera" and b["cell"] == cell:
-			buildings.erase(b)
-			changed.emit()
-			return
+## Partidas del mapa antiguo (colocación libre): cada edificio pasa a una parcela compatible,
+## primero de los distritos abiertos; carreteras, árboles y setos desaparecen. Devuelve los movidos.
+func migrate_to_plots() -> int:
+	var moved: int = 0
+	var keep: Array[Dictionary] = []
+	var order: Array = buildings.duplicate()
+	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return (1 if x.has("factory") else 0) > (1 if y.has("factory") else 0))
+	for b: Dictionary in order:
+		var id: String = str(b["kind"])
+		if id in ["carretera", "arbol", "seto", "puente"]:
+			continue
+		if b.has("plot") and not plot(str(b["plot"])).is_empty():
+			keep.append(b)
+			continue
+		var best: Dictionary = {}
+		for pass_open: bool in [true, false]:
+			for pl: Dictionary in plots():
+				if not best.is_empty():
+					break
+				var taken: bool = false
+				for k: Dictionary in keep:
+					taken = taken or str(k["plot"]) == str(pl["id"])
+				if taken or not fits(id, pl) or (pass_open and not zone_open(str(pl["zone"]))):
+					continue
+				best = pl
+			if not best.is_empty():
+				break
+		if best.is_empty():
+			coins += int(Catalog.item(id)["cost"])
+			continue
+		b["plot"] = str(best["id"])
+		b["cell"] = plot_rect(best).position
+		b["rot"] = 0
+		if b.has("port"):
+			b["quay"] = face_dir(str(best["face"]))
+		keep.append(b)
+		moved += 1
+	buildings.clear()
+	for k: Dictionary in keep:
+		buildings.append(k)
+	return moved
 
 
-# ---------------------------------------------------------------- fábricas
 func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 	var f: Dictionary = {"type": type_id, "level": 1, "supplier": sup, "logistics": logi, "incoming": 0, "defects": 0, "expired": 0,
 			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}}
@@ -1115,7 +1054,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "stats": stats, "goals": goals}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "stats": stats, "goals": goals}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1160,8 +1099,9 @@ static func from_dict(d: Dictionary) -> Company:
 		if b.has("port"):
 			Harbor.load_port(b["port"])
 		c.buildings.append(b)
-	c.relocate_off_water()
-	c.relocate_port_to_shore()
+	if int(d.get("map_v", 1)) < MAP_VERSION and not c.buildings.is_empty():
+		var moved: int = c.migrate_to_plots()
+		c.pending_note = "¡Nuevo mapa por distritos! Hemos llevado tus %d edificios a parcelas con calle." % moved
 	c.catch_up(c.now() - float(d.get("saved_at", c.now())))
 	return c
 
@@ -1169,97 +1109,3 @@ static func from_dict(d: Dictionary) -> Company:
 func _parse_v2(t: String) -> Vector2i:
 	var p: PackedStringArray = t.trim_prefix("(").trim_suffix(")").split(",")
 	return Vector2i(int(p[0]), int(p[1])) if p.size() == 2 else Vector2i.ZERO
-
-
-## Partidas anteriores al río: los edificios que quedan sobre el agua se mueven al sitio libre más cercano
-## (las carreteras sobre el agua pasan a ser puentes).
-func relocate_off_water() -> int:
-	var moved: int = 0
-	for b: Dictionary in buildings:
-		var id: String = str(b["kind"])
-		if id == "carretera":
-			continue
-		var r: Rect2i = footprint(id, b["cell"], int(b["rot"]))
-		if not rect_has_water(r):
-			continue
-		var others: Array[Dictionary] = buildings.duplicate()
-		others.erase(b)
-		var saved: Array[Dictionary] = buildings
-		buildings = others
-		var occ: Dictionary = occupied()
-		var best := Vector2i(-1, -1)
-		var best_d: float = INF
-		var open: Rect2i = open_rect()
-		for y: int in range(open.position.y, open.end.y - r.size.y + 1):
-			for x: int in range(open.position.x, open.end.x - r.size.x + 1):
-				var nr := Rect2i(Vector2i(x, y), r.size)
-				if rect_has_water(nr):
-					continue
-				var ok: bool = true
-				for yy: int in range(nr.position.y, nr.end.y):
-					for xx: int in range(nr.position.x, nr.end.x):
-						if occ.has(Vector2i(xx, yy)):
-							ok = false
-				var dd: float = Vector2(x, y).distance_to(Vector2(r.position))
-				if ok and dd < best_d:
-					best_d = dd
-					best = Vector2i(x, y)
-		buildings = saved
-		if best.x >= 0:
-			b["cell"] = best
-			moved += 1
-	if moved > 0:
-		message.emit("El río ha llegado al polígono: hemos movido %d edificio(s) a tierra firme" % moved)
-	return moved
-
-
-## Si el puerto ya no toca el agua (cambio del mapa), se mueve a la orilla libre más cercana,
-## con su carretera, sin coste.
-func relocate_port_to_shore() -> bool:
-	var b: Dictionary = port()
-	if b.is_empty():
-		return false
-	if port_quay(footprint("puerto", b["cell"], int(b["rot"]))) != Vector2i.ZERO:
-		return false
-	var others: Array[Dictionary] = buildings.duplicate()
-	others.erase(b)
-	var saved: Array[Dictionary] = buildings
-	buildings = others
-	var occ: Dictionary = occupied()
-	var open: Rect2i = open_rect()
-	var best_d: float = INF
-	var best_cell := Vector2i(-1, -1)
-	var best_rot: int = 0
-	for rot: int in [0, 1]:
-		var size: Vector2i = footprint("puerto", Vector2i.ZERO, rot).size
-		for y: int in range(open.position.y, open.end.y - size.y + 1):
-			for x: int in range(open.position.x, open.end.x - size.x + 1):
-				var r := Rect2i(Vector2i(x, y), size)
-				if rect_has_water(r) or port_quay(r) == Vector2i.ZERO:
-					continue
-				var ok: bool = true
-				for yy: int in range(r.position.y, r.end.y):
-					for xx: int in range(r.position.x, r.end.x):
-						if occ.has(Vector2i(xx, yy)):
-							ok = false
-				var dd: float = Vector2(x, y).distance_to(Vector2(b["cell"]))
-				if ok and dd < best_d:
-					best_d = dd
-					best_cell = Vector2i(x, y)
-					best_rot = rot
-	buildings = saved
-	if best_cell.x < 0:
-		return false
-	b["cell"] = best_cell
-	b["rot"] = best_rot
-	b["quay"] = port_quay(footprint("puerto", best_cell, best_rot))
-	var p: Dictionary = b["port"]
-	if str(p["state"]) in ["esperando", "amarrado"]:
-		p["state"] = "viaje"
-		p["eta"] = now() + 20.0
-	var path: Array[Vector2i] = connect_path(b)
-	if not path.is_empty() and path[0] != Vector2i(-1, -1):
-		coins += path.size() * road_cost()
-		_build_roads(path)
-	message.emit("El mar está ahora al sur: hemos movido tu puerto a la costa")
-	return true

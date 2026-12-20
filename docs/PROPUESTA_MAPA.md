@@ -1,5 +1,7 @@
 # SORT FACTORY — Estudio del mapa (20-12-2026)
 
+**Decisión del usuario: propuesta C, implementada en la v0.10.** Se construye por parcelas, el mapa está pregenerado en `assets/maps/mapa.scn` y las partidas antiguas se migran solas.
+
 Imágenes: `Mapa A.jpg`, `Mapa B.jpg` y `Mapa C.jpg`, cada una con plano, mapa vacío y mapa completo, y `Mapas vista de juego.jpg`, que muestra cómo se ve cada propuesta con el zoom del juego. Las maquetas se generan con `mockups/map_study.tscn`.
 
 ## 1. Diagnóstico del mapa actual

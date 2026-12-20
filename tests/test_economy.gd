@@ -19,19 +19,19 @@ func _initialize() -> void:
 	# Mapa y construcción
 	var c := Company.create()
 	c.rng.seed = 5
-	var row: int = c.road_row()
-	var cell := Vector2i(16, row - 3)
-	check(c.placement("alimentacion", cell, 0) == "ok", "fábrica junto a la carretera: verde")
-	check(c.placement("alimentacion", Vector2i(16, row - 1), 0) == "ocupado", "encima de la carretera: rojo")
-	check(c.placement("alimentacion", Vector2i(2, 2), 0) == "fuera", "zona bloqueada: rojo")
-	var far: Dictionary = c.placement_info("alimentacion", Vector2i(16, 15), 0)
-	check(str(far["status"]) == "ok_camino" and (far["path"] as Array).size() == 6 and int(far["cost"]) == 500 + 6 * 10, "lejos de la carretera: se construirá el tramo (%s, %d)" % [far["status"], (far["path"] as Array).size()])
+	var cell := Vector2i(5, 5)
+	check(c.plot_at(cell)["id"] == "A1" and c.placement("alimentacion", cell, 0) == "ok", "parcela A1 libre: verde")
+	check(c.placement("alimentacion", Vector2i(24, 5), 0) == "fuera", "sobre la avenida no hay parcela")
+	check(c.placement("alimentacion", Vector2i(26, 5), 0) == "zona", "distrito industrial cerrado")
+	check(c.placement("alimentacion", Vector2i(4, 11), 0) == "no_cabe", "una fábrica no cabe en una parcela pequeña")
+	check(c.placement("almacen", Vector2i(4, 11), 0) == "ok", "un almacén sí cabe en la pequeña")
 	check(c.placement("limpieza", cell, 0) == "nivel", "limpieza bloqueada hasta nivel 5")
-	var fb: Dictionary = c.place("alimentacion", cell, 0, "agro", "expres")
-	check(not fb.is_empty() and c.coins == 1000, "construye alimentación (500)")
-	check(c.placement("golosinas", Vector2i(22, row - 3), 0) == "limite", "nivel 1: una sola fábrica")
-	var road: Dictionary = c.place("carretera", Vector2i(30, row - 1), 0)
-	check(not road.is_empty() and c.connected_roads().has(Vector2i(30, row - 1)), "carretera conectada")
+	var fb: Dictionary = c.place("alimentacion", Vector2i(6, 6), 0, "agro", "expres")
+	check(not fb.is_empty() and c.coins == 1000 and fb["plot"] == "A1" and fb["cell"] == Vector2i(3, 4), "construye alimentación (500) en su parcela")
+	check(c.placement("alimentacion", cell, 0) == "limite" or c.placement("almacen", cell, 0) == "ocupado", "la parcela queda ocupada")
+	check(c.placement("golosinas", Vector2i(10, 5), 0) == "limite", "nivel 1: una sola fábrica")
+	check(c.road_side(fb) == Vector2i(0, 1) and c.has_road_access(fb), "la parcela da a la calle por el sur")
+	check(c.road_cells().has(Vector2i(24, 5)) and c.road_cells()[Vector2i(0, 1)] == "hw", "calles fijas y autovía")
 	var f: Dictionary = fb["factory"]
 	check(c.puestos_for(f, "produccion") == 1 and c.puestos_for(f, "recepcion") == 1, "nivel 1: un puesto por sección")
 	check(c.workers() == 0, "empieza sin trabajadores")
@@ -72,7 +72,7 @@ func _initialize() -> void:
 
 	# Envío parcial: con parte de un pedido se puede empaquetar
 	var cpar := Company.create()
-	var bpar: Dictionary = cpar.place("golosinas", Vector2i(16, cpar.road_row() - 3), 0, "dulcemix", "expres")
+	var bpar: Dictionary = cpar.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")
 	var fpar: Dictionary = bpar["factory"]
 	fpar["orders"] = [{"client": "Kiosco", "need": [6, 4, 0, 0], "unit_price": 7.0, "xp": 20, "packed": false}]
 	fpar["products"] = [5, 0, 0, 0]
@@ -84,17 +84,14 @@ func _initialize() -> void:
 	fpar["products"] = [2, 0, 0, 0]
 	check(cpar.partial_take(fpar).is_empty(), "parcial: con menos de 4 útiles no")
 
-	# Carretera automática y conexión posterior
+	# Parcelas: E4 da al norte, las especiales solo admiten su instalación
 	var c4 := Company.create()
-	var b4: Dictionary = c4.place("golosinas", Vector2i(18, 15), 0, "dulcemix", "expres")
-	check(not b4.is_empty() and c4.has_road_access(b4) and c4.buildings.size() > 1, "construir lejos crea la carretera (%d tramos)" % (c4.buildings.size() - 1))
-	check(c4.road_side(b4) != Vector2i.ZERO, "lado de la carretera detectado")
-	var b5: Dictionary = c4.place("almacen", Vector2i(28, 15), 0, "", "", false)
-	check(not b5.is_empty() and not c4.has_road_access(b5), "sin conectar si se pide")
-	check(c4.connect_road(b5) > 0 and c4.has_road_access(b5), "CONECTAR CARRETERA después")
-	c4.coins = 5000
-	var b6: Dictionary = c4.place("almacen", Vector2i(31, c4.road_row() - 2), 0)
-	check(c4.road_side(b6) == Vector2i(0, 1), "junto a la principal: carretera al sur")
+	c4.coins = 50000
+	var b4: Dictionary = c4.place("golosinas", Vector2i(32, 22), 0, "dulcemix", "expres")
+	check(not b4.is_empty() and b4["plot"] == "E4" and c4.road_side(b4) == Vector2i(0, -1), "parcela E4 mira al norte")
+	c4.unlock_all = true
+	check(c4.placement("almacen", Vector2i(40, 29), 0) == "no_cabe" and c4.placement("logistica", Vector2i(40, 29), 0) == "ok", "la parcela logística solo admite el centro logístico")
+	check(c4.free_plots_for("tren").size() == 1, "una sola terminal de tren")
 	var sup: Dictionary = Catalog.factory_type("jugueteria")["suppliers"][0]
 	var toy_chk := ReceptionCheck.new(1, 20000, 1, -1, 3, -1, false)
 	var toy_bad: int = 0
@@ -105,29 +102,23 @@ func _initialize() -> void:
 	check(toy_bad == 3 and toy_exp == 0, "práctica de juguetes: cajas rotas y mojadas, ninguna caducada")
 	check(float(sup["expired_rate"]) == 0.0 and not bool(Catalog.factory_type("jugueteria")["expires"]), "los juguetes no caducan")
 
-	# Río, mar y puerto
+	# Mar y puerto
 	var cp := Company.create()
 	cp.rng.seed = 9
 	cp.coins = 100000
-	check(cp.is_water(Vector2i(34, 5)) and not cp.is_sea(Vector2i(34, 5)) and cp.is_sea(Vector2i(20, 40)) and cp.is_sea(Vector2i(45, 30)) and not cp.is_water(Vector2i(20, 20)) and not cp.is_water(Vector2i(31, 18)), "canal al este y mar al sur")
-	check(cp.is_sea(Vector2i(20, cp.open_rect().end.y)), "el mar toca el terreno: sin zona intermedia")
-	cp.unlock_all = true
-	check(cp.placement("alimentacion", Vector2i(34, 16), 0) == "agua", "no se construye en el agua")
-	var br: Dictionary = cp.placement_info("carretera", Vector2i(34, 10), 0)
-	check(str(br["status"]) == "ok" and int(br["cost"]) == 60, "carretera sobre el agua = puente")
-	cp.unlock_all = false
-	check(cp.placement("puerto", Vector2i(24, 31), 0) == "nivel", "puerto bloqueado hasta nivel 10")
+	check(cp.is_sea(Vector2i(20, 41)) and not cp.is_water(Vector2i(20, 40)) and not cp.is_water(Vector2i(20, 20)), "el mar empieza en la fila 41")
+	check(cp.placement("puerto", Vector2i(30, 39), 0) == "nivel", "puerto bloqueado hasta nivel 10")
 	var xp10: int = 0
 	for i: int in 9:
 		xp10 += int(Catalog.data()["levels_xp"][i])
 	cp.add_xp(xp10)
 	check(cp.level == 10 and xp10 <= 6000, "nivel 10 con %d exp (relativamente rápido)" % xp10)
-	check(cp.placement("puerto", Vector2i(20, 20), 0) == "orilla", "puerto lejos del agua: no")
-	var fp: Dictionary = cp.place("alimentacion", Vector2i(16, cp.road_row() - 3), 0, "agro", "expres")
+	check(cp.placement("puerto", Vector2i(5, 5), 0) == "no_cabe", "el puerto solo va en el muelle")
+	var fp: Dictionary = cp.place("alimentacion", Vector2i(5, 5), 0, "agro", "expres")
 	var ff: Dictionary = fp["factory"]
-	var pb: Dictionary = cp.place("puerto", Vector2i(24, 31), 0)
-	check(not pb.is_empty() and pb["quay"] == Vector2i(0, 1) and cp.has_road_access(pb), "puerto en primera línea de mar, muelle al sur y con carretera")
-	check(cp.placement("puerto", Vector2i(16, 31), 0) == "un_puerto", "solo un puerto")
+	var pb: Dictionary = cp.place("puerto", Vector2i(30, 39), 0)
+	check(not pb.is_empty() and pb["quay"] == Vector2i(0, 1) and pb["plot"] == "PUERTO", "puerto en el muelle, mirando al mar")
+	check(cp.placement("puerto", Vector2i(26, 39), 0) == "ocupado", "solo un puerto")
 	var pp: Dictionary = pb["port"]
 	check(not Harbor.export_open(cp) and Harbor.contract(cp, pp, "ferry") != "", "sin barco no hay exportación; el ferry pide nivel 2")
 	check(Harbor.contract(cp, pp, "pequeno") == "" and str(pp["state"]) == "viaje" and Harbor.export_open(cp), "contrata el barco pequeño")
@@ -172,14 +163,21 @@ func _initialize() -> void:
 	var dp: Dictionary = JSON.parse_string(JSON.stringify(cp.to_dict()))
 	var cp2 := Company.from_dict(dp)
 	check(not cp2.port().is_empty() and cp2.port()["quay"] == Vector2i(0, 1) and str(cp2.port()["port"]["boat"]) == "ferry", "guardar y cargar el puerto")
-	# Partida antigua con un edificio sobre el río
-	var old := Company.create()
-	old.buildings.append({"uid": 50, "kind": "almacen", "cell": Vector2i(34, 16), "rot": 0})
-	check(old.relocate_off_water() == 1 and not old.rect_has_water(old.footprint("almacen", old.buildings[0]["cell"], 0)), "edificio antiguo sobre el agua se mueve a tierra")
-	# Puerto de una partida antigua (en la antigua dársena): se mueve a la costa
-	var oldp := Company.create()
-	oldp.buildings.append({"uid": 60, "kind": "puerto", "cell": Vector2i(29, 20), "rot": 0, "quay": Vector2i(0, -1), "port": Harbor.new_port()})
-	check(oldp.relocate_port_to_shore() and oldp.port_quay(oldp.footprint("puerto", oldp.port()["cell"], int(oldp.port()["rot"]))) != Vector2i.ZERO and oldp.has_road_access(oldp.port()), "puerto antiguo recolocado en la costa con carretera")
+	# Partida del mapa antiguo: los edificios pasan a parcelas y las carreteras desaparecen
+	var oldd: Dictionary = JSON.parse_string(JSON.stringify(cp.to_dict()))
+	oldd.erase("map_v")
+	oldd["buildings"].append({"uid": 90, "kind": "carretera", "cell": [16, 23], "rot": 0})
+	oldd["buildings"].append({"uid": 91, "kind": "almacen", "cell": [31, 22], "rot": 0})
+	for raw: Dictionary in oldd["buildings"]:
+		raw.erase("plot")
+	var mig := Company.from_dict(oldd)
+	var kinds: Array = []
+	var plots_ok: bool = true
+	for bm: Dictionary in mig.buildings:
+		kinds.append(bm["kind"])
+		plots_ok = plots_ok and bm.has("plot") and mig.fits(str(bm["kind"]), mig.plot(str(bm["plot"])))
+	check(not "carretera" in kinds and "almacen" in kinds and plots_ok and mig.pending_note != "", "migración al mapa por distritos")
+	check(str(mig.port()["plot"]) == "PUERTO" and mig.port()["quay"] == Vector2i(0, 1), "el puerto migrado va al muelle")
 
 	# Trabajadores
 	var cand: Array[Dictionary] = c.candidates()
@@ -202,8 +200,8 @@ func _initialize() -> void:
 	# Guardado
 	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
 	var c3 := Company.from_dict(d)
-	check(c3.factories().size() == 1 and c3.buildings.size() == 2 and c3.workers() == 1, "guardar y cargar")
-	check(c3.factories()[0]["cell"] == cell, "posición guardada")
+	check(c3.factories().size() == 1 and c3.buildings.size() == 1 and c3.workers() == 1, "guardar y cargar")
+	check(c3.factories()[0]["plot"] == "A1" and c3.factories()[0]["cell"] == Vector2i(3, 4), "parcela guardada")
 	# Tutorial: partida nueva empieza en el paso 0; partida antigua con fábricas lo da por hecho
 	check(Company.create().tutorial == 0, "partida nueva: tutorial al principio")
 	var old_save: Dictionary = d.duplicate(true)
@@ -216,7 +214,7 @@ func _initialize() -> void:
 	var cl := Company.create()
 	cl.coins = 10000000
 	cl.add_xp(100 + 250 + 450 + 700 + 600 + 700 + 850 + 1000 + 1200 + 3000 + 4000 + 5000)
-	var fl: Dictionary = cl.place("alimentacion", Vector2i(16, cl.road_row() - 3), 0, "dulcemix", "expres")["factory"]
+	var fl: Dictionary = cl.place("alimentacion", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
 	cl.stats["orders_shipped"] = 100
 	for lv: int in range(1, 6):
 		for s: String in Company.SECTIONS:
@@ -253,7 +251,7 @@ func _initialize() -> void:
 	check(Plant.maintain(cl, fl, "empaquetado") and Plant.wear(fl, "empaquetado") == 0.0, "mantenimiento: desgaste a cero")
 	check(Plant.hire_mechanic(cl, fl, "Rosa") and not (fl["mechanic"] as Dictionary).is_empty(), "contrata al equipo de mantenimiento")
 	var low := Company.create()
-	var fl2: Dictionary = low.place("alimentacion", Vector2i(16, low.road_row() - 3), 0, "dulcemix", "expres")["factory"]
+	var fl2: Dictionary = low.place("alimentacion", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
 	fl2["wear"]["produccion"] = 99.0
 	Plant.add_wear(low, fl2, "produccion", 5.0)
 	check((fl2["fault"] as Dictionary).is_empty(), "sin averías antes del nivel 4 de empresa")

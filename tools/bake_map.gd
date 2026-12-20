@@ -1,0 +1,32 @@
+extends Node
+## Hornea el escenario fijo del mapa (MapScenery) en assets/maps/mapa.scn con las mallas fusionadas.
+## Uso: xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy res://tools/bake_map.tscn
+## Repetir cada vez que cambie el mapa en data/economy.json o el dibujo de MapScenery/SiteArt.
+
+
+func _ready() -> void:
+	var t0: int = Time.get_ticks_msec()
+	var raw: Node3D = MapScenery.new().build()
+	add_child(raw)
+	var nodes: int = raw.find_children("*", "", true, false).size()
+	var baked: Node3D = MeshBaker.bake(raw)
+	raw.queue_free()
+	_own(baked, baked)
+	var ps := PackedScene.new()
+	var err: int = ps.pack(baked)
+	var path: String = MapScenery.BAKED
+	err = maxi(err, ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS))
+	var verts: int = 0
+	for c: Node in baked.get_children():
+		if c is MeshInstance3D and str(c.name).begins_with("Chunk_"):
+			verts += ((c as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0) if ((c as MeshInstance3D).mesh as ArrayMesh).get_surface_count() > 0 else 0
+	print("BAKE %s: %d nodos -> %d nodos, %d vértices, %d ms (error %d)" % [path, nodes, baked.get_child_count(), verts, Time.get_ticks_msec() - t0, err])
+	baked.free()
+	get_tree().quit()
+
+
+func _own(n: Node, owner_node: Node) -> void:
+	for c: Node in n.get_children():
+		c.owner = owner_node
+		if c.scene_file_path == "":
+			_own(c, owner_node)

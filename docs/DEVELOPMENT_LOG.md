@@ -176,3 +176,28 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
   - Los decorados de las zonas bloquean la construcción (`map.props`).
   - Camiones a una escala común (2,4 u).
 - **Estudio del mapa:** `docs/PROPUESTA_MAPA.md` y la maqueta `mockups/map_study.tscn` (3 propuestas, vacías y completas). Lámina de niveles: `mockups/factory_tiers.tscn`.
+
+## 2026-12-20 — v0.10: mapa C «Distritos con plaza central»
+- **Mapa nuevo y fijo** (`data/economy.json` → `map`):
+  - Autovía al norte, plaza con rotonda (oficina central y feria de proveedores) y cuatro avenidas a cinco zonas:
+    - Alimentario (Nv 1).
+    - Plaza y avenidas (Nv 1).
+    - Verde (Nv 8).
+    - Logístico (Nv 10: mercado, centro logístico, terminal de tren y muelle del puerto).
+    - Industrial (Nv 15).
+  - Mar desde la fila 41, con muelle, bolardos, rompeolas y faro.
+- **Construcción por parcelas** (`Company.plot*`, `placement_info`, `place`):
+  - 31 parcelas: grandes 5×4 para fábricas, pequeñas 5×3 para almacenes y oficinas, y parcelas propias para el centro logístico, la terminal de tren y el puerto.
+  - Se acaban las carreteras a mano, los puentes y el «sin carretera»: toda parcela da a una calle y su lado de entrada orienta el interior de la fábrica.
+  - Nuevos estados: `fuera`, `zona`, `no_cabe` y `ocupado`.
+- **Mapa pregenerado y guardado en git:**
+  - `MapScenery` construye el escenario fijo (`scripts/game/map_scenery.gd`, `SiteArt`).
+  - `tools/bake_map.tscn` lo fusiona con `MeshBaker` en `assets/maps/mapa.scn`: de 4.083 nodos a 266 y de unas 2.300 a 38 llamadas de dibujo. El juego solo carga esa escena.
+  - Hay que volver a hornear cada vez que cambie el mapa.
+- **En el mapa:**
+  - Las parcelas libres se iluminan en verde al construir; tocar una parcela libre muestra lo que cabe en ella.
+  - Los distritos cerrados llevan un velo gris y un cartel con su nivel.
+  - Los camiones van por las calles reales hasta la entrada de cada fábrica, circulando por la derecha.
+  - Un tren de mercancías llega a la terminal; el barco entra y sale del muelle.
+  - De día y de noche, se encienden las ventanas de la ciudad del fondo.
+- **Migración:** las partidas anteriores (`map_v` < 3) llevan sus edificios a parcelas compatibles, primero en los distritos abiertos, y el puerto al muelle. Las carreteras, árboles y setos desaparecen. Al entrar sale un aviso.
