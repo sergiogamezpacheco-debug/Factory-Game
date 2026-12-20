@@ -226,6 +226,7 @@ static func move_container(c: Company, item: Dictionary) -> void:
 			var f: Dictionary = fb["factory"]
 			var bd: Dictionary = boat(b)
 			(f["orders"] as Array).erase(o)
+			c.stat("exports")
 			p["loaded"] = int(p["loaded"]) + order_boxes(o)
 			(p["voyages"] as Array).append({"uid": int(item["uid"]), "client": o["client"], "units": _units(o),
 					"value": c.order_value(f, o), "xp": int(o["xp"]), "eta": c.now() + float(bd["cycle"]) * 0.6})
@@ -289,6 +290,7 @@ static func _depart(c: Company, p: Dictionary) -> void:
 	p["wait"] = 0.0
 	p["late_paid"] = false
 	p["dock_damage"] = 0.0
+	c.stat("boat_departures")
 	c.message.emit("%s zarpa. Vuelve en %d s" % [bd["name"], int(bd["cycle"])])
 	c.changed.emit()
 

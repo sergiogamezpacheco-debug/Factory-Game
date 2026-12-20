@@ -145,3 +145,34 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
 - **Vibración** solo con el móvil en silencio o en vibración (`Sfx.ringer_mode` vía `AndroidRuntime` → `AudioManager.getRingerMode`), en aciertos y fallos; desactivable en Ajustes.
 - **Música:** por defecto la pista C (Marimba alegre).
 - Corregido un `add_child` duplicado en el vertido de golosinas.
+
+## 2026-12-20 — v0.9: niveles con aspecto, averías, misiones y logros, iconos y sonidos
+- **Niveles de fábrica 1-6** (`scripts/logic/plant.gd`, `Plant`), al estilo del ayuntamiento de Clash of Clans:
+  - Cada sección tiene su propio nivel, que no puede superar el de la fábrica. Para subir la fábrica hacen falta todas las secciones a su nivel, nivel de empresa y pedidos enviados.
+  - Las mejoras llevan obra con tiempo (0 / 10 / 30 / 60 / 120 min). Durante la obra la fábrica trabaja al 50 %, se ve un andamio en el mapa y se puede acelerar con gemas.
+  - Cada nivel de sección suma un 12 % de velocidad y más puestos.
+  - Aspecto en el mapa (`Build.factory_tiered`): Taller (Nv 1-2), Fábrica (3-4), Industria (5) y Automatizada (6).
+  - **Automatización:** una sección a nivel 6 lleva un robot que trabaja solo, gasta electricidad y deja un único puesto de persona (los demás trabajadores se recolocan). Sin equipo de mantenimiento, los robots se desgastan el doble.
+- **Averías** (desde el nivel 4 de empresa):
+  - El desgaste sube al trabajar. A partir del 80 % hay riesgo de avería: leve (sección al 50 %), media (sección parada) o grave (parada y se pierde un 10 % de la mercancía).
+  - Se reparan con el minijuego de tornillos (`RepairGame`) o con un técnico, que cuesta monedas y tarda un rato.
+  - Prevención: revisión de cada sección y mecánico por fábrica, que repara solo y reduce el desgaste a la mitad.
+  - Avisos: humo negro en la chimenea, baliza roja dentro de la fábrica, sonido y doble vibración.
+- **Misiones y logros** (`scripts/logic/goals.gd`, `Goals`), con botón de trofeo y punto rojo en la barra superior:
+  - 3 misiones diarias por fecha, con objetivo según tu nivel; completar las 3 da +5 gemas.
+  - Cadena semanal de 5 pasos con temática que rota (dulce, logística, crecimiento).
+  - 12 logros con bronce, plata y oro (dos de ellos secretos).
+  - Contadores guardados en `Company.stats`.
+- **Iconos sobre las fábricas en el mapa:** burbujas que flotan con avería, obra (cuenta atrás), listo para enviar, mercancía esperando, sin trabajador, mejora disponible o fábrica parada. Al tocar una, se abre la ventana que lo resuelve.
+- **Sonidos** (`tools/make_sfx2.py`), 22 nuevos:
+  - Interfaz: ventanas y giro al colocar.
+  - Mapa: claxon de los camiones, sirena del barco, ambiente de día con pájaros y de noche con grillos.
+  - Fábrica: zumbido de la cinta.
+  - Minijuegos: un sonido propio en cada uno y combo de aciertos.
+  - Progreso y averías: caja registradora al cobrar, logro, misión, chispazo de avería y reparación.
+  - Los efectos varían de tono ±3 %.
+- **Mapa:**
+  - Se ve igual con y sin «Desbloquear todo»; desbloquear solo permite construir.
+  - Los decorados de las zonas bloquean la construcción (`map.props`).
+  - Camiones a una escala común (2,4 u).
+- **Estudio del mapa:** `docs/PROPUESTA_MAPA.md` y la maqueta `mockups/map_study.tscn` (3 propuestas, vacías y completas). Lámina de niveles: `mockups/factory_tiers.tscn`.

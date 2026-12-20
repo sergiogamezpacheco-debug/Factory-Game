@@ -21,6 +21,9 @@ var env: Environment
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
 var animated: Dictionary = {}
+## Burbujas de aviso sobre las fábricas: uid -> {node, holder, key, panel, label}.
+var icons: Dictionary = {}
+var _disc_cache: Dictionary = {}
 var _spawn_t: float = 0.0
 var _check_t: float = 0.0
 var _t: float = 0.0
@@ -71,12 +74,13 @@ func _sign(at: Vector2, text: String) -> void:
 
 ## Zonas que tiene props (para que el mapa no ponga árboles encima).
 static func prop_rects() -> Array[Rect2i]:
-	return [Rect2i(2, 13, 10, 10), Rect2i(15, 4, 18, 6), Rect2i(37, 2, 9, 12)]
+	var out: Array[Rect2i] = []
+	for r: Array in Catalog.data()["map"].get("props", []):
+		out.append(Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])))
+	return out
 
 
 func _zones() -> void:
-	if company.unlock_all:
-		return
 	var locked: Array = Catalog.data()["map"]["locked"]
 	for z: Dictionary in locked:
 		var r: Array = z["rect"]
@@ -168,7 +172,7 @@ func _flowers() -> void:
 	var cl: Array[Color] = []
 	var palette: Array[Color] = [Color("ff6fa8"), Color("ffd21f"), Color("ffffff"), Color("b07cff"), Color("ff7b54")]
 	var n: int = company.map_size()
-	var o: Rect2i = company.open_rect()
+	var o: Rect2i = company.base_open_rect()
 	var centers: Array[Vector2] = []
 	for i: int in 70:
 		centers.append(Vector2(rng.randf_range(-8.0, n + 8.0), rng.randf_range(-8.0, n + 8.0)))
@@ -254,6 +258,11 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		n.add_child(sm)
 		sm.name = "Smoke"
 		smokes.append({"node": sm, "uid": int(bd["uid"])})
+	if bd.has("factory"):
+		icons[int(bd["uid"])] = {"node": n, "holder": null, "key": "", "panel": "", "label": null}
+		_update_icon(int(bd["uid"]))
+		if Plant.building(bd["factory"]):
+			_scaffold(n, bd)
 	var uid: int = int(bd["uid"])
 	if uid == company.last_built and not animated.has(uid) and str(bd["kind"]) not in ["carretera", "arbol", "seto"]:
 		animated[uid] = true
@@ -301,6 +310,8 @@ func _build_anim(n: Node3D, bd: Dictionary) -> void:
 	var tw := site.create_tween()
 	tw.tween_property(jib, "rotation:y", PI * 0.8, 1.6)
 	tw.tween_callback(func() -> void:
+		if not is_instance_valid(dust) or not is_instance_valid(n):
+			return
 		dust.emitting = false
 		var up := n.create_tween()
 		up.tween_property(n, "scale", Vector3.ONE, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -337,6 +348,116 @@ func _confetti(at: Vector3) -> void:
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+# ---------------------------------------------------------------- iconos sobre las fábricas
+func _disc(col: Color) -> Texture2D:
+	var key: String = col.to_html()
+	if _disc_cache.has(key):
+		return _disc_cache[key]
+	var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	for y: int in 96:
+		for x: int in 96:
+			var d: float = Vector2(x - 47.5, y - 47.5).length()
+			if d < 46.0:
+				img.set_pixel(x, y, col if d > 38.0 else Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	_disc_cache[key] = tex
+	return tex
+
+
+func _update_icon(uid: int) -> void:
+	if not icons.has(uid):
+		return
+	var e: Dictionary = icons[uid]
+	var n: Node3D = e["node"]
+	if not is_instance_valid(n):
+		icons.erase(uid)
+		return
+	var b: Dictionary = company.factory_by_uid(uid)
+	if not b.has("factory"):
+		return
+	var ic: Dictionary = Plant.map_icon(company, b["factory"])
+	var key: String = str(ic.get("icon", ""))
+	if e["label"] != null and is_instance_valid(e["label"]) and key == "⏳":
+		(e["label"] as Label3D).text = str(ic["text"])
+	if key == str(e["key"]):
+		return
+	e["key"] = key
+	e["panel"] = str(ic.get("panel", ""))
+	if e["holder"] != null and is_instance_valid(e["holder"]):
+		(e["holder"] as Node3D).queue_free()
+	e["holder"] = null
+	e["label"] = null
+	if key == "":
+		return
+	var h := Node3D.new()
+	n.add_child(h)
+	h.position = Vector3(0, 6.4, 0)
+	h.set_meta("y", 6.4)
+	h.set_meta("ph", float(uid) * 1.7)
+	h.rotation.y = -n.rotation.y
+	var sp := Sprite3D.new()
+	sp.texture = _disc(ic["color"])
+	sp.pixel_size = 0.042
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.shaded = false
+	h.add_child(sp)
+	var toward: Vector3 = Vector3(sin(PI / 4.0) * cos(deg_to_rad(52.0)), sin(deg_to_rad(52.0)), cos(PI / 4.0) * cos(deg_to_rad(52.0))) * 0.6
+	match key:
+		"🚚":
+			Kit.m3("truck", h, toward + Vector3(0, -0.35, 0), 0.26, -PI / 4.0)
+		"📦":
+			Kit.m3("box", h, toward + Vector3(0, -0.45, 0), 1.2, PI / 4.0)
+		"👷":
+			Kit.m3("worker_idle", h, toward + Vector3(0, -0.8, 0), 1.1, PI / 4.0)
+		"⬆":
+			var head := Build.cyl(h, 0.6, 0.6, toward + Vector3(0, 0.0, 0), Color("3fcf5e"), 0.0, 4)
+			head.rotation.y = PI / 4.0
+			Build.slab(h, Vector3(0.36, 0.6, 0.36), toward + Vector3(0, -0.6, 0), Color("3fcf5e"))
+		_:
+			var t: String = {"⚠": "!", "💤": "Zz", "⏳": str(ic.get("text", ""))}.get(key, "!")
+			var l := Kit.label3(h, t, toward, 150 if key == "⚠" else (90 if key == "💤" else 54), ic["color"] if key != "⏳" else Color("1d2b5e"))
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.outline_size = 10 if key != "⏳" else 0
+			l.outline_modulate = Color("1d2b5e") if key == "⚠" else Color.WHITE
+			if key == "⏳":
+				e["label"] = l
+	e["holder"] = h
+
+
+## Burbuja tocada en la pantalla: {uid, panel} o {}.
+func icon_hit(p: Vector2, cam: Camera3D) -> Dictionary:
+	var best: Dictionary = {}
+	var bd: float = 60.0
+	for uid: int in icons:
+		var e: Dictionary = icons[uid]
+		if e["holder"] == null or not is_instance_valid(e["holder"]):
+			continue
+		var q: Vector2 = cam.unproject_position((e["holder"] as Node3D).global_position)
+		if q.distance_to(p) < bd:
+			bd = q.distance_to(p)
+			best = {"uid": uid, "panel": e["panel"]}
+	return best
+
+
+## Andamio fijo mientras dura la obra de mejora.
+func _scaffold(n: Node3D, bd: Dictionary) -> void:
+	var s: Array = Catalog.item(str(bd["kind"]))["size"]
+	var w: float = float(s[0]) * ms.cell_size()
+	var d: float = float(s[1]) * ms.cell_size()
+	for x: float in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
+		for z: float in [-d / 2.0 + 0.3, d / 2.0 - 0.3]:
+			Build.slab(n, Vector3(0.1, 3.6, 0.1), Vector3(x, 0, z), Color("ffb020"))
+	for y: float in [1.2, 2.4, 3.6]:
+		Build.slab(n, Vector3(w - 0.4, 0.08, 0.1), Vector3(0, y, d / 2.0 - 0.3), Color("ffb020"))
+		Build.slab(n, Vector3(0.1, 0.08, d - 0.4), Vector3(w / 2.0 - 0.3, y, 0), Color("ffb020"))
+	Build.slab(n, Vector3(0.25, 5.5, 0.25), Vector3(w / 2.0 + 0.5, 0, -d / 2.0 + 0.5), Color("ffc928"))
+	var jib := Kit.box3(n, Vector3(4.5, 0.2, 0.25), Vector3(w / 2.0 - 1.2, 5.5, -d / 2.0 + 0.5), Color("ffc928"))
+	var tw := jib.create_tween().set_loops()
+	tw.tween_property(jib, "rotation:y", 0.8, 3.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(jib, "rotation:y", -0.4, 3.0).set_trans(Tween.TRANS_SINE)
 
 
 # ---------------------------------------------------------------- vehículos
@@ -400,11 +521,13 @@ func _spawn_vehicle() -> void:
 		else:
 			pts.insert(0, cw(Vector2(-12 if path[0].x < n / 2 else n + 12, row + 0.5)))
 		col = Color("ffffff") if delivering else Color("ff8c1f")
+		if rng.randf() < 0.2:
+			Sfx.play("horn")
 	else:
 		var left: bool = rng.randf() < 0.5
 		var lane: float = 0.3 if left else 0.7
 		pts = [cw(Vector2(-14 if left else n + 14, row + lane)), cw(Vector2(n + 14 if left else -14, row + lane))]
-	var v: Node3D = Kit.m3("truck", self, pts[0], 0.36 if col != Color.WHITE else 0.3)
+	var v: Node3D = Kit.m3("truck", self, pts[0], 0.42)
 	vehicles.append({"node": v, "pts": pts, "i": 0, "speed": rng.randf_range(4.5, 6.5)})
 
 
@@ -463,6 +586,7 @@ func update_daytime() -> void:
 	for nd: Node3D in night_nodes:
 		if is_instance_valid(nd):
 			nd.visible = ph == "noche"
+	Sfx.ambient("amb_night" if ph == "noche" else "amb_day")
 	for nd: Node in get_tree().get_nodes_in_group("night_light"):
 		(nd as Node3D).visible = ph != "dia"
 	if beam != null:
@@ -508,6 +632,7 @@ func _port_boat() -> void:
 	var far: Vector3 = near + Vector3(quay.x, 0, quay.y) * 40.0 + Vector3(25.0, 0, 0)
 	if travel_boat == null:
 		travel_boat = Kit.m3(str(bd["model"]), self, far, 1.0)
+		Sfx.play("ship")
 	travel_boat.visible = true
 	var pos: Vector3 = far.lerp(near, k)
 	var dir: Vector3 = (near - far).normalized() * (1.0 if arriving else -1.0)
@@ -530,9 +655,20 @@ func _process(delta: float) -> void:
 				continue
 			var node: CPUParticles3D = s["node"]
 			var b: Dictionary = company.factory_by_uid(int(s["uid"]))
-			node.emitting = b.has("factory") and chain_active(b["factory"])
+			node.emitting = b.has("factory") and (chain_active(b["factory"]) or not (b["factory"].get("fault", {}) as Dictionary).is_empty())
+			if b.has("factory"):
+				var broken: bool = not (b["factory"].get("fault", {}) as Dictionary).is_empty()
+				var mesh_mat: StandardMaterial3D = (node.mesh as SphereMesh).material
+				mesh_mat.albedo_color = Color(0.2, 0.2, 0.22, 0.85) if broken else Color(0.92, 0.92, 0.95, 0.75)
+		for uid: int in icons.keys():
+			_update_icon(uid)
 		update_daytime()
 		_port_boat()
+	for uid: int in icons:
+		var hh: Variant = icons[uid]["holder"]
+		if hh != null and is_instance_valid(hh):
+			var h3 := hh as Node3D
+			h3.position.y = float(h3.get_meta("y")) + sin(_t * 3.0 + float(h3.get_meta("ph"))) * 0.18
 	for g: Node3D in gulls:
 		var c: Vector2 = g.get_meta("c")
 		var a: float = _t * 0.35 + float(g.get_meta("ph"))

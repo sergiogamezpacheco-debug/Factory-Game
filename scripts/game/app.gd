@@ -10,6 +10,16 @@ var lab_type: String = "alimentacion"
 
 func _ready() -> void:
 	add_to_group("app")
+	Game.company.breakdown.connect(func(_s: String) -> void:
+		Sfx.play("breakdown")
+		Sfx.vibrate_double())
+	Game.company.message.connect(func(t: String) -> void:
+		if t.contains("ha pagado"):
+			Sfx.play("cash"))
+	Game.company.goal_done.connect(func(t: String) -> void:
+		Sfx.play("achievement" if t.begins_with("¡Logro") else "mission")
+		if screen != null:
+			screen.toast(t))
 	show_map()
 
 
@@ -69,6 +79,8 @@ func _ask_quit() -> void:
 
 func _open(s: Screen) -> void:
 	s.app = self
+	Sfx.hum(false)
+	Sfx.ambient("")
 	if screen != null:
 		screen.queue_free()
 	screen = s

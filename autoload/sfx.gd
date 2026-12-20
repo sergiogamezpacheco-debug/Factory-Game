@@ -7,6 +7,9 @@ const CFG: String = "user://ajustes.cfg"
 
 var music: AudioStreamPlayer
 var loop_player: AudioStreamPlayer
+var amb_player: AudioStreamPlayer
+var hum_player: AudioStreamPlayer
+var _amb: String = ""
 var pool: Array[AudioStreamPlayer] = []
 var cache: Dictionary = {}
 var track: String = "marimba"
@@ -31,6 +34,12 @@ func _ready() -> void:
 	loop_player = AudioStreamPlayer.new()
 	loop_player.volume_db = -12.0
 	add_child(loop_player)
+	amb_player = AudioStreamPlayer.new()
+	amb_player.volume_db = -19.0
+	add_child(amb_player)
+	hum_player = AudioStreamPlayer.new()
+	hum_player.volume_db = -24.0
+	add_child(hum_player)
 	for i: int in 6:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -5.0
@@ -115,12 +124,16 @@ func set_sfx(on: bool) -> void:
 	_save()
 	if not on:
 		loop(false)
+		ambient("")
+		hum(false)
 
 
 ## Efecto corto. No repite el mismo sonido más de una vez cada 60 ms.
-func play(name: String, pitch: float = 1.0) -> void:
+func play(name: String, pitch: float = -1.0) -> void:
 	if not sfx_on:
 		return
+	if pitch < 0.0:
+		pitch = randf_range(0.97, 1.03)
 	var now: int = Time.get_ticks_msec()
 	if now - int(_last_play.get(name, -1000)) < 60:
 		return
@@ -162,3 +175,40 @@ func watch(level: int, coins: int) -> void:
 		play("coin")
 	last_level = level
 	last_coins = coins
+
+
+## Ambiente de fondo en bucle (amb_sea, amb_day, amb_night); "" lo apaga.
+func ambient(name: String) -> void:
+	if name == _amb and (amb_player.playing or name == ""):
+		return
+	_amb = name
+	if name == "" or not sfx_on:
+		amb_player.stop()
+		return
+	var st := _stream(name) as AudioStreamOggVorbis
+	if st == null:
+		return
+	st.loop = true
+	amb_player.stream = st
+	amb_player.play()
+
+
+## Zumbido de la cinta mientras hay trabajadores trabajando.
+func hum(on: bool) -> void:
+	if not on or not sfx_on:
+		hum_player.stop()
+		return
+	if hum_player.playing:
+		return
+	var st := _stream("sfx_belt") as AudioStreamOggVorbis
+	if st == null:
+		return
+	st.loop = true
+	hum_player.stream = st
+	hum_player.play()
+
+
+## Doble pulso (avería).
+func vibrate_double() -> void:
+	vibrate(60)
+	get_tree().create_timer(0.15).timeout.connect(func() -> void: vibrate(60))

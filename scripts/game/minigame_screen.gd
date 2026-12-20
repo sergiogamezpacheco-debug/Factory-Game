@@ -167,6 +167,8 @@ func end_game(reason: String) -> void:
 	finished = true
 	Sfx.loop(false)
 	Sfx.play("stars")
+	if self is LoadingScreen:
+		Sfx.play("truck")
 	var r: Dictionary = results()
 	await get_tree().create_timer(0.7).timeout
 	var col := Kit.modal(ui, reason)
@@ -206,9 +208,42 @@ func plane_point(p: Vector2, y: float) -> Vector3:
 	return o + d * ((y - o.y) / d.y)
 
 
+var _streak: int = 0
+
+
+## Sonido propio de cada minijuego al acertar.
+func themed_sfx() -> String:
+	if self is ReceptionScreen:
+		return "box"
+	if self is PackingScreen:
+		return "tape"
+	if self is LoadingScreen:
+		return "box"
+	if self is FillingScreen:
+		return "bubble"
+	if self is CraftScreen:
+		return "plop"
+	if self is CraneScreen:
+		return "ratchet"
+	return ""
+
+
 func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
-	Sfx.play(("perfect" if t.contains("erfect") or t.contains("¡Justo") else "good") if good else "bad")
+	var perfect: bool = good and (t.contains("erfect") or t.contains("¡Justo"))
+	Sfx.play(("perfect" if perfect else "good") if good else "bad")
+	if good and themed_sfx() != "":
+		Sfx.play(themed_sfx())
 	Sfx.vibrate(25 if good else 70)
+	_streak = _streak + 1 if good else 0
+	if _streak >= 3 and _streak % 3 == 0:
+		Sfx.play("combo%d" % clampi(_streak / 3, 1, 3))
+	if perfect:
+		company.stat("perfects")
+		company.stat("perfect_run")
+		if company.stat_value("perfect_run") == 3:
+			company.stat("perfect_streak3")
+	elif company != null:
+		company.stats["perfect_run"] = 0
 	var l := Kit.text(t, 44, Color("7dff8a") if good else Color("ff6b6b"), 12, Color("1d2b5e"))
 	ui.add_child(l)
 	l.reset_size()

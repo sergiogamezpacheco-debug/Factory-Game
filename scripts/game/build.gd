@@ -78,11 +78,11 @@ static func hall(parent: Node3D, left: String = "red", right: String = "yellow")
 
 
 ## Visual de un edificio del mapa, centrado en su huella (w x d metros).
-static func building(parent: Node, id: String, w: float, d: float) -> Node3D:
+static func building(parent: Node, id: String, w: float, d: float, level: int = 3) -> Node3D:
 	var n := Node3D.new()
 	parent.add_child(n)
 	if Catalog.is_factory(id):
-		_factory(n, id, w, d)
+		factory_tiered(n, id, w, d, level)
 		return n
 	match id:
 		"carretera":
@@ -196,7 +196,146 @@ static func _awning(n: Node3D, x: float, z: float, w: float, a: Color, b: Color)
 		s.rotation.x = 0.35
 
 
-static func _factory(n: Node3D, id: String, w: float, d: float) -> void:
+## Aspecto de la fábrica según su nivel (como el ayuntamiento de Clash of Clans):
+## Nv 1-2 «Taller», Nv 3-4 «Fábrica», Nv 5 «Industria», Nv 6 «Automatizada» (robots).
+static func tier_of(level: int) -> int:
+	return Plant.tier_of(level)
+
+
+static func _theme(id: String) -> Dictionary:
+	match id:
+		"alimentacion":
+			return {"wall": Color("f8f3ea"), "acc": Color("e8494f"), "ink": Color("ffffff"), "decor": "drink_zumo", "glass": Color("9fdcff")}
+		"golosinas":
+			return {"wall": Color("ffc2dc"), "acc": Color("a65be0"), "ink": Color("ffe14a"), "decor": "lollipop", "glass": Color("ffd6f2")}
+		"jugueteria":
+			return {"wall": Color("bfe3ff"), "acc": Color("2f74d8"), "ink": Color("ffffff"), "decor": "toy_teddy", "glass": Color("c8f0ff")}
+	var t: Dictionary = Catalog.factory_type(id)
+	var col := Color(str(t["color"]))
+	return {"wall": col.lightened(0.55), "acc": col, "ink": Color("ffffff"), "decor": "box", "glass": Color("9fdcff")}
+
+
+static func factory_tiered(n: Node3D, id: String, w: float, d: float, level: int) -> void:
+	var tier: int = tier_of(level)
+	if tier == 1:
+		_workshop(n, id, w, d)
+		return
+	_factory(n, id, w, d, tier == 4)
+	if tier >= 3:
+		_industry_upgrade(n, id, w, d, tier == 4)
+
+
+## Nv 1-2: taller pequeño de chapa con tejado a dos aguas en un solar de tierra.
+static func _workshop(n: Node3D, id: String, w: float, d: float) -> void:
+	var th: Dictionary = _theme(id)
+	var acc: Color = th["acc"]
+	slab(n, Vector3(w - 0.1, 0.1, d - 0.1), Vector3.ZERO, Color("d9c9a3"))
+	var hw: float = w * 0.52
+	var hd: float = d * 0.5
+	var hx: float = -w * 0.17
+	var hz: float = -d * 0.12
+	var front: float = hz + hd / 2.0
+	slab(n, Vector3(hw, 1.7, hd), Vector3(hx, 0.1, hz), Color("c9d0dc"))
+	for i: int in int(hw / 0.35):
+		slab(n, Vector3(0.06, 1.7, 0.03), Vector3(hx - hw / 2.0 + 0.18 + i * 0.35, 0.1, front + 0.01), Color("aab3c2"))
+	for sgn: float in [-1.0, 1.0]:
+		var r := Kit.box3(n, Vector3(hw + 0.3, 0.14, hd / 2.0 + 0.35), Vector3(hx, 2.15, hz + sgn * hd / 4.0), acc)
+		r.rotation.x = sgn * 0.52
+	slab(n, Vector3(1.5, 1.3, 0.05), Vector3(hx - 0.3, 0.1, front + 0.03), Color("8a94a8"))
+	for k: int in 5:
+		slab(n, Vector3(1.5, 0.03, 0.06), Vector3(hx - 0.3, 0.3 + k * 0.24, front + 0.04), Color("6b7186"))
+	cyl(n, 0.12, 1.2, Vector3(hx + hw / 2.0 - 0.4, 1.9, hz - 0.3), Color("9aa3b8"))
+	for px: float in [w / 2.0 - 2.4, w / 2.0 - 0.6]:
+		slab(n, Vector3(0.1, 1.6, 0.1), Vector3(px, 0.1, d / 2.0 - 0.5), Color("8a5a2b"))
+	slab(n, Vector3(2.1, 0.6, 0.08), Vector3(w / 2.0 - 1.5, 1.25, d / 2.0 - 0.5), acc)
+	var l := Kit.label3(n, str(Catalog.factory_type(id)["name"]).to_upper(), Vector3(w / 2.0 - 1.5, 1.55, d / 2.0 - 0.45), 34, th["ink"])
+	l.outline_modulate = acc.darkened(0.5)
+	for i: int in int(w / 0.5):
+		slab(n, Vector3(0.08, 0.6, 0.08), Vector3(-w / 2.0 + 0.2 + i * 0.5, 0.1, -d / 2.0 + 0.15), Color("b07a45"))
+	slab(n, Vector3(w - 0.3, 0.07, 0.05), Vector3(0, 0.45, -d / 2.0 + 0.15), Color("b07a45"))
+	Kit.m3("pallet", n, Vector3(w / 2.0 - 1.0, 0.1, -0.6), 0.6, 0.3)
+	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 1.1, 0.1, 0.6), 0.45, 0.1)
+	Kit.m3("barrel", n, Vector3(hx - hw / 2.0 - 0.5, 0.1, hz + 0.6), 0.5)
+	Kit.m3(str(th["decor"]), n, Vector3(hx + hw / 2.0 - 0.5, 2.0, hz + 0.3), 1.0, 0.4)
+	Kit.m3("worker_idle", n, Vector3(hx + 1.2, 0.1, front + 0.7), 0.7, 0.4)
+
+
+## Nv 5: planta superior acristalada, gran cartel en la azotea, bandera y un segundo muelle.
+## Nv 6: además, robots en el muelle, placas solares, subestación eléctrica y furgoneta de mantenimiento.
+static func _industry_upgrade(n: Node3D, id: String, w: float, d: float, robots: bool) -> void:
+	var th: Dictionary = _theme(id)
+	var acc: Color = th["acc"]
+	var hw: float = w - 2.4
+	var hd: float = d - 2.0
+	var hx: float = -0.9
+	var hz: float = -0.5
+	var top: float = 3.05
+	var gw: float = hw * 0.62
+	var gd: float = hd * 0.62
+	var gx: float = hx - hw * 0.12
+	slab(n, Vector3(gw + 0.2, 0.15, gd + 0.2), Vector3(gx, top, hz), Color("dfe6f0"))
+	slab(n, Vector3(gw, 1.25, gd), Vector3(gx, top + 0.15, hz), th["glass"])
+	for i: int in 5:
+		slab(n, Vector3(0.08, 1.25, gd + 0.04), Vector3(gx - gw / 2.0 + i * gw / 4.0, top + 0.15, hz), Color("ffffff"))
+	slab(n, Vector3(gw + 0.3, 0.18, gd + 0.3), Vector3(gx, top + 1.4, hz), acc)
+	for px: float in [gx - 1.0, gx + 1.0]:
+		slab(n, Vector3(0.08, 0.7, 0.08), Vector3(px, top + 1.58, hz - 0.2), Color("5d6679"))
+	slab(n, Vector3(3.0, 0.75, 0.12), Vector3(gx, top + 2.2, hz - 0.2), acc)
+	var l := Kit.label3(n, str(Catalog.factory_type(id)["name"]).to_upper(), Vector3(gx, top + 2.58, hz - 0.12), 60, th["ink"])
+	l.outline_modulate = acc.darkened(0.5)
+	for k: int in 6:
+		Kit.box3(n, Vector3(0.12, 0.12, 0.05), Vector3(gx - 1.35 + k * 0.54, top + 2.98, hz - 0.13), Color("fff3a0"), true)
+	cyl(n, 0.04, 2.4, Vector3(-w / 2.0 + 0.35, 0.12, d / 2.0 - 0.35), Color("dfe6f0"))
+	slab(n, Vector3(0.8, 0.5, 0.04), Vector3(-w / 2.0 + 0.77, 1.95, d / 2.0 - 0.35), acc)
+	slab(n, Vector3(0.08, 1.2, 1.1), Vector3(hx + hw / 2.0 + 0.01, 0.12, hz + 0.6), Color("4b5468"))
+	slab(n, Vector3(0.6, 0.12, 1.3), Vector3(hx + hw / 2.0 + 0.3, 1.3, hz + 0.6), Color("ffc928"))
+	if not robots:
+		Kit.m3("truck", n, Vector3(hx + hw / 2.0 + 1.25, 0.12, hz + 0.6), 0.42, PI / 2.0)
+		Kit.m3("worker_tablet", n, Vector3(hx + 0.8, 0.12, d / 2.0 - 0.9), 0.7, 0.2)
+		return
+	# --- Automatizada: placas solares, banda LED, robots, subestación y mantenimiento ---
+	for sx: float in [-1.0, 1.0]:
+		var p := Kit.box3(n, Vector3(gw * 0.42, 0.06, gd * 0.9), Vector3(gx + sx * (gw * 0.26), top + 1.68, hz), Color("1d3f8c"))
+		p.rotation.z = sx * 0.12
+	slab(n, Vector3(hw + 0.06, 0.08, hd + 0.06), Vector3(hx, 1.0, hz), Color("37d7ff"))
+	Kit.m3("conveyor_short", n, Vector3(hx + hw / 2.0 + 0.6, 0.12, d / 2.0 - 0.75), 0.6, PI / 2.0)
+	Kit.m3("arm_yellow", n, Vector3(hx + hw / 2.0 + 0.1, 0.12, d / 2.0 - 0.25), 0.42, 0.8)
+	Kit.m3("arm_blue", n, Vector3(hx + hw / 2.0 + 1.2, 0.12, d / 2.0 - 0.3), 0.42, -0.8)
+	Kit.m3("arm_red", n, Vector3(hx - 0.8, 0.12, d / 2.0 - 0.6), 0.42, 0.2)
+	Kit.m3("box", n, Vector3(hx + hw / 2.0 + 0.6, 0.55, d / 2.0 - 0.75), 0.3)
+	Kit.m3("truck", n, Vector3(hx + hw / 2.0 + 1.25, 0.12, hz + 0.3), 0.42, PI / 2.0)
+	# Subestación vallada con mástil de alta tensión (delante a la derecha)
+	var sx0: float = w / 2.0 - 0.6
+	var sz0: float = d / 2.0 - 0.6
+	slab(n, Vector3(0.95, 0.06, 0.9), Vector3(sx0, 0.12, sz0), Color("b8bfcc"))
+	slab(n, Vector3(0.55, 0.6, 0.45), Vector3(sx0 + 0.1, 0.18, sz0 + 0.05), Color("7c8798"))
+	for k: int in 3:
+		cyl(n, 0.04, 0.3, Vector3(sx0 - 0.05 + k * 0.15, 0.78, sz0 + 0.05), Color("f2f4f8"))
+	for a: Vector2 in [Vector2(-0.45, -0.42), Vector2(0.45, -0.42), Vector2(-0.45, 0.42), Vector2(0.45, 0.42)]:
+		slab(n, Vector3(0.04, 0.5, 0.04), Vector3(sx0 + a.x, 0.12, sz0 + a.y), Color("ffc928"))
+	var mast: Vector3 = Vector3(sx0 - 0.3, 0.12, sz0 - 0.25)
+	slab(n, Vector3(0.12, 3.2, 0.12), mast, Color("8a94a8"))
+	slab(n, Vector3(1.0, 0.06, 0.08), mast + Vector3(0, 2.7, 0), Color("8a94a8"))
+	slab(n, Vector3(0.7, 0.06, 0.08), mast + Vector3(0, 3.1, 0), Color("8a94a8"))
+	var bolt := Kit.label3(n, "⚡", mast + Vector3(0, 1.6, 0.15), 110, Color("ffd21f"))
+	bolt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bolt.outline_size = 18
+	bolt.outline_modulate = Color("2b2e3b")
+	# Furgoneta del equipo de mantenimiento
+	var van := Node3D.new()
+	n.add_child(van)
+	van.position = Vector3(-w / 2.0 + 0.8, 0.12, d / 2.0 - 0.5)
+	slab(van, Vector3(1.1, 0.55, 0.55), Vector3(0, 0.12, 0), Color("ffffff"))
+	slab(van, Vector3(1.12, 0.1, 0.57), Vector3(0, 0.35, 0), Color("ff8c1f"))
+	slab(van, Vector3(0.3, 0.3, 0.5), Vector3(0.45, 0.67, 0), Color("a8e4ff"))
+	for wx: float in [-0.35, 0.35]:
+		for wz: float in [-0.28, 0.28]:
+			var wh := cyl(van, 0.13, 0.1, Vector3(wx, 0.0, wz), Color("2b2e3b"), -1.0, 10)
+			wh.rotation.x = PI / 2.0
+			wh.position.y = 0.13
+
+
+static func _factory(n: Node3D, id: String, w: float, d: float, robots: bool = false) -> void:
 	var t: Dictionary = Catalog.factory_type(id)
 	var col := Color(str(t["color"]))
 	slab(n, Vector3(w - 0.1, 0.12, d - 0.1), Vector3.ZERO, Color("c3c9d4"))
@@ -262,6 +401,8 @@ static func _factory(n: Node3D, id: String, w: float, d: float) -> void:
 	slab(n, Vector3(1.6, 1.4, 0.08), Vector3(hx - 0.6, 0.12, front + 0.01), Color("4b5468"))
 	for x: float in [hx + 0.9, hx + 1.9]:
 		slab(n, Vector3(0.7, 0.55, 0.06), Vector3(x, 0.8, front + 0.01), Color("a8e4ff"))
+	if robots:
+		return
 	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 0.8, 0.12, d / 2.0 - 0.7), 0.5, 0.2)
 	Kit.m3("worker_idle", n, Vector3(-w / 2.0 + 0.7, 0.12, d / 2.0 - 0.5), 0.7, 0.3)
 

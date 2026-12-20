@@ -82,10 +82,11 @@ func build() -> void:
 	world = Node3D.new()
 	add_child(world)
 	var m: float = company.map_size() * cell_size()
-	var o: Rect2i = company.open_rect()
+	var o: Rect2i = company.base_open_rect()
 	_terrain()
 	_water(m)
-	for z: Dictionary in ([] if company.unlock_all else Catalog.data()["map"]["locked"]):
+	var occ0: Dictionary = company.occupied()
+	for z: Dictionary in Catalog.data()["map"]["locked"]:
 		var r: Array = z["rect"]
 		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
 		var c: Vector3 = rect_center(rect)
@@ -93,7 +94,7 @@ func build() -> void:
 		rng.seed = int(r[0]) * 100 + int(r[1])
 		for i: int in int(rect.get_area() / 14.0):
 			var cc := Vector2(rect.position) + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
-			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_wet(Vector2i(cc)) and not _in_props(Vector2i(cc)):
+			if rect.grow(-1).has_point(Vector2i(cc)) and absi(int(cc.y) - company.road_row()) > 1 and not _near_wet(Vector2i(cc)) and not _in_props(Vector2i(cc)) and not occ0.has(Vector2i(cc)):
 				var sc: float = rng.randf_range(1.0, 1.6)
 				(_trees if rng.randf() < 0.7 else _bushes).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), cell_to_world(cc)))
 	life = MapLife.new()
@@ -119,7 +120,7 @@ func build() -> void:
 	Build.slab(world, Vector3(ext, 0.06, cell_size()), cell_to_world(Vector2(company.map_size() / 2.0, row + 0.5)) + Vector3(0, -0.02, 0), Color("6b7186"))
 	for x: int in range(-int(ext / 2.0), int(ext / 2.0), 4):
 		Build.slab(world, Vector3(1.6, 0.03, 0.18), Vector3(x, 0.04, cell_to_world(Vector2(0, row + 0.5)).z), Color("ffffff"))
-	Kit.m3("truck", world, cell_to_world(Vector2(8, row + 0.5)), 1.0, 0.0)
+	Kit.m3("truck", world, cell_to_world(Vector2(8, row + 0.3)), 0.42, 0.0)
 	buildings_node = Node3D.new()
 	world.add_child(buildings_node)
 	rig = OrthoRig.new(self, rect_center(Rect2i(o.position.x, row - 6, o.size.x, 10)), 34.0)
@@ -174,7 +175,7 @@ func refresh() -> void:
 		var r: Rect2i = company.footprint(id, bd["cell"], int(bd["rot"]))
 		var s: Array = Catalog.item(id)["size"]
 		var model_id: String = "puente" if id == "carretera" and company.is_water(bd["cell"]) else id
-		var n: Node3D = Build.building(buildings_node, model_id, float(s[0]) * cell_size(), float(s[1]) * cell_size())
+		var n: Node3D = Build.building(buildings_node, model_id, float(s[0]) * cell_size(), float(s[1]) * cell_size(), int(bd["factory"]["level"]) if bd.has("factory") else 3)
 		n.position = rect_center(r)
 		n.rotation.y = -int(bd["rot"]) * PI / 2.0
 		if bd.has("quay"):
@@ -252,7 +253,7 @@ func _mesh(st: SurfaceTool, water: bool) -> MeshInstance3D:
 func _terrain() -> void:
 	var n: int = company.map_size()
 	var mg: int = MARGIN
-	var o: Rect2i = company.open_rect()
+	var o: Rect2i = company.base_open_rect()
 	var s: float = cell_size()
 	var land := SurfaceTool.new()
 	land.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -509,6 +510,12 @@ func _tap(p: Vector2) -> void:
 		else:
 			_move_ghost(cell - _ghost_half())
 		return
+	if life != null:
+		var hit: Dictionary = life.icon_hit(p, rig.cam)
+		if not hit.is_empty():
+			Sfx.play("tap")
+			app.show_factory(int(hit["uid"]), str(hit["panel"]))
+			return
 	var occ: Dictionary = company.occupied()
 	if occ.has(cell) and int(occ[cell]) > 0:
 		_open_building(company.factory_by_uid(int(occ[cell])))
@@ -618,6 +625,7 @@ func _build_place_bar() -> void:
 	rot.name = "Rotate"
 	rot.pressed.connect(func() -> void:
 		ghost_rot = (ghost_rot + 1) % 4
+		Sfx.play("rotate")
 		_rebuild_ghost())
 	row.add_child(rot)
 	confirm_b = Kit.button("✔ CONSTRUIR", Kit.GREEN, 24, 240, 80)

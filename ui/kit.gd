@@ -415,6 +415,13 @@ static func _draw_icon(c: Control, kind: String, s: float, col: Color) -> void:
 				c.draw_colored_polygon(tooth, WHITE)
 			c.draw_circle(m, s * 0.32, WHITE)
 			c.draw_circle(m, s * 0.13, Color("2f74d8"))
+		"trophy":
+			var gold := Color("ffd21f")
+			c.draw_arc(m - Vector2(s * 0.3, s * 0.12), s * 0.12, PI * 0.5, PI * 1.5, 10, gold, w * 0.8)
+			c.draw_arc(m + Vector2(s * 0.3, -s * 0.12), s * 0.12, -PI * 0.5, PI * 0.5, 10, gold, w * 0.8)
+			c.draw_colored_polygon(PackedVector2Array([m + Vector2(-s * 0.3, -s * 0.34), m + Vector2(s * 0.3, -s * 0.34), m + Vector2(s * 0.18, s * 0.06), m + Vector2(-s * 0.18, s * 0.06)]), gold)
+			c.draw_rect(Rect2(m.x - s * 0.06, m.y + s * 0.04, s * 0.12, s * 0.18), gold)
+			c.draw_rect(Rect2(m.x - s * 0.22, m.y + s * 0.22, s * 0.44, s * 0.12), Color("c98a2c"))
 		"lock":
 			c.draw_arc(m - Vector2(0, s * 0.08), s * 0.2, PI, TAU, 12, Color("7f8aa3"), w * 1.1)
 			c.draw_rect(Rect2(m.x - s * 0.3, m.y - s * 0.08, s * 0.6, s * 0.46), Color("ffc92b"))
@@ -662,6 +669,7 @@ static func tappable(c: Control, callback: Callable) -> Control:
 
 
 static func modal(root: Control, title: String, width: float = 660.0) -> VBoxContainer:
+	Sfx.play("whoosh")
 	var shade := ColorRect.new()
 	shade.color = Color(0.06, 0.09, 0.2, 0.62)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)

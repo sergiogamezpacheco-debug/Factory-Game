@@ -6,6 +6,10 @@ extends RefCounted
 
 signal changed
 signal message(text: String)
+## Avería en una sección (sonido, vibración, aviso).
+signal breakdown(section: String)
+## Misión o logro completado (para el sonido y el punto rojo del trofeo).
+signal goal_done(text: String)
 
 const SAVE_VERSION: int = 2
 const SECTIONS: Array[String] = ["recepcion", "produccion", "empaquetado", "expedicion"]
@@ -57,6 +61,18 @@ var unlock_all: bool = false
 var last_built: int = -1
 ## Paso del tutorial (99 = terminado).
 var tutorial: int = 0
+## Contadores de por vida (misiones y logros): cajas revisadas, productos, pedidos, ventas…
+var stats: Dictionary = {}
+## Estado de misiones diarias, semanales y logros cobrados (ver Goals).
+var goals: Dictionary = {}
+
+
+func stat(key: String, n: int = 1) -> void:
+	stats[key] = int(stats.get(key, 0)) + n
+
+
+func stat_value(key: String) -> int:
+	return int(stats.get(key, 0))
 
 
 func max_factories() -> int:
@@ -91,6 +107,22 @@ func factory_by_uid(uid: int) -> Dictionary:
 # ---------------------------------------------------------------- mapa
 func map_size() -> int:
 	return int(Catalog.data()["map"]["size"])
+
+
+## Zona abierta del mapa sin contar «Desbloquear todo» (el dibujo del mapa usa siempre esta).
+func base_open_rect() -> Rect2i:
+	var r: Array = Catalog.data()["map"]["open"]
+	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+
+
+## Casillas con decorado fijo de las zonas (no se puede construir encima).
+func prop_cells() -> Dictionary:
+	var out: Dictionary = {}
+	for r: Array in Catalog.data()["map"].get("props", []):
+		for y: int in range(int(r[1]), int(r[1]) + int(r[3])):
+			for x: int in range(int(r[0]), int(r[0]) + int(r[2])):
+				out[Vector2i(x, y)] = true
+	return out
 
 
 func open_rect() -> Rect2i:
@@ -311,9 +343,10 @@ func placement_info(id: String, cell: Vector2i, rot: int) -> Dictionary:
 		out["status"] = "fuera"
 		return out
 	var occ: Dictionary = occupied()
+	var props: Dictionary = prop_cells()
 	for y: int in range(r.position.y, r.end.y):
 		for x: int in range(r.position.x, r.end.x):
-			if occ.has(Vector2i(x, y)):
+			if occ.has(Vector2i(x, y)) or props.has(Vector2i(x, y)):
 				out["status"] = "ocupado"
 				return out
 	if id == "carretera" and is_water(cell):
@@ -441,6 +474,7 @@ func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}}
 	for s: String in SECTIONS:
 		f["sections"][s] = [_puesto()]
+	Plant.ensure(f)
 	_roll_price(f)
 	f["incoming"] = 10
 	f["defects"] = 1
@@ -544,31 +578,16 @@ func factory_level(f: Dictionary) -> int:
 
 
 func puestos_for(f: Dictionary, section: String) -> int:
-	var t: Dictionary = Catalog.data()["puestos_by_level"]
-	var row: Array = t["produccion"] if section == "produccion" else t["otros"]
-	return int(row[mini(factory_level(f) - 1, row.size() - 1)])
+	return Plant.puestos_for(f, section)
 
 
 func upgrade_cost(f: Dictionary) -> int:
-	var costs: Array = Catalog.data()["upgrade_costs"]
-	var lv: int = factory_level(f)
-	if lv - 1 >= costs.size():
-		return -1
-	return int(round(float(costs[lv - 1]) * float(ftype(f)["upgrade_factor"])))
+	return Plant.factory_cost(self, f)
 
 
+## Mejora la fábrica (puede llevar una obra con tiempo; ver Plant).
 func upgrade(f: Dictionary) -> bool:
-	var cost: int = upgrade_cost(f)
-	if cost < 0 or coins < cost:
-		return false
-	coins -= cost
-	f["level"] = factory_level(f) + 1
-	for s: String in SECTIONS:
-		while (f["sections"][s] as Array).size() < puestos_for(f, s):
-			(f["sections"][s] as Array).append(_puesto())
-	message.emit("Fábrica mejorada a nivel %d" % factory_level(f))
-	changed.emit()
-	return true
+	return Plant.upgrade_factory(self, f)
 
 
 # ---------------------------------------------------------------- trabajadores
@@ -592,6 +611,7 @@ func hire(f: Dictionary, section: String, i: int, cand: Dictionary) -> bool:
 	coins -= int(cand["hire"])
 	p["worker"] = cand.duplicate()
 	p["carry"] = 0.0
+	stat("hires")
 	message.emit("%s trabaja en %s" % [cand["name"], SECTION_NAMES[section]])
 	changed.emit()
 	return true
@@ -633,6 +653,8 @@ func workers() -> int:
 
 func salaries_per_min() -> float:
 	var t: float = 0.0
+	for b: Dictionary in factories():
+		t += Plant.costs_per_min(b["factory"])
 	for d: Dictionary in staffed():
 		for s: String in d["sections"]:
 			for p: Dictionary in d["sections"][s]:
@@ -659,6 +681,8 @@ func play_block(f: Dictionary, section: String) -> String:
 
 ## Falta de material en la cadena ("" si hay con qué trabajar).
 func work_block(f: Dictionary, section: String) -> String:
+	if f.has("fault") and Plant.blocked(f, section):
+		return "⚠ Avería en %s: repárala para seguir" % SECTION_NAMES[section]
 	match section:
 		"recepcion":
 			return "" if int(f["incoming"]) > 0 else "No hay cajas por revisar: compra un lote al proveedor"
@@ -694,6 +718,8 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 	f["incoming"] = maxi(0, int(f["incoming"]) - check.real_boxes_seen())
 	f["stock"] = int(f["stock"]) + good_boxes * box_units()
 	coins = maxi(0, coins + refunded - fine)
+	stat("boxes_checked", check.index)
+	Plant.add_wear(self, f, "recepcion", float(Plant.cfg()["wear"]["play"]))
 	var lines: Array = ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Devolución al proveedor: %d monedas" % refunded]
 	if fine > 0:
 		lines.append("Multa por aceptar cajas en mal estado: -%d monedas" % fine)
@@ -702,14 +728,18 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 
 func finish_production(f: Dictionary, used: int, made: Array[int], stars: int) -> Dictionary:
 	apply_production(f, used, made)
+	Plant.add_wear(self, f, "produccion", float(Plant.cfg()["wear"]["play"]))
 	return _reward(stars, [])
 
 
 ## Solo mercancía y productos (al salir de un minijuego de producción a medias, sin recompensa).
 func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 	f["stock"] = maxi(0, int(f["stock"]) - used)
+	var total: int = 0
 	for k: int in 4:
 		f["products"][k] = int(f["products"][k]) + made[k]
+		total += made[k]
+	stat("products_made", total)
 	changed.emit()
 
 
@@ -810,6 +840,7 @@ func pack_order(f: Dictionary, i: int) -> bool:
 	for k: int in 4:
 		f["products"][k] = int(f["products"][k]) - int(o["need"][k])
 	o["packed"] = true
+	Plant.add_wear(self, f, "empaquetado", float(Plant.cfg()["wear"]["unit"]) * 2.0)
 	changed.emit()
 	return true
 
@@ -829,6 +860,9 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
 	if sent > 0:
+		stat("orders_shipped", sent)
+		stat("orders_" + str(f["type"]), sent)
+		Plant.add_wear(self, f, "expedicion", float(Plant.cfg()["wear"]["unit"]) * 2.0)
 		message.emit("%d pedido(s) en camino con %s" % [sent, logistics(f)["name"]])
 		changed.emit()
 	return sent
@@ -914,6 +948,7 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 			damaged += 1
 	var paid: int = maxi(0, int(round(float(s["value"]) * (1.0 - float(damaged) / float(s["units"])))) - int(l["fee"]))
 	coins += paid
+	stat("coins_sales", paid)
 	add_xp(int(s["xp"]))
 	var key: String = str(f["type"])
 	saturation[key] = minf(0.6, float(saturation.get(key, 0.0)) + float(s["units"]) / 150.0)
@@ -924,7 +959,6 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 # ---------------------------------------------------------------- tiempo
 func tick(dt: float) -> void:
 	var dirty: bool = false
-	var w: Dictionary = Catalog.data()["worker"]
 	var t: float = now()
 	for b: Dictionary in factories():
 		var f: Dictionary = b["factory"]
@@ -936,23 +970,19 @@ func tick(dt: float) -> void:
 			if (f["orders"] as Array).size() < max_orders(f):
 				(f["orders"] as Array).append(new_order(f))
 				dirty = true
+		if Plant.tick(self, f, dt):
+			dirty = true
 		for s: String in SECTIONS:
+			if Plant.blocked(f, s):
+				continue
+			var seconds: float = section_seconds(f, s)
+			var mult: float = Plant.speed_mult(f, s)
 			for p: Dictionary in f["sections"][s]:
 				var wk: Dictionary = p["worker"]
 				if wk.is_empty():
 					continue
-				var seconds: float
-				match s:
-					"recepcion":
-						seconds = float(w["recepcion_seconds"])
-					"produccion":
-						seconds = float(ft["process_seconds"])
-					"empaquetado":
-						seconds = float(w["empaquetado_seconds"])
-					_:
-						seconds = float(w["expedicion_seconds"])
-				p["carry"] = minf(float(p["carry"]) + dt * float(wk["speed"]) / seconds, 1.0)
-				if float(p["carry"]) >= 1.0 and _work(f, s, wk):
+				p["carry"] = minf(float(p["carry"]) + dt * float(wk["speed"]) * mult / seconds, 1.0)
+				if float(p["carry"]) >= 1.0 and work_unit(f, s, wk):
 					p["carry"] = 0.0
 					dirty = true
 		# Pedidos de exportación cuando hay barco contratado.
@@ -973,12 +1003,46 @@ func tick(dt: float) -> void:
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
+	Goals.tick(self)
 	while salary_debt >= 1.0:
 		salary_debt -= 1.0
 		coins = maxi(0, coins - 1)
 		dirty = true
 	if dirty:
 		changed.emit()
+
+
+## Segundos que tarda un trabajador de velocidad 1 en una unidad de trabajo de la sección.
+func section_seconds(f: Dictionary, s: String) -> float:
+	var w: Dictionary = Catalog.data()["worker"]
+	match s:
+		"recepcion":
+			return float(w["recepcion_seconds"])
+		"produccion":
+			return float(ftype(f)["process_seconds"])
+		"empaquetado":
+			return float(w["empaquetado_seconds"])
+	return float(w["expedicion_seconds"])
+
+
+## Una unidad de trabajo de un trabajador o un robot, con su desgaste y estadísticas.
+func work_unit(f: Dictionary, section: String, wk: Dictionary, robot: bool = false) -> bool:
+	var stock0: int = int(f["incoming"])
+	var prod0: int = 0
+	for v: Variant in f["products"]:
+		prod0 += int(v)
+	var ok: bool = _work(f, section, wk)
+	if not ok:
+		return false
+	if section == "recepcion" and int(f["incoming"]) < stock0:
+		stat("boxes_checked")
+	elif section == "produccion":
+		var prod1: int = 0
+		for v: Variant in f["products"]:
+			prod1 += int(v)
+		stat("products_made", maxi(0, prod1 - prod0))
+	Plant.add_wear(self, f, section, float(Plant.cfg()["wear"]["unit"]), robot)
+	return true
 
 
 ## Una unidad de trabajo automático. Devuelve false si no había nada que hacer.
@@ -1051,7 +1115,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "stats": stats, "goals": goals}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1067,6 +1131,8 @@ static func from_dict(d: Dictionary) -> Company:
 	c.next_uid = int(d["next_uid"])
 	c.saturation = d.get("saturation", {})
 	c.salary_debt = float(d.get("salary_debt", 0.0))
+	c.stats = d.get("stats", {})
+	c.goals = d.get("goals", {})
 	for raw: Dictionary in d["buildings"]:
 		var b: Dictionary = raw.duplicate(true)
 		b["cell"] = Vector2i(int(raw["cell"][0]), int(raw["cell"][1]))
@@ -1077,6 +1143,9 @@ static func from_dict(d: Dictionary) -> Company:
 			f["expired"] = f.get("expired", 0)
 			for k: String in ["level", "incoming", "defects", "expired", "stock"]:
 				f[k] = int(f[k])
+			Plant.ensure(f)
+			for sk: String in SECTIONS:
+				f["slevel"][sk] = int(f["slevel"][sk])
 			var prods: Array = []
 			for v: Variant in f["products"]:
 				prods.append(int(v))

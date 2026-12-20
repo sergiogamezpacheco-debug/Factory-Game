@@ -112,7 +112,7 @@ func _initialize() -> void:
 	check(cp.is_water(Vector2i(34, 5)) and not cp.is_sea(Vector2i(34, 5)) and cp.is_sea(Vector2i(20, 40)) and cp.is_sea(Vector2i(45, 30)) and not cp.is_water(Vector2i(20, 20)) and not cp.is_water(Vector2i(31, 18)), "canal al este y mar al sur")
 	check(cp.is_sea(Vector2i(20, cp.open_rect().end.y)), "el mar toca el terreno: sin zona intermedia")
 	cp.unlock_all = true
-	check(cp.placement("alimentacion", Vector2i(34, 10), 0) == "agua", "no se construye en el agua")
+	check(cp.placement("alimentacion", Vector2i(34, 16), 0) == "agua", "no se construye en el agua")
 	var br: Dictionary = cp.placement_info("carretera", Vector2i(34, 10), 0)
 	check(str(br["status"]) == "ok" and int(br["cost"]) == 60, "carretera sobre el agua = puente")
 	cp.unlock_all = false
@@ -189,7 +189,10 @@ func _initialize() -> void:
 	var st: int = int(f["stock"])
 	c.tick(30.0)
 	check(int(f["stock"]) < st, "el trabajador produce solo")
-	check(c.upgrade(f) and c.puestos_for(f, "produccion") == 2 and (f["sections"]["produccion"] as Array).size() == 2, "mejora: 2º puesto de producción")
+	check(c.upgrade(f) and c.factory_level(f) == 2, "mejora la fábrica a nivel 2 (sin obra)")
+	check(Plant.section_block(c, f, "produccion") == "" and Plant.upgrade_section(c, f, "produccion") and c.puestos_for(f, "produccion") == 2 and (f["sections"]["produccion"] as Array).size() == 2, "mejora la sección: 2º puesto de producción")
+	check(Plant.section_block(c, f, "produccion") != "", "la sección no supera el nivel de la fábrica")
+	check(Plant.factory_block(c, f) != "", "para el nivel 3 faltan secciones a nivel 2")
 
 	# Niveles
 	var c2 := Company.create()
@@ -208,6 +211,68 @@ func _initialize() -> void:
 	check(Company.from_dict(old_save).tutorial == 99, "partida antigua con fábricas: tutorial terminado")
 	c.tutorial = 4
 	check(Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict()))).tutorial == 4, "el paso del tutorial se guarda")
+
+	# Niveles de sección, obra, averías, técnico, mantenimiento, robots
+	var cl := Company.create()
+	cl.coins = 10000000
+	cl.add_xp(100 + 250 + 450 + 700 + 600 + 700 + 850 + 1000 + 1200 + 3000 + 4000 + 5000)
+	var fl: Dictionary = cl.place("alimentacion", Vector2i(16, cl.road_row() - 3), 0, "dulcemix", "expres")["factory"]
+	cl.stats["orders_shipped"] = 100
+	for lv: int in range(1, 6):
+		for s: String in Company.SECTIONS:
+			while Plant.section_level(fl, s) < lv:
+				Plant.upgrade_section(cl, fl, s)
+		check(cl.upgrade(fl), "obra al nivel %d" % (lv + 1))
+		if Plant.building(fl):
+			check(Plant.factory_block(cl, fl) != "", "no hay dos obras a la vez")
+			cl.time_offset += Plant.build_seconds_for_level(lv) + 1.0
+			cl.tick(0.1)
+	check(cl.factory_level(fl) == 6, "fábrica a nivel 6 (automatizable)")
+	for s: String in Company.SECTIONS:
+		Plant.upgrade_section(cl, fl, s)
+	check(Plant.robots(fl) == 4 and cl.puestos_for(fl, "produccion") == 1, "nivel 6: 4 robots y un solo puesto humano")
+	check(Plant.costs_per_min(fl) > 0.0, "los robots gastan electricidad")
+	fl["incoming"] = 20
+	fl["fault"] = {}
+	var incl0: int = int(fl["incoming"])
+	for i: int in 30:
+		cl.tick(1.0)
+		if not (fl["fault"] as Dictionary).is_empty():
+			Plant.repair(cl, fl)
+	check(int(fl["incoming"]) < incl0, "los robots trabajan solos")
+	Plant.breakdown(cl, fl, "produccion", "media")
+	check(Plant.blocked(fl, "produccion") and cl.work_block(fl, "produccion") != "", "avería media: sección parada")
+	check(Plant.call_technician(cl, fl), "llama al técnico")
+	cl.time_offset += 400.0
+	cl.tick(0.1)
+	check((fl["fault"] as Dictionary).is_empty(), "el técnico repara la avería")
+	Plant.breakdown(cl, fl, "recepcion", "leve")
+	check(not Plant.blocked(fl, "recepcion") and Plant.speed_mult(fl, "recepcion") < 1.0, "avería leve: la sección va más lenta")
+	Plant.repair(cl, fl)
+	fl["wear"]["empaquetado"] = 70.0
+	check(Plant.maintain(cl, fl, "empaquetado") and Plant.wear(fl, "empaquetado") == 0.0, "mantenimiento: desgaste a cero")
+	check(Plant.hire_mechanic(cl, fl, "Rosa") and not (fl["mechanic"] as Dictionary).is_empty(), "contrata al equipo de mantenimiento")
+	var low := Company.create()
+	var fl2: Dictionary = low.place("alimentacion", Vector2i(16, low.road_row() - 3), 0, "dulcemix", "expres")["factory"]
+	fl2["wear"]["produccion"] = 99.0
+	Plant.add_wear(low, fl2, "produccion", 5.0)
+	check((fl2["fault"] as Dictionary).is_empty(), "sin averías antes del nivel 4 de empresa")
+	check(not Plant.map_icon(low, fl2).is_empty(), "icono de aviso sobre la fábrica")
+
+	# Misiones y logros
+	var cg := Company.create()
+	Goals.tick(cg)
+	var dl: Array[Dictionary] = Goals.daily(cg)
+	check(dl.size() == 3, "3 misiones diarias")
+	cg.stat(str(cg.goals["daily"][0]["stat"]), 100000)
+	var coins_before: int = cg.coins
+	check(Goals.claim_daily(cg, str(dl[0]["id"])) and cg.coins > coins_before, "cobra una misión diaria")
+	check(not Goals.weekly(cg).is_empty(), "cadena semanal activa")
+	cg.stat("boxes_checked", 150)
+	var gems0: int = cg.gems
+	check(Goals.pending(cg) > 0 and Goals.claim_achievement(cg, "halcon") and cg.gems == gems0 + 2, "logro bronce: +2 gemas")
+	var dg: Dictionary = JSON.parse_string(JSON.stringify(cg.to_dict()))
+	check(int(Company.from_dict(dg).goals["ach"]["halcon"]) == 1, "los logros se guardan")
 
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)

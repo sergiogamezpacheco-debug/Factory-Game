@@ -38,6 +38,8 @@ func refresh() -> void:
 		_level.text = "NIVEL %d · %s" % [company.level, title()]
 		_xp.value = float(company.xp) / float(company.xp_needed())
 		Sfx.watch(company.level, company.coins)
+		if _dot != null:
+			_dot.visible = Goals.pending(company) > 0
 
 
 func title() -> String:
@@ -113,7 +115,114 @@ func top_bar() -> void:
 	gi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gear.add_child(gi)
 	gear.pressed.connect(open_settings)
+	var trophy := Button.new()
+	trophy.name = "Goals"
+	trophy.flat = true
+	trophy.custom_minimum_size = Vector2(50, 52)
+	trophy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ti := Kit.icon("trophy", 46)
+	ti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy.add_child(ti)
+	_dot = ColorRect.new()
+	_dot.color = Color("ff3b3b")
+	_dot.size = Vector2(14, 14)
+	_dot.position = Vector2(36, 2)
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy.add_child(_dot)
+	trophy.pressed.connect(open_goals)
+	row.add_child(trophy)
 	row.add_child(gear)
+
+
+var _dot: ColorRect
+
+
+## Misiones diarias, cadena semanal y logros.
+func open_goals(tab: String = "diarias") -> void:
+	Goals.tick(company)
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Misiones y logros")
+	var tabs := Kit.hbox(8)
+	for t: Array in [["diarias", "Diarias"], ["semanal", "Semanal"], ["logros", "Logros"]]:
+		var tb := Kit.button(str(t[1]), Kit.BLUE if t[0] == tab else Color("8d98b8"), 20, 190, 54)
+		tb.name = "GoalTab_" + str(t[0])
+		var tid: String = t[0]
+		tb.pressed.connect(func() -> void: open_goals(tid))
+		tabs.add_child(tb)
+	col.add_child(tabs)
+	match tab:
+		"diarias":
+			col.add_child(Kit.text("Se renuevan a medianoche · las 3 dan +5 💎", 18, Color("5a648c")))
+			for m: Dictionary in Goals.daily(company):
+				col.add_child(_goal_row(str(m["text"]), int(m["progress"]), int(m["target"]), "+%d monedas · +%d exp" % [m["coins"], m["xp"]], bool(m["done"]), bool(m["claimed"]),
+						func() -> void:
+							Goals.claim_daily(company, str(m["id"]))
+							Sfx.play("coin")
+							open_goals("diarias")))
+		"semanal":
+			col.add_child(Kit.text(Goals.weekly_name(company), 26, Kit.NAVY))
+			var w: Dictionary = Goals.weekly(company)
+			if w.is_empty():
+				col.add_child(Kit.text("¡Semana completada! La próxima empieza el lunes.", 20, Kit.NAVY))
+			else:
+				col.add_child(Kit.text("Paso %d de %d" % [int(w["step"]) + 1, int(w["steps"])], 18, Color("5a648c")))
+				var prize: String = "+%d monedas" % int(w["coins"]) + (" · +%d 💎" % int(w["gems"]) if int(w["gems"]) > 0 else "")
+				col.add_child(_goal_row(str(w["text"]), int(w["progress"]), int(w["target"]), prize, bool(w["done"]), false,
+						func() -> void:
+							Goals.claim_weekly(company)
+							Sfx.play("mission")
+							open_goals("semanal")))
+		_:
+			var sc := ScrollContainer.new()
+			sc.custom_minimum_size = Vector2(620, 640)
+			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			var list := Kit.vbox(8)
+			for a: Dictionary in Goals.achievements(company):
+				var tiers: Array = a["tiers"]
+				var cl: int = int(a["claimed"])
+				var hidden: bool = bool(a["secret"]) and int(a["ready"]) == 0
+				var tier_txt: String = Goals.TIER_NAMES[mini(cl, 2)] if tiers.size() > 1 else ""
+				var title: String = ("??? (secreto)" if hidden else str(a["name"])) + ("  · " + tier_txt if tier_txt != "" and cl < tiers.size() else "")
+				var target: int = int(tiers[mini(cl, tiers.size() - 1)])
+				var desc: String = "Descúbrelo jugando" if hidden else str(a["desc"])
+				var maxed: bool = cl >= tiers.size()
+				list.add_child(_goal_row(title + "\n" + desc, mini(int(a["value"]), target), target, "COMPLETADO" if maxed else "+%d 💎" % Goals.TIER_GEMS[mini(cl, 2)], int(a["ready"]) > cl, maxed,
+						func() -> void:
+							Goals.claim_achievement(company, str(a["id"]))
+							Sfx.play("achievement")
+							open_goals("logros")))
+			sc.add_child(list)
+			col.add_child(sc)
+	var close := Kit.button("CERRAR", Color("8d98b8"), 20, 200, 56)
+	close.name = "Close"
+	close.pressed.connect(func() -> void:
+		Kit.close_modals(ui)
+		refresh())
+	col.add_child(close)
+
+
+func _goal_row(text: String, prog: int, target: int, prize: String, done: bool, claimed: bool, claim: Callable) -> Control:
+	var p := Kit.panel(Color("f3f6fb") if not done or claimed else Color("e6f9e8"), 14, 3, 8)
+	var row := Kit.hbox(10)
+	var info := Kit.vbox(4)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := Kit.text(text, 18, Kit.NAVY)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(380, 0)
+	info.add_child(t)
+	var bar := Bar.new(300, 14, Kit.GREEN)
+	bar.value = float(prog) / maxf(1.0, float(target))
+	info.add_child(bar)
+	info.add_child(Kit.text("%s / %s · %s" % [fmt(prog), fmt(target), prize], 15, Color("5a648c")))
+	row.add_child(info)
+	var b := Kit.button("HECHO" if claimed else "COBRAR", Kit.GREEN if done and not claimed else Color("b8bfcc"), 17, 130, 56)
+	b.name = "Claim"
+	b.disabled = not done or claimed
+	b.pressed.connect(claim)
+	row.add_child(b)
+	p.add_child(row)
+	return p
 
 
 ## Ajustes: modo pruebas para desbloquear todo y conseguir monedas.
