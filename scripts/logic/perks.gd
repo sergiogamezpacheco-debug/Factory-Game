@@ -4,6 +4,10 @@ extends RefCounted
 ## y los de las instalaciones de su patio (data → "annexes"). Las claves acabadas en _mult se
 ## multiplican; las acabadas en _add se suman.
 
+## Nombres de nivel para las fábricas que aún no tienen temática propia.
+const NAMES: Array[String] = ["", "Taller", "Taller ampliado", "Fábrica", "Fábrica con 2.º muelle", "Planta acristalada",
+	"Silos y cinta elevada", "Sede con torre de oficinas", "Fábrica verde", "Buque insignia", "Automatizada"]
+
 
 # ---------------------------------------------------------------- niveles con temática
 static func theme(type: String) -> Array:
@@ -14,8 +18,8 @@ static func theme(type: String) -> Array:
 static func level_def(type: String, level: int) -> Dictionary:
 	var t: Array = theme(type)
 	if t.is_empty():
-		var lv: int = clampi(level, 1, FactoryLevels.NAMES.size() - 1)
-		return {"name": FactoryLevels.NAMES[lv], "adds": FactoryLevels.NAMES[lv], "text": "Más capacidad", "fx": {}}
+		var lv: int = clampi(level, 1, NAMES.size() - 1)
+		return {"name": NAMES[lv], "adds": NAMES[lv], "text": "Más capacidad", "fx": {}}
 	return t[clampi(level, 1, t.size()) - 1]
 
 

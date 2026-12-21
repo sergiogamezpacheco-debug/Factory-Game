@@ -366,7 +366,7 @@ func _open_plot(pl: Dictionary) -> void:
 		list.add_child(row)
 	if not any:
 		list.add_child(Kit.text("Aquí no cabe nada de lo que tienes disponible", 18, Color("5a648c")))
-	col.add_child(Kit.scroll(list, minf(700.0, screen_h() - 460.0)))
+	col.add_child(Kit.scroll(list, minf(minf(700.0, screen_h() - 460.0), list.get_child_count() * 82.0 + 4.0)))
 	col.add_child(_close_button())
 
 

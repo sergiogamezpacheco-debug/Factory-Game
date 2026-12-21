@@ -19,10 +19,12 @@ func _ready() -> void:
 	var ms: MapScreen = app.screen
 	ms.zoom = 70.0
 	ms.cam_target = ms.cell_to_world(Vector2(24, 24))
+	ms._update_camera()
 	await wait(0.3)
 	await shot("60_mapa_entero")
 	ms.zoom = 34.0
 	ms.cam_target = ms.cell_to_world(Vector2(37, 35))
+	ms._update_camera()
 	ms.life._t = 26.0
 	await wait(0.3)
 	await shot("61_descampado_tren")
@@ -38,6 +40,7 @@ func _ready() -> void:
 	check(c.buy_lot(f)["ok"], "compra un lote")
 	ms.zoom = 40.0
 	ms.cam_target = ms.cell_to_world(Vector2(12, 7))
+	ms._update_camera()
 	await wait(1.0)
 	c.time_offset += 13.0
 	await wait(0.4)
@@ -75,6 +78,7 @@ func _ready() -> void:
 		ms.zoom = 26.0
 		for i: int in 3:
 			ms.cam_target = ms.rect_center(c.brect([fa, fg, fj][i])) + Vector3(0, 0, 1.0)
+			ms._update_camera()
 			await wait(0.1)
 			await shot("67_nivel_%02d_%s" % [set_lv[0], ["alimentacion", "golosinas", "jugueteria"][i]])
 		lv += 1
@@ -91,6 +95,7 @@ func _ready() -> void:
 		ms = app.screen
 		ms.zoom = 40.0
 		ms.cam_target = ms.cell_to_world(Vector2(39, 35))
+		ms._update_camera()
 		await wait(0.2)
 		await shot("68_terminal_%d" % tl)
 	ms._open_building(tb)

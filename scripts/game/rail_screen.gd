@@ -140,7 +140,7 @@ func _state_text() -> String:
 			return "El tren llega en %s" % Plant.clock(maxf(0.0, float(r["eta"]) - company.now()))
 		"agujas":
 			return "¡El tren espera! Desvíalo a la vía de carga (si no, entra solo en %d s)" % int(maxf(0.0, float(Railway.cfg()["auto_switch_seconds"]) - float(r["auto_t"])))
-	return "Tren en el andén: %d contenedores por mover" % Railway.containers(company).size()
+	return "Tren en el andén · contenedores por mover: %d" % Railway.containers(company).size()
 
 
 func _info() -> void:

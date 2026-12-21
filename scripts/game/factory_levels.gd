@@ -7,8 +7,6 @@ extends RefCounted
 ##  6 Silos y cinta elevada · 7 Sede con torre de oficinas · 8 Fábrica verde (solar y cubierta vegetal)
 ##  9 Buque insignia (escultura gigante y fachada LED) · 10 Automatizada (robots, subestación, mantenimiento)
 
-const NAMES: Array[String] = ["", "Taller", "Taller ampliado", "Fábrica", "Fábrica con 2.º muelle", "Planta acristalada",
-	"Silos y cinta elevada", "Sede con torre de oficinas", "Fábrica verde", "Buque insignia", "Automatizada"]
 
 
 static func slab(n: Node3D, size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
