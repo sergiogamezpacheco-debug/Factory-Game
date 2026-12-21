@@ -25,7 +25,7 @@ func _ready() -> void:
 	ms.zoom = 34.0
 	ms.cam_target = ms.cell_to_world(Vector2(37, 35))
 	ms._update_camera()
-	ms.life._t = 26.0
+	ms.life._t = 31.5
 	await wait(0.3)
 	await shot("61_descampado_tren")
 	check(ms.buildings_node.get_node_or_null("Descampado") != null, "descampado en venta junto a la vía")
@@ -91,7 +91,7 @@ func _ready() -> void:
 		r["level"] = tl
 		Railway._fit_puestos(r)
 		app.show_map()
-		await wait(0.8)
+		await wait(4.0 if tl == 1 else 0.8)
 		ms = app.screen
 		ms.zoom = 40.0
 		ms.cam_target = ms.cell_to_world(Vector2(39, 35))
@@ -134,6 +134,9 @@ func _ready() -> void:
 	await tap_named("Back")
 	await wait(1.0)
 	await shot("73_terminal_anden")
+	r["auto_t"] = -9999.0
+	app.show_rail(int(tb["uid"]))
+	await wait(1.0)
 	await tap_named("Card_portico")
 	await tap_named("Play")
 	await wait(1.0)

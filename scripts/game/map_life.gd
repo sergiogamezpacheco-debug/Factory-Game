@@ -128,6 +128,7 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 	var uid: int = int(bd["uid"])
 	if uid == company.last_built and not animated.has(uid) and str(bd["kind"]) not in ["carretera", "arbol", "seto"]:
 		animated[uid] = true
+		company.last_built = -1
 		_build_anim(n, bd)
 
 
@@ -607,7 +608,7 @@ func update_daytime() -> void:
 		var v: Array = {
 			"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
 			"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
-			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.45, Color("fff4e0"), 0.95, 0.3],
+			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.4, Color("fff4e0"), 0.74, 0.16],
 		}[ph]
 		env.background_color = v[0]
 		env.ambient_light_color = v[1]

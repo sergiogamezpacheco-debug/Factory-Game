@@ -222,3 +222,18 @@ Decisiones del usuario: mapa C (río con desembocadura), puerto en nivel 10 alca
   - También está en MINIJUEGOS → Otros.
 - **Misiones y logros:** misión diaria «Recicla N residuos», cadena «Semana verde» y logro «Verde de verdad».
 - **Propuesta de 10 niveles de fábrica:** `docs/PROPUESTA_NIVELES_10.md`, dibujo en `scripts/game/factory_levels.gd` y lámina en `mockups/factory_levels10.tscn`. Todavía no está activa en el juego.
+
+## 2026-12-21 — v0.15: parcelas grandes, tráfico real, niveles con temática, patio y puerto seco
+Decisiones del usuario: lo que añade cada nivel depende de la fábrica y su temática; parcelas más grandes; tráfico según la producción; el tren pasa de largo hasta montar la terminal en un descampado; la planta absorbe la basura de las fábricas y a nivel 5 compra residuos externos; sin planta se paga la retirada; ficha estilo Clash of Clans con icono de información; la mercancía llega cuando llega el camión; las instalaciones del patio dependen de la actividad de cada fábrica.
+- **Mapa** (`data/economy.json` → `map`, versión 4): 19 parcelas; las 11 de fábrica y la de reciclaje miden 8×6. Vía única que cruza el mapa con paso a nivel y barreras. Las partidas antiguas se recolocan; lo que no cabe, y los almacenes, muelles, oficinas y talleres sueltos, se devuelve en monedas.
+- **Tráfico** (`Company.trips`, `MapLife`): cada vehículo es una compra, un pedido, una recogida de residuos, una obra o un reparto del puerto o del tren. Furgoneta, camión o tráiler según el nivel. Los coches de ambiente solo van por la autovía. Máximo 12 vehículos.
+- **Compras:** la mercancía viaja en `transit` y entra en Recepción a los 20 s (14 s desde el puerto o la terminal). Almacén con capacidad (120 unidades de base): lleno, no deja comprar.
+- **Niveles 1-10** (`Perks`, datos en `themes`): nombre, aspecto y efecto propios de Alimentación, Golosinas y Juguetería. Robots en el nivel 10. Lo que estaba automatizado (nivel 6) pasa al 10.
+- **Patio** (`annexes`): 4 instalaciones de 3 niveles por fábrica, distintas según su actividad, visibles en la parcela.
+- **Residuos** (`Recycle`): un solo tipo por fábrica, con su precio de retirada; en la planta se abre en materiales. A nivel 5, 3 ofertas diarias de fábricas externas.
+- **Terminal** (`Railway`, `RailScreen`, `RailArt`): 5 niveles, del apeadero al puerto seco automatizado; compras a granel, pedidos nacionales e internacionales, 5 mejoras sueltas y 4 puestos. Minijuegos: cambio de agujas, grúa pórtico, carga de vagones y aduana.
+- **Ficha de edificio** (`MapScreen._open_building`): barras de datos, ENTRAR, MEJORAR e icono «i».
+- **CI:** las ramas `dev/**` pasan las pruebas, regeneran mapa e iconos y publican en `ci-dev`; solo `main` publica la APK.
+### Pendiente
+- Los productos de los niveles 2 y 4 son gamas que pagan más; aún no tienen modelo propio.
+- Residuos y mercancía entre jugadores: necesita Cloud Functions.
