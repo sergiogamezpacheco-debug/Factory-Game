@@ -2,20 +2,11 @@ class_name Plant
 extends RefCounted
 ## Niveles de fábrica y de sección (estilo Clash of Clans), automatización con robots, desgaste,
 ## averías, mantenimiento y equipo de mantenimiento. Todo estático sobre el diccionario de fábrica.
-## Nivel de fábrica 1-6: ninguna sección puede superarlo; para subir la fábrica todas las secciones
-## deben estar a su nivel. Sección a nivel 6 = automatizada (robot + 1 persona, gasta electricidad).
+## Nivel de fábrica 1-10: ninguna sección puede superarlo; para subir la fábrica todas las secciones
+## deben estar a su nivel. Sección a nivel 10 = automatizada (robot + 1 persona, gasta electricidad).
+## Lo que añade cada nivel depende de la fábrica (ver Perks).
 
-const MAX_LEVEL: int = 6
-const TIER_NAMES: Array[String] = ["", "Taller", "Fábrica", "Industria", "Automatizada"]
-
-
-## Aspecto según el nivel: 1 Taller (Nv 1-2), 2 Fábrica (Nv 3-4), 3 Industria (Nv 5), 4 Automatizada (Nv 6).
-static func tier_of(level: int) -> int:
-	if level <= 2:
-		return 1
-	if level <= 4:
-		return 2
-	return 3 if level == 5 else 4
+const MAX_LEVEL: int = 10
 
 
 static func cfg() -> Dictionary:
@@ -42,6 +33,19 @@ static func ensure(f: Dictionary) -> void:
 		f["robot_carry"] = {}
 	if not f.has("build_until"):
 		f["build_until"] = 0.0
+	if not f.has("annex"):
+		f["annex"] = {}
+	if not f.has("transit"):
+		f["transit"] = []
+
+
+## Partidas con el máximo antiguo (6): lo que ya estaba automatizado pasa al nivel 10.
+static func migrate_levels(f: Dictionary) -> void:
+	for s: String in Company.SECTIONS:
+		if int(f["slevel"][s]) >= 6:
+			f["slevel"][s] = MAX_LEVEL
+	if int(f["level"]) >= 6:
+		f["level"] = MAX_LEVEL
 
 
 static func section_level(f: Dictionary, s: String) -> int:
@@ -67,7 +71,7 @@ static func puestos_for(f: Dictionary, s: String) -> int:
 
 
 static func speed_mult(f: Dictionary, s: String) -> float:
-	var m: float = 1.0 + float(cfg()["section_speed_bonus"]) * (mini(section_level(f, s), 5) - 1)
+	var m: float = 1.0 + float(cfg()["section_speed_bonus"]) * (section_level(f, s) - 1)
 	var fault: Dictionary = f.get("fault", {})
 	if not fault.is_empty() and str(fault["section"]) == s and str(fault["type"]) == "leve":
 		m *= 0.5
@@ -156,6 +160,8 @@ static func factory_reqs(c: Company, f: Dictionary) -> Array[Dictionary]:
 	var sh: int = int(cfg()["factory_req_shipped"][lv - 1])
 	if sh > 0:
 		out.append({"text": "%d pedidos enviados (llevas %d)" % [sh, c.stat_value("orders_shipped")], "ok": c.stat_value("orders_shipped") >= sh or c.unlock_all})
+	if lv == 7:
+		out.append({"text": "Tener planta de reciclaje", "ok": not Recycle.plant_building(c).is_empty() or c.unlock_all})
 	out.append({"text": "Monedas: %d" % factory_cost(c, f), "ok": c.coins >= factory_cost(c, f)})
 	return out
 
@@ -180,6 +186,7 @@ static func upgrade_factory(c: Company, f: Dictionary) -> bool:
 		_finish_build(c, f)
 	else:
 		f["build_until"] = c.now() + secs
+		c.add_trip("obra", c.uid_of(f), 20.0, true, 4, true)
 		c.message.emit("Obra en marcha: la fábrica sube a nivel %d en %s (mientras, trabaja al 50 %%)" % [c.factory_level(f) + 1, clock(secs)])
 	c.changed.emit()
 	return true
@@ -189,7 +196,7 @@ static func _finish_build(c: Company, f: Dictionary) -> void:
 	f["build_until"] = 0.0
 	f["level"] = c.factory_level(f) + 1
 	c.stat("upgrades")
-	c.message.emit("¡Fábrica mejorada a nivel %d · %s!" % [c.factory_level(f), TIER_NAMES[tier_of(c.factory_level(f))]])
+	c.message.emit("¡Fábrica mejorada a nivel %d · %s!" % [c.factory_level(f), Perks.level_name(f)])
 
 
 static func build_left(c: Company, f: Dictionary) -> float:
@@ -348,7 +355,7 @@ static func costs_per_min(f: Dictionary) -> float:
 	var t: float = 0.0
 	if not (f.get("mechanic", {}) as Dictionary).is_empty():
 		t += float(f["mechanic"]["salary"])
-	t += robots(f) * float(cfg()["robot"]["power_per_min"])
+	t += robots(f) * float(cfg()["robot"]["power_per_min"]) * Perks.mult(f, "power_mult")
 	return t
 
 
@@ -416,7 +423,7 @@ static func map_icon(c: Company, f: Dictionary) -> Dictionary:
 	var products: int = 0
 	for v: Variant in f["products"]:
 		products += int(v)
-	if int(f["incoming"]) == 0 and int(f["stock"]) == 0 and products == 0 and (f["shipments"] as Array).is_empty() and c.packed_orders(f).is_empty():
+	if int(f["incoming"]) == 0 and int(f["stock"]) == 0 and products == 0 and (f["shipments"] as Array).is_empty() and c.transit_boxes(f) == 0 and c.packed_orders(f).is_empty():
 		return {"icon": "💤", "color": Color("9aa3b8"), "panel": "section:recepcion", "text": "Parada: compra mercancía"}
 	return {}
 

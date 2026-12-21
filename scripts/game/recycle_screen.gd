@@ -158,8 +158,45 @@ func _panel() -> void:
 		refresh())
 	r2.add_child(hire)
 	col.add_child(r2)
+	var ext_open: bool = Recycle.external_open(p)
+	var ex := Kit.button("RESIDUOS DE OTRAS FÁBRICAS" if ext_open else "RESIDUOS DE OTRAS FÁBRICAS · NIVEL %d" % int(Recycle.cfg()["external"]["level"]), Color("1f8f7e"), 18, 610, 56)
+	ex.name = "External"
+	ex.disabled = not ext_open
+	ex.pressed.connect(open_external)
+	col.add_child(ex)
 	if Recycle.upgrade_block(company, p) != "" and cost >= 0:
 		col.add_child(Kit.text(Recycle.upgrade_block(company, p), 15, Color("8d6a2b")))
 	card.add_child(col)
 	panel_box.add_child(card)
-	Kit.place(ui, panel_box, Vector2(20, screen_h() - 560))
+	Kit.place(ui, panel_box, Vector2(20, screen_h() - 628))
+
+
+## Ofertas diarias de fábricas externas: las normales se compran; las peligrosas te las pagan.
+func open_external() -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Residuos de otras fábricas")
+	col.add_child(Kit.text("Ofertas de hoy · hueco libre: %d" % (Recycle.capacity(p) - Recycle.stored(p)), 19, Color("5a648c")))
+	for o: Dictionary in Recycle.offers(company, p):
+		var w: Dictionary = Recycle.waste_def(str(o["waste"]))
+		var pn := Kit.panel(Kit.WHITE, 16, 4, 10, Color(str(w["color"])), 3)
+		var row := Kit.hbox(10)
+		var v := Kit.vbox(2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(Kit.text(str(o["company"]), 22, Kit.NAVY))
+		v.add_child(Kit.text("%d de %s" % [int(o["units"]), str(w["name"]).to_lower()], 18, Color("5a648c")))
+		var why: String = Recycle.offer_block(company, p, o)
+		if why != "":
+			v.add_child(Kit.text(why, 15, Color("a4552a")))
+		row.add_child(v)
+		var price: int = int(o["price"])
+		var bt := Kit.button("COMPRAR\n%s" % fmt(price) if price >= 0 else "TE PAGAN\n+%s" % fmt(-price), Color("c98a2c") if price >= 0 else Kit.GREEN, 18, 160, 76)
+		bt.name = "Offer%d" % int(o["id"])
+		bt.disabled = why != ""
+		bt.pressed.connect(func() -> void:
+			Recycle.accept_offer(company, p, o)
+			open_external())
+		row.add_child(bt)
+		pn.add_child(row)
+		col.add_child(pn)
+	col.add_child(Kit.text("Residuos de jugadores: disponible con el modo online", 17, Color("5a648c")))
+	col.add_child(_close_button())

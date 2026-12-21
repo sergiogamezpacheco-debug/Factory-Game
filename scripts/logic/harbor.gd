@@ -121,7 +121,7 @@ static func boxes_in(list: Array) -> int:
 
 static func import_quote(c: Company, f: Dictionary) -> int:
 	var bd: Dictionary = boat(c.port())
-	return int(round(c.lot_quote(f) * (1.0 - float(bd.get("import_discount", 0.0)))))
+	return int(round(c.goods_cost(f) * c.lot_boxes() * c.box_units() * (1.0 - float(bd.get("import_discount", 0.0)))))
 
 
 ## Por qué no se puede importar ahora ("" si se puede).
@@ -131,6 +131,8 @@ static func import_block(c: Company, f: Dictionary) -> String:
 		return "Sin barco contratado"
 	if boxes_in(b["port"]["orders"]) + c.lot_boxes() > capacity(b):
 		return "El próximo barco ya va lleno"
+	if c.buy_block(f, c.lot_boxes()) != "":
+		return c.buy_block(f, c.lot_boxes())
 	if c.coins < import_quote(c, f):
 		return "No tienes monedas suficientes"
 	return ""
@@ -215,9 +217,7 @@ static func move_container(c: Company, item: Dictionary) -> void:
 		if fb.has("factory"):
 			var f: Dictionary = fb["factory"]
 			var extra_dmg: int = int(round(int(lot["boxes"]) * float(p.get("dock_damage", 0.0))))
-			f["incoming"] = int(f["incoming"]) + int(lot["boxes"])
-			f["defects"] = int(f["defects"]) + mini(int(lot["boxes"]), int(lot["damaged"]) + extra_dmg)
-			f["expired"] = int(f.get("expired", 0)) + int(lot["expired"])
+			c.send_goods(f, int(lot["boxes"]), mini(int(lot["boxes"]), int(lot["damaged"]) + extra_dmg), int(lot["expired"]), "puerto")
 		(p["cargo"] as Array).erase(lot)
 	else:
 		var o: Dictionary = item["ref"]

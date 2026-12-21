@@ -119,7 +119,7 @@ func refresh() -> void:
 		return
 	var sig: String = ""
 	for bd: Dictionary in company.buildings:
-		sig += "%d:%s:%d;" % [int(bd["uid"]), str(bd.get("plot", "")), int(bd["factory"]["level"]) if bd.has("factory") else 0]
+		sig += "%d:%s:%s;" % [int(bd["uid"]), str(bd.get("plot", "")), _look_key(bd)]
 	sig += str(company.has_factory()) + placing + str(company.level) + str(company.unlock_all)
 	if not company.port().is_empty():
 		sig += str(company.port()["port"]["state"]) + str(company.port()["port"]["boat"])
@@ -136,6 +136,8 @@ func refresh() -> void:
 			_draw_boat(bd, n)
 		if life != null:
 			life.decorate(bd, n)
+	if Railway.terminal(company).is_empty():
+		_draw_wasteland()
 	_zone_overlays()
 	if hint != null:
 		hint.queue_free()
@@ -147,6 +149,26 @@ func refresh() -> void:
 		t.custom_minimum_size = Vector2(600, 0)
 		hint.add_child(t)
 		Kit.place(ui, hint, Vector2(40, 172))
+
+
+## Cambia cuando el edificio debe volver a dibujarse (nivel, obra o instalaciones del patio).
+func _look_key(bd: Dictionary) -> String:
+	if bd.has("factory"):
+		return "%d%s%s" % [int(bd["factory"]["level"]), str(Plant.building(bd["factory"])), str(bd["factory"].get("annex", {}))]
+	if bd.has("rail"):
+		return "%d%s" % [int(bd["rail"]["level"]), str(Railway.building(bd["rail"]))]
+	return ""
+
+
+## Mientras no hay terminal, junto a la vía solo hay un descampado en venta.
+func _draw_wasteland() -> void:
+	var pl: Dictionary = company.plot("TREN")
+	var n := Node3D.new()
+	n.name = "Descampado"
+	buildings_node.add_child(n)
+	n.position = rect_center(company.plot_rect(pl))
+	n.rotation.y = MapScenery.face_rot(str(pl["face"]))
+	RailArt.wasteland(n, Vector2(company.plot_rect(pl).size) * cell_size())
 
 
 ## Dibuja un edificio en su parcela, mirando a la calle.
@@ -165,17 +187,60 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 		"puerto":
 			SiteArt.port(n, wd)
 		"tren":
-			SiteArt.rail_terminal(n, wd, {"track_z": 1.0})
+			RailArt.terminal(n, wd, int(bd["rail"]["level"]) if bd.has("rail") else 1)
+			if bd.has("rail") and Railway.building(bd["rail"]):
+				for x: float in [-6.0, 6.0]:
+					Build.slab(n, Vector3(0.3, 6.0, 0.3), Vector3(x, 0, 0.5), Color("ffc928"))
+					Kit.box3(n, Vector3(5.0, 0.25, 0.3), Vector3(x - 1.5, 6.0, 0.5), Color("ffc928"))
 		"logistica":
 			SiteArt.logistics(n, wd)
 		_:
+			if Catalog.is_factory(id):
+				_draw_factory(n, bd, wd)
+				return n
 			var s: Array = Catalog.item(id)["size"]
 			var bw: float = float(maxi(int(s[0]), int(s[1]))) * cell_size()
 			var bdp: float = float(mini(int(s[0]), int(s[1]))) * cell_size()
 			Build.slab(n, Vector3(wd.x - 0.3, 0.08, wd.y - 0.3), Vector3.ZERO, Color("cfd4dd"))
-			var b: Node3D = Build.building(n, id, bw, bdp, int(bd["factory"]["level"]) if bd.has("factory") else 3)
-			b.position = Vector3(0, 0.08, -(wd.y - bdp) / 2.0 + 0.3)
+			var b: Node3D = Build.building(n, id, bw, bdp, 3)
+			b.scale = Vector3.ONE * minf(1.35, minf((wd.x - 1.0) / bw, (wd.y - 1.0) / bdp))
+			b.position = Vector3(0, 0.08, -0.4)
+			n.set_meta("body", b)
+			n.set_meta("wd", wd)
 	return n
+
+
+## Fábrica en su parcela grande: edificio que crece con el nivel, patio con sus instalaciones
+## (columna derecha), contenedor de residuos y entrada de camiones.
+func _draw_factory(n: Node3D, bd: Dictionary, wd: Vector2) -> void:
+	var id: String = str(bd["kind"])
+	var f: Dictionary = bd.get("factory", {})
+	var lv: int = int(f.get("level", 1))
+	var acc: Color = Build._theme(id)["acc"]
+	Build.slab(n, Vector3(wd.x - 0.3, 0.08, wd.y - 0.3), Vector3.ZERO, Color("d9c9a3") if lv <= 2 else Color("cfd4dd"))
+	Build.slab(n, Vector3(11.0, 0.03, 1.7), Vector3(-2.0, 0.08, wd.y / 2.0 - 1.1), Color("8d95a6"))
+	var body := Node3D.new()
+	n.add_child(body)
+	FactoryLevels.model(body, id, 8.0, 6.0, lv)
+	body.scale = Vector3.ONE * (1.05 if lv <= 2 else (1.15 if lv <= 5 else 1.2))
+	body.position = Vector3(-1.7, 0.08, -1.2)
+	n.set_meta("body", body)
+	n.set_meta("wd", wd)
+	var list: Array = Perks.annexes(id)
+	for i: int in list.size():
+		var slot := Node3D.new()
+		n.add_child(slot)
+		slot.position = Vector3(6.1, 0.08, -4.3 + i * 2.75)
+		var al: int = int((f.get("annex", {}) as Dictionary).get(str(list[i]["id"]), 0))
+		if al > 0:
+			FactoryLevels.annex(slot, str(list[i]["look"]), al, acc)
+		else:
+			FactoryLevels.empty_slot(slot)
+	if not f.is_empty():
+		var skip := Node3D.new()
+		n.add_child(skip)
+		skip.position = Vector3(-6.6, 0.08, wd.y / 2.0 - 1.2)
+		FactoryLevels.waste_skip(skip, Color(str(Recycle.waste_def(Recycle.waste_id(id))["color"])))
 
 
 ## Distritos cerrados: velo gris y cartel con el nivel que los abre.
@@ -265,7 +330,13 @@ func _tap(p: Vector2) -> void:
 func _open_plot(pl: Dictionary) -> void:
 	Kit.close_modals(ui)
 	var z: Dictionary = company.zone(str(pl["zone"]))
-	var col := Kit.modal(ui, "Parcela %s" % str(pl["id"]))
+	var wild: bool = str(pl.get("kind", "")) == "tren"
+	var col := Kit.modal(ui, "Descampado en venta" if wild else "Parcela %s" % str(pl["id"]))
+	if wild:
+		var wt := Kit.text("El tren pasa de largo. Monta aquí una terminal para que pare: comprarás a granel más barato y, al mejorarla hasta puerto seco, venderás a todo el país y al extranjero.", 20, Kit.NAVY)
+		wt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wt.custom_minimum_size = Vector2(600, 0)
+		col.add_child(wt)
 	col.add_child(Kit.text("%s · %s" % [z["name"], _kind_name(str(pl.get("kind", "grande")))], 20, Color("5a648c")))
 	if not company.zone_open(str(pl["zone"])):
 		col.add_child(Kit.text("Distrito cerrado: se abre en el nivel %d" % int(z["level"]), 22, Kit.RED))
@@ -300,11 +371,11 @@ func _open_plot(pl: Dictionary) -> void:
 
 
 func _kind_name(kind: String) -> String:
-	return {"grande": "parcela grande (5×4)", "pequena": "parcela pequeña (5×3)", "logistica": "parcela del centro logístico", "tren": "terminal de tren", "puerto": "muelle del puerto"}.get(kind, kind)
+	return {"grande": "parcela grande (8×6)", "pequena": "parcela pequeña", "reciclaje": "parcela de la planta de reciclaje", "logistica": "parcela del centro logístico", "tren": "descampado junto a la vía", "puerto": "muelle del puerto"}.get(kind, kind)
 
 
 func _plot_kind_text(id: String) -> String:
-	if id in ["puerto", "tren", "logistica"]:
+	if id in Company.SPECIAL:
 		return "parcela propia"
 	var s: Array = Catalog.item(id)["size"]
 	return "parcela grande" if maxi(int(s[0]), int(s[1])) > 3 or mini(int(s[0]), int(s[1])) > 3 or Catalog.is_factory(id) else "parcela pequeña o grande"
@@ -547,43 +618,222 @@ func _finish_build(logi: String) -> void:
 	toast("¡Fábrica construida! Tócala para entrar")
 
 
+## Ficha del edificio (estilo Clash of Clans): datos en barras, ENTRAR, MEJORAR e icono de información.
 func _open_building(b: Dictionary) -> void:
 	if b.is_empty():
 		return
 	Kit.close_modals(ui)
 	var id: String = str(b["kind"])
+	var uid: int = int(b["uid"])
 	var it: Dictionary = Catalog.item(id)
-	var col := Kit.modal(ui, str(it["name"]))
-	var pr := Kit.hbox(0)
-	pr.add_child(picture(id, 260))
-	col.add_child(pr)
-	col.add_child(Kit.text("Parcela %s" % str(b.get("plot", "")), 18, Color("5a648c")))
-	var row := Kit.hbox(14)
-	if b.has("port"):
-		var bd: Dictionary = Harbor.boat(b)
-		col.add_child(Kit.text("Puerto de nivel %d · %s" % [int(b["port"]["level"]), str(bd["name"]) if not bd.is_empty() else "sin barco"], 24, Kit.NAVY))
-		var enter_p := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
-		enter_p.name = "Enter"
-		enter_p.pressed.connect(func() -> void: app.show_port(int(b["uid"])))
-		row.add_child(enter_p)
-	elif b.has("recycle"):
-		var rp: Dictionary = b["recycle"]
-		col.add_child(Kit.text("Planta de nivel %d · almacén %d/%d" % [int(rp["level"]), Recycle.stored(rp), Recycle.capacity(rp)], 24, Kit.NAVY))
-		var enter_r := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
-		enter_r.name = "Enter"
-		enter_r.pressed.connect(func() -> void: app.show_recycle(int(b["uid"])))
-		row.add_child(enter_r)
-	elif b.has("factory"):
+	var name_t: String = str(it["name"])
+	var sub: String = str(company.zone(str(company.plot(str(b.get("plot", ""))).get("zone", "")))["name"])
+	var bars: Array = []
+	var enter: Callable
+	var up: Callable
+	var up_text: String = ""
+	var up_block: String = ""
+	if b.has("factory"):
 		var f: Dictionary = b["factory"]
-		col.add_child(Kit.text("Nivel %d · %s" % [company.factory_level(f), Plant.TIER_NAMES[Plant.tier_of(company.factory_level(f))]], 24, Kit.NAVY))
-		var enter := Kit.button("ENTRAR", Kit.ORANGE, 28, 240, 76)
-		enter.name = "Enter"
-		enter.pressed.connect(func() -> void: app.show_factory(int(b["uid"])))
-		row.add_child(enter)
-	else:
-		var d := Kit.text(str(it.get("desc", "")), 22, Kit.NAVY)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size = Vector2(580, 0)
-		col.add_child(d)
-	row.add_child(_close_button())
+		Plant.ensure(f)
+		sub = "Nivel %d · %s" % [int(f["level"]), Perks.level_name(f)]
+		var pr: Dictionary = Perks.production(company, f)
+		bars.append(["Producción", float(pr["now"]) / float(pr["max"]), "%s / %s uds/min" % [_dec(float(pr["now"])), _dec(float(pr["max"]))], Color("ffbe1f")])
+		bars.append(["Almacén", float(Perks.stored(company, f)) / float(Perks.storage(f)), "%d / %d" % [Perks.stored(company, f), Perks.storage(f)], Color("6db7f2")])
+		var staff: Array[int] = _staff(f)
+		bars.append(["Personal", float(staff[0]) / maxf(1.0, staff[1]), "%d / %d puestos" % [staff[0], staff[1]], Color("7ed58a")])
+		bars.append(["Pedidos", float((f["orders"] as Array).size()) / float(company.max_orders(f)), "%d / %d" % [(f["orders"] as Array).size(), company.max_orders(f)], Color("c9a5f0")])
+		Recycle.ensure(f)
+		bars.append(["Residuos", Recycle.waste_total(f) / float(Recycle.cfg()["factory_capacity"]), "%d / %d %s" % [int(Recycle.waste_total(f)), int(Recycle.cfg()["factory_capacity"]), str(Recycle.waste_def(Recycle.waste_id(id))["name"]).to_lower()], Color("c79a68")])
+		enter = func() -> void: app.show_factory(uid)
+		up = func() -> void: app.show_factory(uid, "upgrade")
+		if Plant.building(f):
+			up_text = "obra: %s" % Plant.clock(Plant.build_left(company, f))
+		elif int(f["level"]) < Plant.MAX_LEVEL:
+			var secs: float = Plant.build_seconds(company, f)
+			up_text = "%s · %s" % [fmt(Plant.factory_cost(company, f)), "al momento" if secs <= 0.0 else Plant.clock(secs)]
+			up_block = Plant.factory_block(company, f)
+		else:
+			up_text = "nivel máximo"
+	elif b.has("recycle"):
+		var p: Dictionary = b["recycle"]
+		sub = "Nivel %d · %s" % [int(p["level"]), Recycle.level_def(p)["text"]]
+		bars.append(["Almacén", float(Recycle.stored(p)) / float(Recycle.capacity(p)), "%d / %d residuos" % [Recycle.stored(p), Recycle.capacity(p)], Color("c79a68")])
+		bars.append(["Por vender", minf(1.0, Recycle.recovered_value(p) / 1000.0), "%s monedas" % fmt(Recycle.recovered_value(p)), Color("7ed58a")])
+		enter = func() -> void: app.show_recycle(uid)
+		up = enter
+		up_text = fmt(Recycle.upgrade_cost(p)) if Recycle.upgrade_cost(p) >= 0 else "nivel máximo"
+		up_block = Recycle.upgrade_block(company, p) if Recycle.upgrade_cost(p) >= 0 else ""
+	elif b.has("port"):
+		var hb: Dictionary = Harbor.boat(b)
+		sub = "Nivel %d · %s" % [int(b["port"]["level"]), str(hb["name"]) if not hb.is_empty() else "sin barco"]
+		if not hb.is_empty():
+			bars.append(["Próximo barco", float(Harbor.boxes_in(b["port"]["orders"])) / float(hb["capacity"]), "%d / %d cajas" % [Harbor.boxes_in(b["port"]["orders"]), int(hb["capacity"])], Color("6db7f2")])
+		bars.append(["En ruta", minf(1.0, (b["port"]["voyages"] as Array).size() / 6.0), "%d envíos" % (b["port"]["voyages"] as Array).size(), Color("ffbe1f")])
+		enter = func() -> void: app.show_port(uid)
+		up = func() -> void: app.show_port(uid, "upgrade")
+		up_text = fmt(Harbor.upgrade_cost(b["port"])) if Harbor.upgrade_cost(b["port"]) >= 0 else "nivel máximo"
+	elif b.has("rail"):
+		var r: Dictionary = b["rail"]
+		name_t = str(Railway.level_def(r)["name"])
+		sub = "Nivel %d · %s" % [int(r["level"]), Railway.level_def(r)["text"]]
+		bars.append(["Próximo tren", 1.0 - clampf((float(r["eta"]) - company.now()) / float(Railway.level_def(r)["every"]), 0.0, 1.0) if str(r["state"]) == "viaje" else 1.0,
+				"llega en %s" % Plant.clock(maxf(0.0, float(r["eta"]) - company.now())) if str(r["state"]) == "viaje" else "en la terminal", Color("ffbe1f")])
+		bars.append(["Importación", float(Harbor.boxes_in(r["orders"])) / float(Railway.capacity(r)), "%d / %d cajas" % [Harbor.boxes_in(r["orders"]), Railway.capacity(r)], Color("6db7f2")])
+		bars.append(["Envíos listos", minf(1.0, Railway.ready_orders(company).size() / 6.0), "%d" % Railway.ready_orders(company).size(), Color("c9a5f0")])
+		enter = func() -> void: app.show_rail(uid)
+		up = func() -> void: app.show_rail(uid, "upgrade")
+		if Railway.building(r):
+			up_text = "obra: %s" % Plant.clock(maxf(0.0, float(r["build_until"]) - company.now()))
+		elif Railway.upgrade_cost(r) >= 0:
+			up_text = "%s · %s" % [fmt(Railway.upgrade_cost(r)), Plant.clock(float(Railway.cfg()["levels"][int(r["level"])]["build"]))]
+			up_block = Railway.upgrade_block(company, r)
+		else:
+			up_text = "nivel máximo"
+	var col: VBoxContainer = _sheet(name_t, sub, func() -> void: _open_info(b))
+	var pic := Kit.hbox(0)
+	pic.add_child(picture(id, 250))
+	col.add_child(pic)
+	for br: Array in bars:
+		col.add_child(_stat_bar(str(br[0]), float(br[1]), str(br[2]), br[3]))
+	if bars.is_empty():
+		col.add_child(_para(str(it.get("desc", ""))))
+	if up_block != "":
+		var bl := _para("Para mejorar · " + up_block.trim_prefix("Falta: "))
+		bl.label_settings.font_color = Color("a4552a")
+		bl.label_settings.font_size = 18
+		col.add_child(bl)
+	if not enter.is_valid():
+		return
+	var row := Kit.hbox(14)
+	var eb := Kit.button("ENTRAR", Kit.ORANGE, 28, 290, 88)
+	eb.name = "Enter"
+	eb.pressed.connect(enter)
+	row.add_child(eb)
+	var ub := Kit.button("MEJORAR\n%s" % up_text, Kit.GREEN if up_block == "" else Color("8d98b8"), 20, 290, 88)
+	ub.name = "UpgradeSheet"
+	ub.disabled = up_text == "nivel máximo"
+	ub.pressed.connect(up)
+	row.add_child(ub)
 	col.add_child(row)
+
+
+static func _dec(v: float) -> String:
+	return ("%.1f" % v).replace(".", ",")
+
+
+## [cubiertos, total] contando los robots como puesto cubierto.
+func _staff(f: Dictionary) -> Array[int]:
+	var on: int = 0
+	var total: int = 0
+	for s: String in Company.SECTIONS:
+		for p: Dictionary in f["sections"][s]:
+			total += 1
+			on += 0 if (p["worker"] as Dictionary).is_empty() else 1
+	return [on, total]
+
+
+## Ventana con título, subtítulo y botones redondos de información y cerrar arriba a la derecha.
+func _sheet(title_t: String, sub: String, info_cb: Callable = Callable()) -> VBoxContainer:
+	var col := Kit.modal(ui, "")
+	(col.get_child(0) as Label).visible = false
+	var head := Kit.hbox(12)
+	var tv := Kit.vbox(0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := Kit.text(title_t, 34, Kit.NAVY)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(430, 0)
+	tv.add_child(tl)
+	var sl := Kit.text(sub, 19, Color("5a648c"))
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.custom_minimum_size = Vector2(430, 0)
+	tv.add_child(sl)
+	head.add_child(tv)
+	if info_cb.is_valid():
+		var ib := Kit.button("i", Kit.BLUE, 32, 64, 64)
+		ib.name = "Info"
+		ib.pressed.connect(info_cb)
+		head.add_child(ib)
+	var xb := Kit.button("✖", Kit.RED, 26, 64, 64)
+	xb.name = "Close"
+	xb.pressed.connect(func() -> void: Kit.close_modals(ui))
+	head.add_child(xb)
+	col.add_child(head)
+	return col
+
+
+func _stat_bar(label: String, v: float, note: String, color: Color) -> Control:
+	var row := Kit.hbox(10)
+	var l := Kit.text(label, 20, Kit.NAVY)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.custom_minimum_size = Vector2(150, 0)
+	row.add_child(l)
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(440, 34)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := Kit.panel(Color("ddd6c6"), 17, 0, 0)
+	(back.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+	Kit.place(box, back, Vector2.ZERO, Vector2(440, 34))
+	if v > 0.02:
+		var fl := Kit.panel(color, 17, 0, 0)
+		(fl.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
+		Kit.place(box, fl, Vector2.ZERO, Vector2(maxf(34.0, 440.0 * clampf(v, 0.0, 1.0)), 34))
+	var t := Kit.text(note, 18, Kit.NAVY)
+	Kit.place(box, t, Vector2.ZERO, Vector2(440, 34))
+	row.add_child(box)
+	return row
+
+
+func _para(t: String, size: int = 20) -> Label:
+	var l := Kit.text(t, size, Kit.NAVY)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(600, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l
+
+
+## Icono «i»: para qué sirve, cómo funciona, residuos y qué gana con el siguiente nivel.
+func _open_info(b: Dictionary) -> void:
+	Kit.close_modals(ui)
+	var id: String = str(b["kind"])
+	var it: Dictionary = Catalog.item(id)
+	var col: VBoxContainer = _sheet("¿Qué hace?", str(it["name"]))
+	var parts: Array = [["Para qué sirve", str(it.get("desc", ""))]]
+	if b.has("factory"):
+		var f: Dictionary = b["factory"]
+		parts = [["Para qué sirve", "%s. %s" % [", ".join(Catalog.products(id).map(func(p: Dictionary) -> String: return str(p["name"]))), it["desc"]]],
+			["Cómo funciona", "1. Compras mercancía y llega un camión.\n2. Pasa por Recepción, Producción, Empaquetado y Expedición.\n3. Otro camión lleva el pedido y cobras.\nCada puesto lo juegas tú o lo cubre un trabajador."],
+			["Residuos", "%s. %s" % [Recycle.waste_def(Recycle.waste_id(id))["name"], "Tu planta de reciclaje los recoge gratis." if not Recycle.plant_building(company).is_empty() else "Al llenarse el contenedor pagas la retirada: %s monedas por unidad." % _dec(float(Recycle.waste_def(Recycle.waste_id(id))["fee"]))]]]
+		var lv: int = int(f["level"])
+		if lv < Plant.MAX_LEVEL:
+			var nx: Dictionary = Perks.level_def(id, lv + 1)
+			parts.append(["Al subir a nivel %d · %s" % [lv + 1, nx["name"]], "%s.\n%s." % [nx["adds"], nx["text"]]])
+		var ax: Array[String] = []
+		for a: Dictionary in Perks.annexes(id):
+			ax.append("%s (%s)" % [a["name"], "nivel %d" % Perks.annex_level(f, str(a["id"])) if Perks.annex_level(f, str(a["id"])) > 0 else "sin montar"])
+		parts.append(["Patio", ", ".join(ax)])
+	elif b.has("recycle"):
+		parts.append(["Cómo funciona", "Un camión recoge gratis la basura de tus fábricas. La clasificas en la cinta (o la clasifica un trabajador) y vendes el material recuperado."])
+		parts.append(["Nivel 5", "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."])
+	elif b.has("port"):
+		parts.append(["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."])
+	elif b.has("rail"):
+		parts.append(["Cómo funciona", "1. Compra a granel desde Recepción (20 cajas).\n2. Cuando llegue el tren, desvíalo a la vía de carga.\n3. Descarga y carga los contenedores: los camiones hacen el resto."])
+		if int(b["rail"]["level"]) < Railway.MAX_LEVEL:
+			var nl: Dictionary = Railway.cfg()["levels"][int(b["rail"]["level"])]
+			parts.append(["Siguiente nivel · %s" % nl["name"], str(nl["text"])])
+	var list := Kit.vbox(8)
+	for p: Array in parts:
+		var h := Kit.text(str(p[0]), 23, Color("c25b00"))
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(h)
+		list.add_child(_para(str(p[1]), 19))
+	col.add_child(list)
+	var back := Kit.button("VOLVER", Kit.BLUE, 22, 220, 64)
+	back.name = "InfoBack"
+	back.pressed.connect(func() -> void: _open_building(b))
+	var r := Kit.hbox(0)
+	r.add_child(back)
+	col.add_child(r)

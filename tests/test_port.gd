@@ -152,11 +152,11 @@ func _ready() -> void:
 	await tap_named("Settings")
 	await wait(0.5)
 	await shot("52_ajustes")
-	check(c.placement("almacen", Vector2i(26, 11), 0) == "zona", "distrito industrial cerrado antes")
+	check(c.placement("laboratorio", Vector2i(26, 6), 0) == "zona", "distrito industrial cerrado antes")
 	await tap_named("UnlockAll")
 	await wait(1.0)
 	check(c.unlock_all and c.unlocked("tren") and c.max_factories() > 10, "todo desbloqueado")
-	check(Company.can_place(c.placement("almacen", Vector2i(26, 11), 0)), "se puede construir en el distrito industrial")
+	check(Company.can_place(c.placement("laboratorio", Vector2i(26, 6), 0)), "se puede construir en el distrito industrial")
 	check(Harbor.contract(c, pb["port"], "ferry_grande") == "" or str(pb["port"]["state"]) != "viaje", "barcos grandes sin mejorar el puerto")
 	await shot("53_mapa_desbloqueado")
 	# Planta de reciclaje: construir, entrar y clasificar en la cinta

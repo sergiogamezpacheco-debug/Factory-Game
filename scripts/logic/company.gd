@@ -14,7 +14,8 @@ signal goal_done(text: String)
 const SAVE_VERSION: int = 2
 const SECTIONS: Array[String] = ["recepcion", "produccion", "empaquetado", "expedicion"]
 const SECTION_NAMES: Dictionary = {"recepcion": "Recepción", "produccion": "Producción", "empaquetado": "Empaquetado", "expedicion": "Expedición",
-		"atraque": "Atraque", "grua": "Grúa"}
+		"atraque": "Atraque", "grua": "Grúa",
+		"agujas": "Cambio de agujas", "portico": "Descarga", "vagones": "Carga de vagones", "aduana": "Aduana"}
 
 var coins: int = 0
 var gems: int = 0
@@ -59,8 +60,17 @@ func add_xp(n: int) -> void:
 var unlock_all: bool = false
 ## Último edificio construido (para la animación de obra del mapa).
 var last_built: int = -1
-## Versión del mapa guardada (3 = distritos con parcelas).
-const MAP_VERSION: int = 3
+## Versión del mapa guardada (3 = distritos con parcelas; 4 = parcelas grandes de 8×6).
+const MAP_VERSION: int = 4
+## Versión de las reglas de nivel (2 = fábricas hasta el nivel 10).
+const RULES_VERSION: int = 2
+## Parcelas que solo admiten su propia instalación.
+const SPECIAL: Array[String] = ["logistica", "tren", "puerto", "reciclaje"]
+## Viajes en marcha que dibuja el mapa: {kind, uid, t0, t1, in, level, back}. No se guardan.
+var trips: Array[Dictionary] = []
+var _trip_n: int = 0
+## El jugador está en un minijuego de la terminal (el tren espera). No se guarda.
+var rail_busy: bool = false
 ## Aviso para mostrar al cargar (p. ej. tras migrar la partida).
 var pending_note: String = ""
 ## Paso del tutorial (99 = terminado).
@@ -172,9 +182,9 @@ func zone_open(id: String) -> bool:
 ## El edificio cabe en la parcela (las parcelas especiales solo admiten su instalación).
 func fits(id: String, pl: Dictionary) -> bool:
 	var kind: String = str(pl.get("kind", "grande"))
-	if kind in ["logistica", "tren", "puerto"]:
+	if kind in SPECIAL:
 		return id == kind
-	if id in ["logistica", "tren", "puerto"]:
+	if id in SPECIAL or bool(Catalog.item(id).get("annex", false)):
 		return false
 	if Catalog.is_factory(id) and kind != "grande":
 		return false
@@ -354,6 +364,9 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	if id == "reciclaje":
 		b["recycle"] = Recycle.new_plant()
 		message.emit("¡Planta de reciclaje construida! Los residuos de tus fábricas vendrán aquí")
+	if id == "tren":
+		b["rail"] = Railway.new_terminal(self)
+		message.emit("¡Apeadero montado! El próximo tren ya parará aquí")
 	if id == "puerto":
 		b["quay"] = face_dir(str(pl["face"]))
 		b["port"] = Harbor.new_port()
@@ -374,6 +387,7 @@ func road_side(b: Dictionary) -> Vector2i:
 ## primero de los distritos abiertos; carreteras, árboles y setos desaparecen. Devuelve los movidos.
 func migrate_to_plots() -> int:
 	var moved: int = 0
+	migration_refund = 0
 	var keep: Array[Dictionary] = []
 	var order: Array = buildings.duplicate()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return (1 if x.has("factory") else 0) > (1 if y.has("factory") else 0))
@@ -381,9 +395,23 @@ func migrate_to_plots() -> int:
 		var id: String = str(b["kind"])
 		if id in ["carretera", "arbol", "seto", "puente"]:
 			continue
-		if b.has("plot") and not plot(str(b["plot"])).is_empty():
-			keep.append(b)
+		if bool(Catalog.item(id).get("annex", false)):
+			# Almacén, muelle, oficina y taller van ahora en el patio de cada fábrica
+			coins += int(Catalog.item(id)["cost"])
+			migration_refund += int(Catalog.item(id)["cost"])
 			continue
+		if b.has("plot"):
+			var pl0: Dictionary = plot(str(b["plot"]))
+			var busy: bool = false
+			for k: Dictionary in keep:
+				busy = busy or str(k["plot"]) == str(b["plot"])
+			if not pl0.is_empty() and not busy and fits(id, pl0):
+				b["cell"] = plot_rect(pl0).position
+				if b.has("port"):
+					b["quay"] = face_dir(str(pl0["face"]))
+				keep.append(b)
+				moved += 1
+				continue
 		var best: Dictionary = {}
 		for pass_open: bool in [true, false]:
 			for pl: Dictionary in plots():
@@ -399,6 +427,7 @@ func migrate_to_plots() -> int:
 				break
 		if best.is_empty():
 			coins += int(Catalog.item(id)["cost"])
+			migration_refund += int(Catalog.item(id)["cost"])
 			continue
 		b["plot"] = str(best["id"])
 		b["cell"] = plot_rect(best).position
@@ -413,9 +442,13 @@ func migrate_to_plots() -> int:
 	return moved
 
 
+## Monedas devueltas en la última migración por edificios que ya no caben.
+var migration_refund: int = 0
+
+
 func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 	var f: Dictionary = {"type": type_id, "level": 1, "supplier": sup, "logistics": logi, "incoming": 0, "defects": 0, "expired": 0,
-			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}}
+			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}, "annex": {}, "transit": []}
 	for s: String in SECTIONS:
 		f["sections"][s] = [_puesto()]
 	Plant.ensure(f)
@@ -467,12 +500,88 @@ func _roll_price(f: Dictionary) -> void:
 	f["price_now"] = float(s["unit_price"]) * (1.0 + rng.randf_range(-float(s["variation"]), float(s["variation"])))
 
 
-func lot_boxes() -> int:
-	return 10
+## Cajas por compra (el muelle de carga admite camiones más llenos).
+func lot_boxes(f: Dictionary = {}) -> int:
+	return 10 + (int(Perks.add(f, "lot_add")) if not f.is_empty() else 0)
+
+
+## Precio de la mercancía por unidad con los descuentos propios de la fábrica.
+func goods_cost(f: Dictionary) -> float:
+	var m: float = Perks.mult(f, "cost_mult")
+	if not Recycle.plant_building(self).is_empty():
+		m *= Perks.mult(f, "recycled_cost_mult")
+	return float(f["price_now"]) * m
 
 
 func lot_quote(f: Dictionary) -> int:
-	return int(round(float(f["price_now"]) * lot_boxes() * box_units()))
+	return int(round(goods_cost(f) * lot_boxes(f) * box_units()))
+
+
+## Por qué no se puede comprar un lote ahora ("" si se puede).
+func buy_block(f: Dictionary, boxes: int = -1) -> String:
+	var n: int = lot_boxes(f) if boxes < 0 else boxes
+	if Perks.stored(self, f) + n * box_units() > Perks.storage(f) + box_units() * 10:
+		return "Almacén lleno: envía pedidos o amplíalo en el PATIO"
+	if boxes < 0 and coins < lot_quote(f):
+		return "No tienes monedas suficientes"
+	return ""
+
+
+# ---------------------------------------------------------------- transporte
+func transit_boxes(f: Dictionary) -> int:
+	var n: int = 0
+	for tr: Dictionary in f.get("transit", []):
+		n += int(tr["boxes"])
+	return n
+
+
+## Mercancía en camión hacia Recepción. origin: "compra" (autovía), "puerto" o "tren".
+func send_goods(f: Dictionary, boxes: int, damaged: int, expired: int, origin: String = "compra") -> float:
+	var dv: Dictionary = Catalog.data()["delivery"]
+	var secs: float = float(dv["seconds"]) if origin == "compra" else float(dv["internal_seconds"])
+	secs *= Railway.access_mult(self)
+	if not f.has("transit"):
+		f["transit"] = []
+	(f["transit"] as Array).append({"boxes": boxes, "damaged": damaged, "expired": expired, "eta": now() + secs, "from": origin})
+	add_trip(origin, uid_of(f), secs, true, factory_level(f), true)
+	return secs
+
+
+## Segundos que faltan para el próximo camión (-1 si no viene ninguno).
+func next_delivery(f: Dictionary) -> float:
+	var best: float = -1.0
+	for tr: Dictionary in f.get("transit", []):
+		var left: float = maxf(0.0, float(tr["eta"]) - now())
+		best = left if best < 0.0 else minf(best, left)
+	return best
+
+
+func uid_of(f: Dictionary) -> int:
+	for b: Dictionary in buildings:
+		if b.has("factory") and is_same(b["factory"], f):
+			return int(b["uid"])
+	return -1
+
+
+## Apunta un viaje para que el mapa dibuje su vehículo. inward: hacia el edificio `uid`.
+func add_trip(kind: String, uid: int, secs: float, inward: bool, lv: int = 1, back: bool = false) -> void:
+	_trip_n += 1
+	trips.append({"id": _trip_n, "kind": kind, "uid": uid, "t0": now(), "t1": now() + secs, "in": inward, "level": lv, "back": back})
+	if trips.size() > 40:
+		trips.pop_front()
+
+
+func _tick_transit(f: Dictionary, t: float) -> bool:
+	var dirty: bool = false
+	for tr: Dictionary in (f.get("transit", []) as Array).duplicate():
+		if t >= float(tr["eta"]):
+			(f["transit"] as Array).erase(tr)
+			f["incoming"] = int(f["incoming"]) + int(tr["boxes"])
+			f["defects"] = int(f["defects"]) + int(tr["damaged"])
+			f["expired"] = int(f.get("expired", 0)) + int(tr["expired"])
+			message.emit("Camión descargado en %s: %d cajas" % [ftype(f)["name"], int(tr["boxes"])])
+			dirty = true
+	return dirty
 
 
 ## Los productos de esta fábrica tienen fecha de caducidad.
@@ -480,31 +589,32 @@ func expires(f: Dictionary) -> bool:
 	return bool(ftype(f).get("expires", true))
 
 
-## Compra un lote: llega a Recepción. La fiabilidad decide cuántas cajas llegan; las tasas del
+## Compra un lote: sale un camión y llega a Recepción a los pocos segundos. La fiabilidad decide cuántas cajas llegan; las tasas del
 ## proveedor, cuántas vienen dañadas (golpeadas o mojadas) y cuántas caducadas.
 func buy_lot(f: Dictionary) -> Dictionary:
 	var s: Dictionary = supplier(f)
-	if coins < lot_quote(f):
-		return {"ok": false, "reason": "No tienes monedas suficientes"}
-	var boxes: int = lot_boxes()
+	var why: String = buy_block(f)
+	if why != "":
+		return {"ok": false, "reason": why}
+	var boxes: int = lot_boxes(f)
+	var dmg: float = float(s.get("damage_rate", 0.1)) * Perks.mult(f, "damage_mult")
+	var exp_r: float = float(s.get("expired_rate", 0.05)) * Perks.mult(f, "expired_mult")
 	if rng.randf() > float(s["reliability"]):
 		boxes = int(round(boxes * rng.randf_range(0.6, 0.9)))
 	var damaged: int = 0
 	var expired: int = 0
 	for i: int in boxes:
 		var roll: float = rng.randf()
-		if roll < float(s.get("damage_rate", 0.1)):
+		if roll < dmg:
 			damaged += 1
-		elif expires(f) and roll < float(s.get("damage_rate", 0.1)) + float(s.get("expired_rate", 0.05)):
+		elif expires(f) and roll < dmg + exp_r:
 			expired += 1
-	var cost: int = int(round(float(f["price_now"]) * boxes * box_units()))
+	var cost: int = int(round(goods_cost(f) * boxes * box_units()))
 	coins -= cost
-	f["incoming"] = int(f["incoming"]) + boxes
-	f["defects"] = int(f["defects"]) + damaged
-	f["expired"] = int(f.get("expired", 0)) + expired
+	var secs: float = send_goods(f, boxes, damaged, expired)
 	_roll_price(f)
 	changed.emit()
-	return {"ok": true, "boxes": boxes, "lot": lot_boxes(), "cost": cost, "defects": damaged + expired, "damaged": damaged, "expired": expired}
+	return {"ok": true, "boxes": boxes, "lot": lot_boxes(f), "eta": secs, "cost": cost, "defects": damaged + expired, "damaged": damaged, "expired": expired}
 
 
 ## Cajas defectuosas pendientes (dañadas + caducadas).
@@ -582,6 +692,8 @@ func staffed() -> Array[Dictionary]:
 			out.append(b["factory"])
 		elif b.has("port"):
 			out.append(b["port"])
+		elif b.has("rail"):
+			out.append(b["rail"])
 	return out
 
 
@@ -630,7 +742,11 @@ func work_block(f: Dictionary, section: String) -> String:
 		return "⚠ Avería en %s: repárala para seguir" % SECTION_NAMES[section]
 	match section:
 		"recepcion":
-			return "" if int(f["incoming"]) > 0 else "No hay cajas por revisar: compra un lote al proveedor"
+			if int(f["incoming"]) > 0:
+				return ""
+			if transit_boxes(f) > 0:
+				return "El camión llega en %d s" % int(ceil(next_delivery(f)))
+			return "No hay cajas por revisar: compra un lote al proveedor"
 		"produccion":
 			return "" if int(f["stock"]) > 0 else "Sin mercancía en el almacén: primero revisa cajas en Recepción"
 		"empaquetado":
@@ -737,7 +853,7 @@ func partial_take(f: Dictionary) -> Dictionary:
 	var orders: Array = f["orders"]
 	for i: int in orders.size():
 		var o: Dictionary = orders[i]
-		if bool(o["packed"]) or bool(o.get("export", false)):
+		if bool(o["packed"]) or by_road(o) == false:
 			continue
 		var take: Array[int] = [0, 0, 0, 0]
 		var n: int = 0
@@ -769,12 +885,17 @@ func split_partial(f: Dictionary) -> bool:
 	return true
 
 
-## Pedidos empaquetados que salen en camión (los de exportación esperan al barco en el puerto).
+## El pedido sale en camión (los de exportación esperan al barco y los del tren, a la terminal).
+static func by_road(o: Dictionary) -> bool:
+	return not bool(o.get("export", false)) and not bool(o.get("rail", false))
+
+
+## Pedidos empaquetados que salen en camión.
 func packed_orders(f: Dictionary) -> Array[int]:
 	var out: Array[int] = []
 	var orders: Array = f["orders"]
 	for i: int in orders.size():
-		if bool(orders[i]["packed"]) and not bool(orders[i].get("export", false)):
+		if bool(orders[i]["packed"]) and by_road(orders[i]):
 			out.append(i)
 	return out
 
@@ -802,12 +923,13 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	var sent: int = 0
 	for i: int in range((f["orders"] as Array).size() - 1, -1, -1):
 		var o: Dictionary = f["orders"][i]
-		if bool(o["packed"]) and not bool(o.get("export", false)):
+		if bool(o["packed"]) and by_road(o):
 			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": order_value(f, o),
 					"eta": now() + float(logistics(f)["time"]), "xp": int(o["xp"]), "bonus": stars * 0.03})
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
 	if sent > 0:
+		add_trip("pedido", uid_of(f), float(Catalog.data()["delivery"]["seconds"]), false, factory_level(f))
 		stat("orders_shipped", sent)
 		Recycle.add_waste(self, f, "expedicion", sent)
 		stat("orders_" + str(f["type"]), sent)
@@ -845,7 +967,7 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 	var clients: Array = Catalog.data()["clients"]["export" if export else str(t["season"])]
 	var size_range: Array = t["order_size"]
 	var mult: float = season_mult(f)
-	var total: int = int(round(rng.randi_range(int(size_range[0]), int(size_range[1])) * (1.25 if mult >= 1.5 else 1.0)))
+	var total: int = int(round(rng.randi_range(int(size_range[0]), int(size_range[1])) * (1.25 if mult >= 1.5 else 1.0) * Perks.mult(f, "size_mult")))
 	var pc: Dictionary = Catalog.data()["port"]
 	if export:
 		total = int(round(total * float(pc["export_size"])))
@@ -856,8 +978,11 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 	for n: int in total:
 		need[picks[n % kinds]] += 1
 	var sat: float = float(saturation.get(str(f["type"]), 0.0))
-	var price: float = float(t["base_price"]) * (1.0 + (mult - 1.0) * 0.3) * (1.0 - sat * 0.4) * rng.randf_range(0.95, 1.1)
+	var price: float = float(t["base_price"]) * (1.0 + (mult - 1.0) * 0.3) * (1.0 - sat * 0.4) * rng.randf_range(0.95, 1.1) * Perks.mult(f, "price_mult")
 	var o: Dictionary = {"client": clients[rng.randi_range(0, clients.size() - 1)], "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
+	var gama: String = Perks.range_name(f)
+	if gama != "":
+		o["range"] = gama
 	if export:
 		var boat: Dictionary = Harbor.boat(port())
 		o["export"] = true
@@ -885,7 +1010,7 @@ func export_orders(f: Dictionary) -> int:
 
 
 func max_orders(f: Dictionary) -> int:
-	return 2 + factory_level(f)
+	return 2 + factory_level(f) + int(Perks.add(f, "orders_add"))
 
 
 func _deliver(f: Dictionary, s: Dictionary) -> void:
@@ -921,6 +1046,15 @@ func tick(dt: float) -> void:
 				dirty = true
 		if Plant.tick(self, f, dt):
 			dirty = true
+		if _tick_transit(f, t):
+			dirty = true
+		var extra: float = Perks.add(f, "income_add")
+		if extra > 0.0:
+			f["shop"] = float(f.get("shop", 0.0)) + extra * dt / 60.0
+			if float(f["shop"]) >= 1.0:
+				coins += int(f["shop"])
+				f["shop"] = float(f["shop"]) - int(f["shop"])
+				dirty = true
 		for s: String in SECTIONS:
 			if Plant.blocked(f, s):
 				continue
@@ -949,6 +1083,11 @@ func tick(dt: float) -> void:
 				dirty = true
 	if Harbor.tick(self, dt):
 		dirty = true
+	if Railway.tick(self, dt):
+		dirty = true
+	for tr: Dictionary in trips.duplicate():
+		if t > float(tr["t1"]) + (float(tr["t1"]) - float(tr["t0"]) if bool(tr["back"]) else 0.0):
+			trips.erase(tr)
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
@@ -969,7 +1108,7 @@ func section_seconds(f: Dictionary, s: String) -> float:
 		"recepcion":
 			return float(w["recepcion_seconds"])
 		"produccion":
-			return float(ftype(f)["process_seconds"])
+			return float(ftype(f)["process_seconds"]) * Perks.mult(f, "process_mult")
 		"empaquetado":
 			return float(w["empaquetado_seconds"])
 	return float(w["expedicion_seconds"])
@@ -1067,7 +1206,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "stats": stats, "goals": goals}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1098,6 +1237,10 @@ static func from_dict(d: Dictionary) -> Company:
 			Plant.ensure(f)
 			for sk: String in SECTIONS:
 				f["slevel"][sk] = int(f["slevel"][sk])
+			if int(d.get("rules_v", 1)) < RULES_VERSION:
+				Plant.migrate_levels(f)
+			for ak: String in f["annex"]:
+				f["annex"][ak] = int(f["annex"][ak])
 			var prods: Array = []
 			for v: Variant in f["products"]:
 				prods.append(int(v))
@@ -1111,14 +1254,21 @@ static func from_dict(d: Dictionary) -> Company:
 			b["quay"] = Vector2i(int(b["quay"][0]), int(b["quay"][1])) if b["quay"] is Array else c._parse_v2(str(b["quay"]))
 		if b.has("port"):
 			Harbor.load_port(b["port"])
+		if b.has("rail"):
+			Railway.load_terminal(b["rail"])
 		c.buildings.append(b)
 	for bb: Dictionary in c.buildings:
 		if str(bb["kind"]) == "reciclaje" and not bb.has("recycle"):
 			bb["recycle"] = Recycle.new_plant()
+		if str(bb["kind"]) == "tren" and not bb.has("rail"):
+			bb["rail"] = Railway.new_terminal(c)
 	if int(d.get("map_v", 1)) < MAP_VERSION and not c.buildings.is_empty():
 		var moved: int = c.migrate_to_plots()
-		c.pending_note = "¡Nuevo mapa por distritos! Hemos llevado tus %d edificios a parcelas con calle." % moved
+		c.pending_note = "¡Mapa nuevo con parcelas grandes! Hemos recolocado %d edificio(s)." % moved
+		if c.migration_refund > 0:
+			c.pending_note += " Te devolvemos %d monedas de los que ya no van en parcela." % c.migration_refund
 	c.catch_up(c.now() - float(d.get("saved_at", c.now())))
+	c.trips.clear()
 	return c
 
 

@@ -1,7 +1,7 @@
 class_name MapScenery
 extends RefCounted
 ## Escenario fijo del mapa por distritos (propuesta C): terreno, mar y muelle, calles, vías,
-## parcelas vacías, plaza (oficina central y feria), mercado, parque, subestación, faro, árboles,
+## parcelas vacías (8×6 las de fábrica), plaza (oficina central y feria), mercado, parque, subestación, faro, árboles,
 ## bosque alrededor y ciudad al fondo. Lo que no cambia nunca.
 ## Se «hornea» una vez con tools/bake_map.tscn en assets/maps/mapa.scn (mallas fusionadas) y el
 ## juego solo carga esa escena; si no existe, se construye al vuelo con build().
@@ -235,7 +235,7 @@ func _roads() -> void:
 			else:
 				box(root, Vector3(1.0 if horiz else 0.14, 0.02, 0.14 if horiz else 1.0), pos + Vector3(0, 0.05, 0), Color("ffffff"))
 	# Pasos de cebra a la salida de la plaza
-	for c: Vector2 in [Vector2(24, 14), Vector2(24, 26), Vector2(19, 20), Vector2(29, 20)]:
+	for c: Vector2 in [Vector2(24, 13), Vector2(24, 26), Vector2(19, 20), Vector2(29, 20)]:
 		var horiz2: bool = c.x == 24.0
 		for i: int in 5:
 			var off2: float = -1.6 + i * 0.8
@@ -259,10 +259,19 @@ func _rails() -> void:
 				box(nd, Vector3(0.22, 0.08, 1.3), Vector3(-length / 2.0 + i * 0.7, 0.12, 0), Color("7a5a3c"))
 			for sz: float in [-0.38, 0.38]:
 				box(nd, Vector3(length, 0.1, 0.1), Vector3(0, 0.2, sz), Color("8a90a3"))
+	# Pasos a nivel: tablero de goma y postes con aspa
+	for c: Vector2i in rail.keys():
+		if not road.has(c):
+			continue
+		box(root, Vector3(cell, 0.2, 0.62), wpos(Vector2(c) + Vector2(0.5, 0.5)), Color("4b5468"))
+		for s: float in [-1.0, 1.0]:
+			box(root, Vector3(cell, 0.2, 0.4), wpos(Vector2(c) + Vector2(0.5, 0.5)) + Vector3(0, 0, s * 0.75), Color("4b5468"))
 
 
 ## Parcela vacía: solar de grava con borde discontinuo y cartel con su código.
 func _pad(pl: Dictionary) -> void:
+	if str(pl.get("kind", "")) == "tren":
+		return  # El descampado y la terminal los dibuja el mapa según el nivel
 	var r: Array = pl["r"]
 	var face: String = str(pl.get("face", "s"))
 	var nd: Node3D = node_at(r, face)

@@ -465,7 +465,9 @@
     2
    ],
    "cat": "infra",
-   "desc": "Guarda mercancía extra. (Efecto en una versión posterior.)"
+   "desc": "Guarda mercancía extra. (Efecto en una versión posterior.)",
+   "hidden": true,
+   "annex": true
   },
   {
    "id": "arbol",
@@ -503,7 +505,9 @@
     2
    ],
    "cat": "infra",
-   "desc": "Lotes más grandes. (Efecto en una versión posterior.)"
+   "desc": "Lotes más grandes. (Efecto en una versión posterior.)",
+   "hidden": true,
+   "annex": true
   },
   {
    "id": "oficina",
@@ -515,7 +519,9 @@
     2
    ],
    "cat": "infra",
-   "desc": "Contratos de precio fijo con proveedores. (Próximamente.)"
+   "desc": "Contratos de precio fijo con proveedores. (Próximamente.)",
+   "hidden": true,
+   "annex": true
   },
   {
    "id": "taller",
@@ -527,7 +533,9 @@
     2
    ],
    "cat": "infra",
-   "desc": "Fabrica cartón y envases. (Próximamente.)"
+   "desc": "Fabrica cartón y envases. (Próximamente.)",
+   "hidden": true,
+   "annex": true
   },
   {
    "id": "reciclaje",
@@ -539,7 +547,7 @@
     3
    ],
    "cat": "infra",
-   "desc": "Recicla residuos. (Próximamente.)"
+   "desc": "Absorbe la basura de tus fábricas y vende el material recuperado. En el nivel 5 compra residuos a fábricas externas."
   },
   {
    "id": "logistica",
@@ -592,14 +600,14 @@
   {
    "id": "tren",
    "name": "Terminal de tren",
-   "level": 15,
-   "cost": 30000,
+   "level": 12,
+   "cost": 15000,
    "size": [
     6,
     3
    ],
    "cat": "infra",
-   "desc": "Envíos grandes y baratos. (Próximamente.)"
+   "desc": "En el descampado junto a la vía. El tren deja de pasar de largo: compras a granel más baratas y, al mejorarla, envíos nacionales y puerto seco."
   }
  ],
  "logistics": [
@@ -656,6 +664,14 @@
    "Casablanca Souk",
    "Dublin Wholesale",
    "Nápoles Dolci"
+  ],
+  "rail": [
+   "Almacenes Centro",
+   "Distribuciones Norte",
+   "Mercamayor",
+   "Hipermercados Llano",
+   "Central de Compras Sur",
+   "Logística Meseta"
   ]
  },
  "worker": {
@@ -813,7 +829,7 @@
       3,
       3,
       20,
-      10
+      9
      ]
     ]
    },
@@ -825,15 +841,41 @@
     "rects": [
      [
       2,
-      15,
+      13,
       16,
-      4
+      6
      ],
      [
       30,
-      15,
+      13,
       16,
-      10
+      6
+     ],
+     [
+      30,
+      21,
+      16,
+      6
+     ],
+     [
+      19,
+      27,
+      4,
+      6
+     ]
+    ]
+   },
+   {
+    "id": "reciclaje",
+    "name": "Reciclaje",
+    "level": 5,
+    "color": "b5e39a",
+    "rects": [
+     [
+      2,
+      21,
+      8,
+      6
      ]
     ]
    },
@@ -844,10 +886,16 @@
     "color": "a7e08a",
     "rects": [
      [
-      2,
+      10,
       21,
+      8,
+      6
+     ],
+     [
+      2,
+      27,
       16,
-      20
+      7
      ]
     ]
    },
@@ -859,9 +907,9 @@
     "rects": [
      [
       25,
-      25,
+      27,
       23,
-      16
+      14
      ]
     ]
    },
@@ -875,7 +923,7 @@
       25,
       3,
       20,
-      10
+      9
      ]
     ]
    }
@@ -893,7 +941,7 @@
    {
     "r": [
      18,
-     13,
+     12,
      12,
      2
     ]
@@ -909,17 +957,17 @@
    {
     "r": [
      18,
-     13,
+     12,
      2,
-     14
+     15
     ]
    },
    {
     "r": [
      28,
-     13,
+     12,
      2,
-     14
+     15
     ]
    },
    {
@@ -927,7 +975,7 @@
      23,
      3,
      2,
-     10
+     9
     ],
     "k": "av"
    },
@@ -961,7 +1009,7 @@
    {
     "r": [
      3,
-     8,
+     10,
      20,
      2
     ]
@@ -969,7 +1017,7 @@
    {
     "r": [
      25,
-     8,
+     10,
      20,
      2
     ]
@@ -977,7 +1025,7 @@
    {
     "r": [
      25,
-     32,
+     31,
      21,
      2
     ]
@@ -986,17 +1034,9 @@
   "rails": [
    {
     "r": [
-     30,
-     35,
-     18,
-     2
-    ]
-   },
-   {
-    "r": [
-     36,
+     0,
      37,
-     12,
+     48,
      1
     ]
    }
@@ -1007,8 +1047,8 @@
     "r": [
      3,
      4,
-     5,
-     4
+     8,
+     6
     ],
     "face": "s",
     "zone": "alimentario",
@@ -1017,10 +1057,10 @@
    {
     "id": "A2",
     "r": [
-     8,
+     11,
      4,
-     5,
-     4
+     8,
+     6
     ],
     "face": "s",
     "zone": "alimentario",
@@ -1029,72 +1069,12 @@
    {
     "id": "A3",
     "r": [
-     13,
+     19,
      4,
-     5,
-     4
+     4,
+     6
     ],
     "face": "s",
-    "zone": "alimentario",
-    "kind": "grande"
-   },
-   {
-    "id": "A4",
-    "r": [
-     18,
-     4,
-     5,
-     4
-    ],
-    "face": "s",
-    "zone": "alimentario",
-    "kind": "grande"
-   },
-   {
-    "id": "A5",
-    "r": [
-     3,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "alimentario",
-    "kind": "pequena"
-   },
-   {
-    "id": "A6",
-    "r": [
-     8,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "alimentario",
-    "kind": "pequena"
-   },
-   {
-    "id": "A7",
-    "r": [
-     13,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "alimentario",
-    "kind": "pequena"
-   },
-   {
-    "id": "A8",
-    "r": [
-     18,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
     "zone": "alimentario",
     "kind": "pequena"
    },
@@ -1102,9 +1082,9 @@
     "id": "O1",
     "r": [
      2,
-     15,
-     5,
-     4
+     13,
+     8,
+     6
     ],
     "face": "s",
     "zone": "centro",
@@ -1113,22 +1093,10 @@
    {
     "id": "O2",
     "r": [
-     7,
-     15,
-     5,
-     4
-    ],
-    "face": "s",
-    "zone": "centro",
-    "kind": "grande"
-   },
-   {
-    "id": "O3",
-    "r": [
-     12,
-     15,
-     5,
-     4
+     10,
+     13,
+     8,
+     6
     ],
     "face": "s",
     "zone": "centro",
@@ -1137,10 +1105,10 @@
    {
     "id": "E1",
     "r": [
-     31,
-     15,
-     5,
-     4
+     30,
+     13,
+     8,
+     6
     ],
     "face": "s",
     "zone": "centro",
@@ -1149,10 +1117,10 @@
    {
     "id": "E2",
     "r": [
-     36,
-     15,
-     5,
-     4
+     38,
+     13,
+     8,
+     6
     ],
     "face": "s",
     "zone": "centro",
@@ -1161,82 +1129,58 @@
    {
     "id": "E3",
     "r": [
-     41,
-     15,
-     5,
-     4
+     30,
+     21,
+     8,
+     6
     ],
-    "face": "s",
+    "face": "n",
     "zone": "centro",
     "kind": "grande"
    },
    {
     "id": "E4",
     "r": [
-     31,
+     38,
      21,
-     5,
-     4
+     8,
+     6
     ],
     "face": "n",
     "zone": "centro",
     "kind": "grande"
    },
    {
-    "id": "E5",
+    "id": "S1",
     "r": [
-     36,
-     21,
-     5,
-     4
+     19,
+     27,
+     4,
+     6
     ],
-    "face": "n",
+    "face": "e",
     "zone": "centro",
-    "kind": "grande"
-   },
-   {
-    "id": "E6",
-    "r": [
-     41,
-     21,
-     5,
-     4
-    ],
-    "face": "n",
-    "zone": "centro",
-    "kind": "grande"
+    "kind": "pequena"
    },
    {
     "id": "V1",
     "r": [
      2,
      21,
-     5,
-     4
+     8,
+     6
     ],
     "face": "n",
-    "zone": "verde",
-    "kind": "grande"
+    "zone": "reciclaje",
+    "kind": "reciclaje"
    },
    {
     "id": "V2",
     "r": [
-     7,
+     10,
      21,
-     5,
-     4
-    ],
-    "face": "n",
-    "zone": "verde",
-    "kind": "grande"
-   },
-   {
-    "id": "V3",
-    "r": [
-     12,
-     21,
-     5,
-     4
+     8,
+     6
     ],
     "face": "n",
     "zone": "verde",
@@ -1245,10 +1189,10 @@
    {
     "id": "I1",
     "r": [
-     25,
+     29,
      4,
-     5,
-     4
+     8,
+     6
     ],
     "face": "s",
     "zone": "industrial",
@@ -1257,10 +1201,10 @@
    {
     "id": "I2",
     "r": [
-     30,
+     37,
      4,
-     5,
-     4
+     8,
+     6
     ],
     "face": "s",
     "zone": "industrial",
@@ -1269,73 +1213,25 @@
    {
     "id": "I3",
     "r": [
-     35,
+     25,
      4,
-     5,
-     4
+     4,
+     6
     ],
     "face": "s",
     "zone": "industrial",
-    "kind": "grande"
+    "kind": "pequena"
    },
    {
-    "id": "I4",
-    "r": [
-     40,
-     4,
-     5,
-     4
-    ],
-    "face": "s",
-    "zone": "industrial",
-    "kind": "grande"
-   },
-   {
-    "id": "I5",
+    "id": "S2",
     "r": [
      25,
-     10,
+     27,
      5,
-     3
+     4
     ],
-    "face": "n",
-    "zone": "industrial",
-    "kind": "pequena"
-   },
-   {
-    "id": "I6",
-    "r": [
-     30,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "industrial",
-    "kind": "pequena"
-   },
-   {
-    "id": "I7",
-    "r": [
-     35,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "industrial",
-    "kind": "pequena"
-   },
-   {
-    "id": "I8",
-    "r": [
-     40,
-     10,
-     5,
-     3
-    ],
-    "face": "n",
-    "zone": "industrial",
+    "face": "w",
+    "zone": "logistico",
     "kind": "pequena"
    },
    {
@@ -1344,7 +1240,7 @@
      38,
      27,
      10,
-     5
+     4
     ],
     "face": "s",
     "zone": "logistico",
@@ -1354,11 +1250,11 @@
     "id": "TREN",
     "r": [
      30,
-     34,
+     33,
      18,
      4
     ],
-    "face": "s",
+    "face": "n",
     "zone": "logistico",
     "kind": "tren"
    },
@@ -1372,7 +1268,11 @@
     ],
     "face": "s",
     "zone": "logistico",
-    "kind": "puerto"
+    "kind": "puerto",
+    "door": [
+     24,
+     39
+    ]
    }
   ],
   "scenery": [
@@ -1380,9 +1280,9 @@
     "t": "centro",
     "r": [
      20,
-     15,
+     14,
      8,
-     5
+     6
     ]
    },
    {
@@ -1400,7 +1300,7 @@
      30,
      27,
      8,
-     5
+     4
     ]
    },
    {
@@ -1439,28 +1339,28 @@
     6
    ],
    [
-    20,
-    27,
-    3,
-    12
+    19,
+    33,
+    4,
+    8
    ],
    [
     25,
-    27,
-    3,
-    5
+    33,
+    5,
+    4
    ],
    [
     2,
-    13,
-    16,
-    2
+    12,
+    15,
+    1
    ],
    [
-    30,
-    13,
-    16,
-    2
+    31,
+    12,
+    15,
+    1
    ]
   ],
   "entry": [
@@ -1574,44 +1474,68 @@
   "factory_costs": [
    2000,
    6000,
-   15000,
+   12000,
+   22000,
    35000,
-   80000
+   55000,
+   80000,
+   120000,
+   180000
   ],
   "factory_build_seconds": [
    0,
    600,
    1800,
    3600,
-   7200
+   7200,
+   10800,
+   14400,
+   21600,
+   28800
   ],
   "factory_req_player_level": [
    1,
    3,
-   6,
+   5,
+   7,
    9,
-   12
+   12,
+   15,
+   18,
+   21
   ],
   "factory_req_shipped": [
    0,
    0,
    20,
    40,
-   80
+   60,
+   100,
+   150,
+   220,
+   300
   ],
   "section_costs": [
    300,
    900,
    2200,
    5000,
-   11000
+   8000,
+   12000,
+   18000,
+   26000,
+   38000
   ],
-  "section_speed_bonus": 0.12,
+  "section_speed_bonus": 0.08,
   "puestos": {
    "produccion": [
     1,
     2,
     2,
+    3,
+    3,
+    3,
+    3,
     3,
     3,
     1
@@ -1621,6 +1545,10 @@
     1,
     2,
     2,
+    3,
+    3,
+    3,
+    3,
     3,
     1
    ]
@@ -1675,7 +1603,6 @@
  "recycle": {
   "waste_from_level": 3,
   "factory_capacity": 40,
-  "municipal_fee": 1.0,
   "types": [
    {
     "id": "carton",
@@ -1733,37 +1660,10 @@
    }
   ],
   "rates": {
-   "recepcion": {
-    "carton": 0.3,
-    "plastico": 0.1
-   },
-   "empaquetado": {
-    "carton": 0.25,
-    "plastico": 0.15
-   },
-   "expedicion": {
-    "carton": 0.1
-   },
-   "produccion": {
-    "alimentacion": {
-     "organico": 0.25,
-     "vidrio": 0.1,
-     "plastico": 0.1
-    },
-    "golosinas": {
-     "organico": 0.2,
-     "plastico": 0.15
-    },
-    "jugueteria": {
-     "plastico": 0.25,
-     "metal": 0.1,
-     "electronico": 0.03
-    },
-    "_": {
-     "plastico": 0.2,
-     "metal": 0.05
-    }
-   }
+   "recepcion": 0.4,
+   "produccion": 0.45,
+   "empaquetado": 0.4,
+   "expedicion": 0.1
   },
   "levels": [
    {
@@ -1802,7 +1702,6 @@
     "text": "Tratamiento avanzado: más capacidad y +45 % de precio"
    }
   ],
-  "transfer_seconds": 10.0,
   "sorter": {
    "hire": 300,
    "salary": 4.0,
@@ -1811,6 +1710,715 @@
    "precision": 0.9
   },
   "sort_time": 60,
-  "xp_per_unit": 1
+  "xp_per_unit": 1,
+  "pickup_units": 20,
+  "wastes": {
+   "alimentario": {
+    "factory": "alimentacion",
+    "name": "Alimentario",
+    "color": "8b5a2b",
+    "fee": 0.8,
+    "mix": {
+     "organico": 35,
+     "carton": 30,
+     "plastico": 20,
+     "vidrio": 15
+    }
+   },
+   "azucarado": {
+    "factory": "golosinas",
+    "name": "Azucarado",
+    "color": "d45ba8",
+    "fee": 1.0,
+    "mix": {
+     "organico": 35,
+     "carton": 35,
+     "plastico": 30
+    }
+   },
+   "juguetero": {
+    "factory": "jugueteria",
+    "name": "Restos de juguete",
+    "color": "2f74d8",
+    "fee": 2.0,
+    "mix": {
+     "plastico": 45,
+     "carton": 30,
+     "metal": 20,
+     "electronico": 5
+    }
+   },
+   "envases": {
+    "factory": "limpieza",
+    "name": "Envases con restos",
+    "color": "3fb8c9",
+    "fee": 3.0,
+    "mix": {
+     "plastico": 80,
+     "carton": 20
+    }
+   },
+   "papelero": {
+    "factory": "papeleria",
+    "name": "Recortes de papel",
+    "color": "c99a5b",
+    "fee": 0.8,
+    "mix": {
+     "carton": 90,
+     "plastico": 10
+    }
+   },
+   "retales": {
+    "factory": "textil",
+    "name": "Retales",
+    "color": "b07cff",
+    "fee": 1.0,
+    "mix": {
+     "organico": 60,
+     "plastico": 40
+    }
+   },
+   "peligroso": {
+    "factory": "quimica",
+    "name": "Peligroso",
+    "color": "ff8c1f",
+    "fee": 6.0,
+    "mix": {
+     "plastico": 70,
+     "metal": 30
+    }
+   },
+   "chatarra": {
+    "factory": "metalurgia",
+    "name": "Chatarra",
+    "color": "9aa3b8",
+    "fee": 3.0,
+    "mix": {
+     "metal": 95,
+     "plastico": 5
+    }
+   },
+   "raee": {
+    "factory": "electronica",
+    "name": "Electrónico",
+    "color": "8b3fd1",
+    "fee": 8.0,
+    "mix": {
+     "electronico": 45,
+     "metal": 30,
+     "plastico": 25
+    }
+   },
+   "baterias": {
+    "factory": "tecnologia",
+    "name": "Baterías y placas",
+    "color": "ff4b55",
+    "fee": 10.0,
+    "mix": {
+     "electronico": 60,
+     "metal": 40
+    }
+   }
+  },
+  "external": {
+   "level": 5,
+   "offers": 3,
+   "units": [
+    30,
+    80
+   ],
+   "price_per_unit": 1.2,
+   "hazard_pay": 3.0,
+   "companies": [
+    "Conservas Marbella",
+    "Imprenta Delta",
+    "Talleres Rueda",
+    "Moda Alameda",
+    "Pinturas Arcadia",
+    "Chips del Sur",
+    "Mueblería Roble",
+    "Cartonajes Vega"
+   ],
+   "kinds": [
+    "alimentario",
+    "papelero",
+    "chatarra",
+    "retales",
+    "peligroso",
+    "raee"
+   ]
+  }
+ },
+ "storage_base": 120,
+ "delivery": {
+  "seconds": 20,
+  "internal_seconds": 14,
+  "max_vehicles": 12
+ },
+ "themes": {
+  "alimentacion": [
+   {
+    "name": "Envasadora de barrio",
+    "adds": "Taller con toldo",
+    "text": "Zumo, leche, agua y aceite",
+    "fx": {}
+   },
+   {
+    "name": "Lechería",
+    "adds": "Tanques de leche",
+    "text": "Batidos y conservas: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Batidos y conservas"
+    }
+   },
+   {
+    "name": "Embotelladora",
+    "adds": "Botella gigante en el tejado",
+    "text": "Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Planta con frío",
+    "adds": "Cámara frigorífica exterior",
+    "text": "Congelados y lácteos premium: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Congelados y lácteos"
+    }
+   },
+   {
+    "name": "Planta con laboratorio",
+    "adds": "Laboratorio alimentario acristalado",
+    "text": "La mitad de cajas caducadas",
+    "fx": {
+     "expired_mult": 0.5
+    }
+   },
+   {
+    "name": "Planta con silos",
+    "adds": "Silos de grano y leche",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Distribuidora refrigerada",
+    "adds": "Flota frigorífica y oficinas",
+    "text": "Pedidos de supermercados: un 25 % más grandes y 2 más a la vez",
+    "fx": {
+     "size_mult": 1.25,
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Fábrica verde",
+    "adds": "Invernadero en el tejado y biogás",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Marca gourmet",
+    "adds": "Botella luminosa gigante",
+    "text": "Productos gourmet: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Embotellado robotizado",
+    "adds": "Robots, subestación y mantenimiento",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "golosinas": [
+   {
+    "name": "Obrador",
+    "adds": "Taller con olla en la puerta",
+    "text": "Caramelos, gominolas, piruletas y chicles",
+    "fx": {}
+   },
+   {
+    "name": "Obrador de cobre",
+    "adds": "Cazos de cobre",
+    "text": "Chocolatinas y regaliz: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Chocolatinas y regaliz"
+    }
+   },
+   {
+    "name": "Fábrica de caramelo",
+    "adds": "Torres de caramelo y piruletas gigantes",
+    "text": "Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Chocolatería",
+    "adds": "Fuente de chocolate",
+    "text": "Bombones y huevos de Pascua: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Bombones"
+    }
+   },
+   {
+    "name": "Planta con enfriado",
+    "adds": "Túnel de enfriado",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Planta con silos",
+    "adds": "Silos de azúcar y cacao",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Fábrica con tienda",
+    "adds": "Tienda de fábrica y oficinas",
+    "text": "Las visitas dejan 8 monedas por minuto; 2 pedidos más a la vez",
+    "fx": {
+     "income_add": 8,
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Fábrica verde",
+    "adds": "Calderas que reutilizan el vapor",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Parque dulce",
+    "adds": "Noria de caramelos",
+    "text": "Ediciones de temporada: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Cocina robotizada",
+    "adds": "Brazos que bañan y decoran",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "jugueteria": [
+   {
+    "name": "Taller artesano",
+    "adds": "Taller de madera",
+    "text": "Pelotas, peluches, bloques y coches",
+    "fx": {}
+   },
+   {
+    "name": "Taller de costura",
+    "adds": "Banco de costura",
+    "text": "Muñecas y puzles: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Muñecas y puzles"
+    }
+   },
+   {
+    "name": "Fábrica de bloques",
+    "adds": "Torre de piezas y peluche gigante",
+    "text": "Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Planta de moldeo",
+    "adds": "Inyectora de plástico",
+    "text": "Maquetas y juegos de mesa: pedidos que pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06,
+     "range": "Maquetas y juegos"
+    }
+   },
+   {
+    "name": "Planta con pista de pruebas",
+    "adds": "Pista de pruebas de seguridad",
+    "text": "La mitad de juguetes defectuosos",
+    "fx": {
+     "damage_mult": 0.5
+    }
+   },
+   {
+    "name": "Planta con almacén vertical",
+    "adds": "Almacén vertical de cajas",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Estudio de diseño",
+    "adds": "Torre del estudio creativo",
+    "text": "Pedidos personalizados: +8 % de precio; 2 pedidos más a la vez",
+    "fx": {
+     "price_mult": 1.08,
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Fábrica verde",
+    "adds": "Tolva de plástico reciclado",
+    "text": "Luz −30 %, residuos −20 % y compras un 10 % más baratas si tienes planta de reciclaje",
+    "fx": {
+     "recycled_cost_mult": 0.9,
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Marca de coleccionista",
+    "adds": "Robot gigante de juguete",
+    "text": "Ediciones de coleccionista: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Montaje robotizado",
+    "adds": "Robots, subestación y mantenimiento",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ]
+ },
+ "annex_max_level": 3,
+ "annex_cost_mult": [
+  1,
+  2.5,
+  6
+ ],
+ "annexes": {
+  "alimentacion": [
+   {
+    "id": "almacen",
+    "name": "Almacén de palés",
+    "level": 1,
+    "cost": 300,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Los alimentos salen y entran muy deprisa: más sitio para mercancía y producto terminado.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "muelle",
+    "name": "Muelle de carga",
+    "level": 2,
+    "cost": 800,
+    "look": "dock",
+    "text": "+5 cajas por compra en cada nivel",
+    "desc": "Con mucha rotación interesa llenar bien cada camión.",
+    "fx": {
+     "lot_add": 5
+    }
+   },
+   {
+    "id": "camara",
+    "name": "Cámara de conservación",
+    "level": 3,
+    "cost": 1200,
+    "look": "cold",
+    "text": "−20 % de cajas caducadas por nivel",
+    "desc": "Mantiene la leche y los zumos en frío mientras esperan.",
+    "fx": {
+     "expired_mult": 0.8
+    }
+   },
+   {
+    "id": "oficina",
+    "name": "Oficina de compras",
+    "level": 4,
+    "cost": 1500,
+    "look": "office",
+    "text": "Mercancía un 3 % más barata por nivel",
+    "desc": "Negocia con los proveedores: el margen es pequeño y cada céntimo cuenta.",
+    "fx": {
+     "cost_mult": 0.97
+    }
+   }
+  ],
+  "golosinas": [
+   {
+    "id": "azucar",
+    "name": "Almacén de azúcar",
+    "level": 1,
+    "cost": 300,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Sacos de azúcar, glucosa y cacao en seco.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "envoltorios",
+    "name": "Taller de envoltorios",
+    "level": 2,
+    "cost": 900,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Papeles, lazos y cajas de regalo hechos en casa.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "secado",
+    "name": "Sala de secado",
+    "level": 3,
+    "cost": 1300,
+    "look": "dry",
+    "text": "Producción un 5 % más rápida por nivel",
+    "desc": "Las gominolas y los caramelos reposan aquí antes de envolver.",
+    "fx": {
+     "process_mult": 0.95
+    }
+   },
+   {
+    "id": "oficina",
+    "name": "Oficina de temporadas",
+    "level": 4,
+    "cost": 1500,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Prepara con tiempo Halloween, Navidad y Semana Santa.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "jugueteria": [
+   {
+    "id": "cajas",
+    "name": "Almacén de juguetes",
+    "level": 1,
+    "cost": 400,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Los pedidos son pocos pero grandes: hay que guardar cajas.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "moldes",
+    "name": "Taller de moldes",
+    "level": 2,
+    "cost": 1000,
+    "look": "workshop",
+    "text": "Producción un 5 % más rápida por nivel",
+    "desc": "Fabrica y repara los moldes y las plantillas de montaje.",
+    "fx": {
+     "process_mult": 0.95
+    }
+   },
+   {
+    "id": "pruebas",
+    "name": "Sala de pruebas",
+    "level": 3,
+    "cost": 1400,
+    "look": "lab",
+    "text": "−20 % de juguetes defectuosos por nivel",
+    "desc": "Comprueba que nada se rompe ni tiene piezas sueltas.",
+    "fx": {
+     "damage_mult": 0.8
+    }
+   },
+   {
+    "id": "diseno",
+    "name": "Estudio de diseño",
+    "level": 4,
+    "cost": 1700,
+    "look": "office",
+    "text": "+3 % de precio por nivel",
+    "desc": "Prototipos y embalajes que venden más caro.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   }
+  ]
+ },
+ "rail": {
+  "levels": [
+   {
+    "name": "Apeadero de carga",
+    "capacity": 40,
+    "discount": 0.15,
+    "every": 360,
+    "cost": 15000,
+    "player": 12,
+    "build": 3600,
+    "text": "El tren para: compras a granel más baratas"
+   },
+   {
+    "name": "Terminal de mercancías",
+    "capacity": 80,
+    "discount": 0.2,
+    "every": 360,
+    "cost": 30000,
+    "player": 15,
+    "build": 7200,
+    "text": "Venta por tren: pedidos nacionales grandes"
+   },
+   {
+    "name": "Terminal intermodal",
+    "capacity": 120,
+    "discount": 0.25,
+    "every": 360,
+    "cost": 60000,
+    "player": 18,
+    "build": 14400,
+    "text": "Grúa pórtico y segunda vía: descarga mucho más rápida"
+   },
+   {
+    "name": "Puerto seco",
+    "capacity": 200,
+    "discount": 0.3,
+    "every": 300,
+    "cost": 110000,
+    "player": 21,
+    "build": 21600,
+    "text": "Aduana y frío: clientes internacionales sin pasar por el puerto"
+   },
+   {
+    "name": "Puerto seco automatizado",
+    "capacity": 300,
+    "discount": 0.35,
+    "every": 300,
+    "cost": 180000,
+    "player": 25,
+    "build": 28800,
+    "text": "Tren propio: puedes llamarlo cuando quieras"
+   }
+  ],
+  "sections": {
+   "agujas": {
+    "name": "Cambio de agujas",
+    "level": 1,
+    "seconds": 15,
+    "puestos": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "portico": {
+    "name": "Descarga",
+    "level": 1,
+    "seconds": 12,
+    "puestos": [
+     1,
+     1,
+     2,
+     2,
+     2
+    ]
+   },
+   "vagones": {
+    "name": "Carga de vagones",
+    "level": 2,
+    "seconds": 20,
+    "puestos": [
+     0,
+     1,
+     1,
+     2,
+     2
+    ]
+   },
+   "aduana": {
+    "name": "Aduana",
+    "level": 4,
+    "seconds": 25,
+    "puestos": [
+     0,
+     0,
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "auto_switch_seconds": 45,
+  "auto_unload_seconds": 25,
+  "trip_fee": 60,
+  "order_every": 100,
+  "order_max": 2,
+  "order_size": 1.8,
+  "order_xp": 1.4,
+  "order_price": 1.12,
+  "intl_price": 1.4,
+  "intl_share": 0.5,
+  "customs_risk": 0.25,
+  "customs_fine": 0.2,
+  "load_damage": 0.06,
+  "call_cost": 600,
+  "call_seconds": 25,
+  "max_stop_seconds": 240,
+  "modules": [
+   {
+    "id": "vias",
+    "name": "Vías",
+    "text": "+10 % de cajas por tren",
+    "level": 1,
+    "cost": 3000
+   },
+   {
+    "id": "gruas",
+    "name": "Grúas y carretillas",
+    "text": "Descarga un 15 % más rápida",
+    "level": 1,
+    "cost": 3500
+   },
+   {
+    "id": "patio",
+    "name": "Patio de contenedores",
+    "text": "+1 pedido por tren a la vez en cada fábrica",
+    "level": 2,
+    "cost": 4000
+   },
+   {
+    "id": "accesos",
+    "name": "Accesos de camiones",
+    "text": "Los camiones llegan un 15 % antes a tus fábricas",
+    "level": 1,
+    "cost": 2500
+   },
+   {
+    "id": "aduana",
+    "name": "Trámite de aduana",
+    "text": "−20 % de riesgo de multa",
+    "level": 4,
+    "cost": 8000
+   }
+  ],
+  "switch": {
+   "time": 75,
+   "wagons": 14
+  },
+  "customs": {
+   "time": 80,
+   "items": 8
+  }
  }
 }

@@ -22,14 +22,15 @@ func _initialize() -> void:
 	var cell := Vector2i(5, 5)
 	check(c.plot_at(cell)["id"] == "A1" and c.placement("alimentacion", cell, 0) == "ok", "parcela A1 libre: verde")
 	check(c.placement("alimentacion", Vector2i(24, 5), 0) == "fuera", "sobre la avenida no hay parcela")
-	check(c.placement("alimentacion", Vector2i(26, 5), 0) == "zona", "distrito industrial cerrado")
-	check(c.placement("alimentacion", Vector2i(4, 11), 0) == "no_cabe", "una fábrica no cabe en una parcela pequeña")
-	check(c.placement("almacen", Vector2i(4, 11), 0) == "ok", "un almacén sí cabe en la pequeña")
+	check(c.placement("alimentacion", Vector2i(30, 5), 0) == "zona", "distrito industrial cerrado")
+	check(c.placement("alimentacion", Vector2i(20, 5), 0) == "no_cabe", "una fábrica no cabe en una parcela pequeña")
+	check(c.placement("almacen", Vector2i(20, 5), 0) == "no_cabe", "el almacén ya no va en parcela: se monta en el patio")
+	check(c.plots().size() == 19 and c.plot_rect(c.plot("A1")).size == Vector2i(8, 6), "19 parcelas; las de fábrica, de 8×6")
 	check(c.placement("limpieza", cell, 0) == "nivel", "limpieza bloqueada hasta nivel 5")
 	var fb: Dictionary = c.place("alimentacion", Vector2i(6, 6), 0, "agro", "expres")
 	check(not fb.is_empty() and c.coins == 1000 and fb["plot"] == "A1" and fb["cell"] == Vector2i(3, 4), "construye alimentación (500) en su parcela")
-	check(c.placement("alimentacion", cell, 0) == "limite" or c.placement("almacen", cell, 0) == "ocupado", "la parcela queda ocupada")
-	check(c.placement("golosinas", Vector2i(10, 5), 0) == "limite", "nivel 1: una sola fábrica")
+	check(not c.building_on("A1").is_empty(), "la parcela queda ocupada")
+	check(c.placement("golosinas", Vector2i(12, 5), 0) == "limite", "nivel 1: una sola fábrica")
 	check(c.road_side(fb) == Vector2i(0, 1) and c.has_road_access(fb), "la parcela da a la calle por el sur")
 	check(c.road_cells().has(Vector2i(24, 5)) and c.road_cells()[Vector2i(0, 1)] == "hw", "calles fijas y autovía")
 	var f: Dictionary = fb["factory"]
@@ -88,9 +89,9 @@ func _initialize() -> void:
 	var c4 := Company.create()
 	c4.coins = 50000
 	var b4: Dictionary = c4.place("golosinas", Vector2i(32, 22), 0, "dulcemix", "expres")
-	check(not b4.is_empty() and b4["plot"] == "E4" and c4.road_side(b4) == Vector2i(0, -1), "parcela E4 mira al norte")
+	check(not b4.is_empty() and b4["plot"] == "E3" and c4.road_side(b4) == Vector2i(0, -1), "parcela E3 mira al norte")
 	c4.unlock_all = true
-	check(c4.placement("almacen", Vector2i(40, 29), 0) == "no_cabe" and c4.placement("logistica", Vector2i(40, 29), 0) == "ok", "la parcela logística solo admite el centro logístico")
+	check(c4.placement("laboratorio", Vector2i(40, 29), 0) == "no_cabe" and c4.placement("logistica", Vector2i(40, 29), 0) == "ok", "la parcela logística solo admite el centro logístico")
 	check(c4.free_plots_for("tren").size() == 1, "una sola terminal de tren")
 	var sup: Dictionary = Catalog.factory_type("jugueteria")["suppliers"][0]
 	var toy_chk := ReceptionCheck.new(1, 20000, 1, -1, 3, -1, false)
@@ -143,6 +144,9 @@ func _initialize() -> void:
 	var inc0: int = int(ff["incoming"])
 	for ct: Dictionary in conts:
 		Harbor.move_container(cp, ct)
+	check(cp.transit_boxes(ff) == 20 and int(ff["incoming"]) == inc0, "la importación sale del puerto en camión")
+	cp.time_offset += 30.0
+	cp.tick(0.1)
 	check(int(ff["incoming"]) == inc0 + 20, "la importación llega a Recepción")
 	Harbor.finish_crane(cp, 3, 3)
 	check(str(pp["state"]) == "viaje" and (pp["voyages"] as Array).size() == 1, "el barco zarpa con la exportación")
@@ -176,7 +180,7 @@ func _initialize() -> void:
 	for bm: Dictionary in mig.buildings:
 		kinds.append(bm["kind"])
 		plots_ok = plots_ok and bm.has("plot") and mig.fits(str(bm["kind"]), mig.plot(str(bm["plot"])))
-	check(not "carretera" in kinds and "almacen" in kinds and plots_ok and mig.pending_note != "", "migración al mapa por distritos")
+	check(not "carretera" in kinds and not "almacen" in kinds and mig.migration_refund == 300 and plots_ok and mig.pending_note != "", "migración al mapa por distritos")
 	check(str(mig.port()["plot"]) == "PUERTO" and mig.port()["quay"] == Vector2i(0, 1), "el puerto migrado va al muelle")
 
 	# Trabajadores
@@ -201,7 +205,7 @@ func _initialize() -> void:
 	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
 	var c3 := Company.from_dict(d)
 	check(c3.factories().size() == 1 and c3.buildings.size() == 1 and c3.workers() == 1, "guardar y cargar")
-	check(c3.factories()[0]["plot"] == "A1" and c3.factories()[0]["cell"] == Vector2i(3, 4), "parcela guardada")
+	check(c3.factories()[0]["plot"] == "A1" and c3.factories()[0]["cell"] == Vector2i(3, 4) and int(c3.factories()[0]["factory"]["level"]) == 2, "parcela y nivel guardados")
 	# Tutorial: partida nueva empieza en el paso 0; partida antigua con fábricas lo da por hecho
 	check(Company.create().tutorial == 0, "partida nueva: tutorial al principio")
 	var old_save: Dictionary = d.duplicate(true)
@@ -215,8 +219,10 @@ func _initialize() -> void:
 	cl.coins = 10000000
 	cl.add_xp(100 + 250 + 450 + 700 + 600 + 700 + 850 + 1000 + 1200 + 3000 + 4000 + 5000)
 	var fl: Dictionary = cl.place("alimentacion", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
-	cl.stats["orders_shipped"] = 100
-	for lv: int in range(1, 6):
+	cl.stats["orders_shipped"] = 1000
+	cl.add_xp(3000000)
+	check(not cl.place("reciclaje", Vector2i(3, 22), 0).is_empty(), "planta de reciclaje en su parcela")
+	for lv: int in range(1, 10):
 		for s: String in Company.SECTIONS:
 			while Plant.section_level(fl, s) < lv:
 				Plant.upgrade_section(cl, fl, s)
@@ -225,10 +231,10 @@ func _initialize() -> void:
 			check(Plant.factory_block(cl, fl) != "", "no hay dos obras a la vez")
 			cl.time_offset += Plant.build_seconds_for_level(lv) + 1.0
 			cl.tick(0.1)
-	check(cl.factory_level(fl) == 6, "fábrica a nivel 6 (automatizable)")
+	check(cl.factory_level(fl) == 10 and Plant.robots(fl) == 0, "fábrica a nivel 10 (automatizable)")
 	for s: String in Company.SECTIONS:
 		Plant.upgrade_section(cl, fl, s)
-	check(Plant.robots(fl) == 4 and cl.puestos_for(fl, "produccion") == 1, "nivel 6: 4 robots y un solo puesto humano")
+	check(Plant.robots(fl) == 4 and cl.puestos_for(fl, "produccion") == 1, "nivel 10: 4 robots y un solo puesto humano")
 	check(Plant.costs_per_min(fl) > 0.0, "los robots gastan electricidad")
 	fl["incoming"] = 20
 	fl["fault"] = {}
@@ -268,8 +274,10 @@ func _initialize() -> void:
 	var c_before: int = cr.coins
 	Recycle.add_waste(cr, fr, "recepcion", 200)
 	check(Recycle.waste_total(fr) < 1.0 and cr.coins < c_before, "sin planta: recogida municipal (cobra)")
-	var pb2: Dictionary = cr.place("reciclaje", Vector2i(10, 5), 0)
-	check(not pb2.is_empty() and pb2.has("recycle") and cr.placement("reciclaje", Vector2i(15, 5), 0) == "una_planta", "planta de reciclaje (solo una)")
+	check(Recycle.waste_id("alimentacion") == "alimentario" and (fr["waste"] as Dictionary).keys() == ["alimentario"], "cada fábrica genera un solo tipo de residuo")
+	check(cr.placement("reciclaje", Vector2i(12, 5), 0) == "no_cabe", "la planta solo va en su parcela")
+	var pb2: Dictionary = cr.place("reciclaje", Vector2i(3, 22), 0)
+	check(not pb2.is_empty() and pb2.has("recycle") and cr.placement("reciclaje", Vector2i(3, 22), 0) == "ocupado", "planta de reciclaje (solo una)")
 	var rp: Dictionary = pb2["recycle"]
 	Recycle.add_waste(cr, fr, "produccion", 60)
 	for i: int in 3:
@@ -289,6 +297,103 @@ func _initialize() -> void:
 	for i: int in 10:
 		cr.tick(6.0)
 	check(cr.stat_value("recycled") > rec0 and int(rp["recovered"].get("plastico", 0)) > 0, "el clasificador trabaja solo")
+
+	# Residuos externos (planta a nivel 5)
+	check(not Recycle.external_open(rp), "sin nivel 5 no hay residuos externos")
+	rp["level"] = 5
+	rp["store"] = {}
+	var ofs: Array = Recycle.offers(cr, rp)
+	check(ofs.size() == 3 and Recycle.accept_offer(cr, rp, ofs[0]) and Recycle.stored(rp) == int(ofs[0]["units"]), "acepta residuos de una fábrica externa")
+	check(not Recycle.accept_offer(cr, rp, ofs[0]), "cada oferta se acepta una vez")
+
+	# Tráfico y reparto: la compra viaja en camión y una fábrica parada no tiene viajes
+	var ct2 := Company.create()
+	ct2.rng.seed = 3
+	ct2.coins = 5000
+	var ftb: Dictionary = ct2.place("alimentacion", Vector2i(5, 5), 0, "agro", "expres")
+	var ft: Dictionary = ftb["factory"]
+	for i: int in 20:
+		ct2.tick(1.0)
+	check(ct2.trips.is_empty(), "fábrica parada: ningún camión")
+	var rb: Dictionary = ct2.buy_lot(ft)
+	check(rb["ok"] and ct2.trips.size() == 1 and int(ft["incoming"]) == 10 and ct2.transit_boxes(ft) == int(rb["boxes"]), "comprar saca un camión")
+	var dt2: Dictionary = JSON.parse_string(JSON.stringify(ct2.to_dict()))
+	check(Company.from_dict(dt2).factories()[0]["factory"]["transit"].size() == 1, "el camión en camino se guarda")
+	ct2.time_offset += 25.0
+	ct2.tick(0.1)
+	check(int(ft["incoming"]) == 10 + int(rb["boxes"]) and ct2.transit_boxes(ft) == 0, "el camión descarga en Recepción")
+	ft["stock"] = 400
+	check(ct2.buy_block(ft) != "" and not ct2.buy_lot(ft)["ok"], "almacén lleno: no deja comprar")
+	ft["stock"] = 0
+
+	# Instalaciones del patio y niveles con temática
+	check(Perks.annex_block(ct2, ft, "almacen") == "" and Perks.annex_block(ct2, ft, "moldes") != "", "alimentación monta almacén, pero no taller de moldes")
+	var st0: int = Perks.storage(ft)
+	check(Perks.build_annex(ct2, ft, "almacen") and Perks.storage(ft) == st0 + 60, "el almacén del patio amplía la capacidad")
+	check(Perks.annex_block(ct2, ft, "camara") != "", "la cámara pide la fábrica a nivel 3")
+	for tid: String in ["alimentacion", "golosinas", "jugueteria"]:
+		check(Perks.theme(tid).size() == 10 and Perks.annexes(tid).size() == 4, "%s: 10 niveles propios y 4 instalaciones" % tid)
+	var f9: Dictionary = {"type": "alimentacion", "level": 9, "annex": {}}
+	check(Perks.mult(f9, "price_mult") > 1.25 and Perks.mult(f9, "waste_mult") < 0.9 and Perks.add(f9, "orders_add") == 2.0, "los efectos de los niveles se acumulan")
+	var old6: Dictionary = {"type": "golosinas", "level": 6, "slevel": {"recepcion": 6, "produccion": 6, "empaquetado": 5, "expedicion": 6}}
+	Plant.migrate_levels(old6)
+	check(int(old6["level"]) == 10 and int(old6["slevel"]["produccion"]) == 10 and int(old6["slevel"]["empaquetado"]) == 5, "partida antigua: lo automatizado pasa al nivel 10")
+
+	# Terminal de tren y puerto seco
+	var cv := Company.create()
+	cv.rng.seed = 21
+	cv.coins = 5000000
+	check(cv.placement("tren", Vector2i(35, 34), 0) == "nivel" and Railway.terminal(cv).is_empty(), "terminal bloqueada al principio")
+	cv.unlock_all = true
+	var fvb: Dictionary = cv.place("golosinas", Vector2i(32, 15), 0, "dulcemix", "expres")
+	var fv: Dictionary = fvb["factory"]
+	var tb: Dictionary = cv.place("tren", Vector2i(35, 34), 0)
+	check(not tb.is_empty() and tb["plot"] == "TREN" and tb.has("rail"), "la terminal se monta en el descampado")
+	var rl: Dictionary = tb["rail"]
+	check(Railway.import_quote(cv, fv) < cv.lot_quote(fv) * 2, "a granel sale más barato")
+	check(Railway.buy_import(cv, fv, int(fvb["uid"]))["ok"], "compra 20 cajas a granel")
+	cv.time_offset += 61.0
+	cv.tick(0.1)
+	check(str(rl["state"]) == "agujas" and Railway.play_block(cv, "agujas") == "" and Railway.play_block(cv, "portico") != "", "llega el tren y espera la aguja")
+	Railway.finish_game(cv, "agujas", 3, "")
+	check(str(rl["state"]) == "anden" and Railway.containers(cv).size() == 1, "el tren entra en la vía de carga")
+	Railway.move_container(cv, Railway.containers(cv)[0])
+	check(cv.transit_boxes(fv) == 20, "un camión lleva la carga a la fábrica")
+	cv.tick(0.1)
+	check(str(rl["state"]) == "viaje" and not Railway.orders_open(cv), "sin más que mover, el tren se va; nivel 1 sin envíos")
+	for lv: int in range(1, 5):
+		check(Railway.upgrade(cv, rl) and Railway.building(rl), "obra de la terminal al nivel %d" % (lv + 1))
+		cv.time_offset += 30000.0
+		cv.tick(0.1)
+	check(int(rl["level"]) == 5 and Railway.open_sections(rl).size() == 4, "puerto seco automatizado con 4 puestos")
+	check(Railway.upgrade_module(cv, rl, "vias") and Railway.capacity(rl) == 330, "mejora suelta: vías +10 %")
+	fv["orders"] = []
+	fv["rail_timer"] = 999.0
+	cv.tick(0.1)
+	check(Railway.order_count(fv) >= 1, "aparecen pedidos por tren")
+	var ro: Dictionary = fv["orders"][-1]
+	ro["packed"] = true
+	ro["intl"] = true
+	check(cv.packed_orders(fv).is_empty(), "el pedido de tren no sale en camión")
+	check(Railway.call_train(cv, rl) or float(rl["eta"]) - cv.now() <= 25.0, "nivel 5: llama a su tren")
+	cv.time_offset += 30.0
+	cv.tick(0.1)
+	check(str(rl["state"]) == "agujas", "el tren llamado llega")
+	for i: int in 50:
+		cv.tick(1.0)
+	check(str(rl["state"]) == "anden", "si nadie cambia la aguja, entra solo")
+	check(Railway.work_block(cv, "aduana") == "", "hay papeles internacionales que revisar")
+	Railway.finish_game(cv, "aduana", 3, "")
+	Railway.finish_game(cv, "vagones", 3, "")
+	for i: int in 30:
+		cv.tick(1.0)
+	check((rl["voyages"] as Array).size() == 1 and str(rl["state"]) == "viaje", "el envío sale en tren")
+	var cvc: int = cv.coins
+	cv.time_offset += 200.0
+	cv.tick(0.1)
+	check((rl["voyages"] as Array).is_empty() and cv.coins > cvc, "el cliente internacional paga")
+	var dv: Dictionary = JSON.parse_string(JSON.stringify(cv.to_dict()))
+	check(int(Railway.terminal(Company.from_dict(dv))["rail"]["level"]) == 5, "guardar y cargar la terminal")
 
 	# Misiones y logros
 	var cg := Company.create()
