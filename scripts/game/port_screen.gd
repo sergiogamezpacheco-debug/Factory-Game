@@ -11,6 +11,7 @@ const EXPLAIN: Dictionary = {
 }
 
 var uid: int = -1
+var open_panel: String = ""
 var b: Dictionary
 var p: Dictionary
 var rig: OrthoRig
@@ -96,6 +97,8 @@ func build() -> void:
 	ip.add_child(info_l)
 	Kit.place(ui, ip, Vector2(24, screen_h() - 250))
 	nav(-1)
+	if open_panel == "upgrade":
+		open_upgrade.call_deferred()
 
 
 func _crane() -> void:

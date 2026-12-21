@@ -132,6 +132,32 @@ func _initialize() -> void:
 	while not none.passed():
 		none.step(0.02, false)
 	check(none.result() == "mal" and none.count("falta") == 6, "vertido: sin verter, huecos vacíos")
+	# Agujas del tren
+	var sw := RailSwitch.new(4, 8)
+	while not sw.done():
+		var nw: Dictionary = sw.next_wagon()
+		if not nw.is_empty():
+			sw.set_track(int(nw["color"]))
+		sw.step(0.05)
+	check(sw.good == 8 and sw.bad == 0 and sw.stars() == 3, "agujas: 8 vagones en su vía")
+	var sw2 := RailSwitch.new(4, 6)
+	while not sw2.done():
+		var nw2: Dictionary = sw2.next_wagon()
+		if not nw2.is_empty():
+			sw2.set_track((int(nw2["color"]) + 1) % 3)
+		sw2.step(0.05)
+	check(sw2.bad == 6 and sw2.stars() == 1, "agujas: vía equivocada cuenta como fallo")
+	# Aduana
+	var cc := CustomsCheck.new(8, 8)
+	var faulty: int = 0
+	while not cc.done():
+		var ci: Dictionary = cc.current()
+		faulty += 0 if str(ci["fault"]) == "" else 1
+		var same: bool = ci["goods"] == ci["seen"] and int(ci["weight"]) == int(ci["real"]) and ci["number"] == ci["painted"] and bool(ci["sealed"])
+		check(same == (str(ci["fault"]) == ""), "aduana: el fallo se ve en los papeles")
+		cc.decide(same)
+	check(faulty > 0 and cc.mistakes == 0 and cc.stars() == 3, "aduana: %d contenedores retenidos" % faulty)
+
 	print("MINIJUEGOS: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 

@@ -82,7 +82,7 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 	var n := Node3D.new()
 	parent.add_child(n)
 	if Catalog.is_factory(id):
-		factory_tiered(n, id, w, d, level)
+		FactoryLevels.model(n, id, w, d, level)
 		return n
 	match id:
 		"carretera":
@@ -97,6 +97,15 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 				slab(n, Vector3(w * 0.7, 0.75, 0.3), Vector3(0, -0.5, z), Color("5d6679"))
 		"puerto":
 			_port(n, w, d)
+		"tren":
+			slab(n, Vector3(w - 0.2, 0.08, d - 0.2), Vector3.ZERO, Color("c5cdd8"))
+			RailArt.track(n, -w / 2.0 + 0.2, w / 2.0 - 0.2, d / 2.0 - 1.3)
+			slab(n, Vector3(3.4, 2.0, 2.2), Vector3(-w / 2.0 + 2.2, 0.08, -d / 2.0 + 1.6), Color("eef2f8"))
+			slab(n, Vector3(3.8, 0.25, 2.6), Vector3(-w / 2.0 + 2.2, 2.08, -d / 2.0 + 1.6), Color("e8494f"))
+			var tr: Node3D = RailArt.train(n, 3)
+			tr.position = Vector3(-w / 2.0 + 2.0, 0.1, d / 2.0 - 1.3)
+			for i: int in 6:
+				Kit.m3(RailArt.CONT[i], n, Vector3(0.4 + (i % 3) * 2.0, 0.1 + (i / 3) * 0.67, -d / 2.0 + 1.2), 1.6)
 		"arbol":
 			Kit.m3("tree", n, Vector3.ZERO, 1.2, randf() * TAU)
 		"seto":
@@ -196,12 +205,6 @@ static func _awning(n: Node3D, x: float, z: float, w: float, a: Color, b: Color)
 		s.rotation.x = 0.35
 
 
-## Aspecto de la fábrica según su nivel (como el ayuntamiento de Clash of Clans):
-## Nv 1-2 «Taller», Nv 3-4 «Fábrica», Nv 5 «Industria», Nv 6 «Automatizada» (robots).
-static func tier_of(level: int) -> int:
-	return Plant.tier_of(level)
-
-
 static func _theme(id: String) -> Dictionary:
 	match id:
 		"alimentacion":
@@ -213,16 +216,6 @@ static func _theme(id: String) -> Dictionary:
 	var t: Dictionary = Catalog.factory_type(id)
 	var col := Color(str(t["color"]))
 	return {"wall": col.lightened(0.55), "acc": col, "ink": Color("ffffff"), "decor": "box", "glass": Color("9fdcff")}
-
-
-static func factory_tiered(n: Node3D, id: String, w: float, d: float, level: int) -> void:
-	var tier: int = tier_of(level)
-	if tier == 1:
-		_workshop(n, id, w, d)
-		return
-	_factory(n, id, w, d, tier == 4)
-	if tier >= 3:
-		_industry_upgrade(n, id, w, d, tier == 4)
 
 
 ## Nv 1-2: taller pequeño de chapa con tejado a dos aguas en un solar de tierra.

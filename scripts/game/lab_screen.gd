@@ -28,6 +28,14 @@ static func script_for(id: String) -> Script:
 			return CraneScreen
 		"recycle":
 			return RecycleSortScreen
+		"switch":
+			return SwitchScreen
+		"portico":
+			return PorticoScreen
+		"wagon":
+			return WagonScreen
+		"customs":
+			return CustomsScreen
 		"packing":
 			return PackingScreen
 		_:
@@ -40,6 +48,9 @@ func games(t: String) -> Array:
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
 			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],
+			["Tren", "Cambio de agujas", "Manda cada vagón a la vía de su color.", "container_blue", "switch"],
+			["Tren", "Carga de vagones", "Reparte el peso y respeta cada estación.", "crate", "wagon"],
+			["Puerto seco", "Aduana", "Compara los papeles con el contenedor y sella o retén.", "paper", "customs"],
 		]
 	var prod: Array = PRODUCTION[t]
 	return [
@@ -69,7 +80,7 @@ func build() -> void:
 			app.show_lab())
 		tabs.add_child(tb)
 	col.add_child(tabs)
-	col.add_child(Kit.text("Práctica · %s" % ("puerto y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
+	col.add_child(Kit.text("Práctica · %s" % ("puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)

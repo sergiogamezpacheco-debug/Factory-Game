@@ -33,4 +33,4 @@ El nivel máximo pasa de 6 a 10, y la automatización con robots se va al últim
 - Las fábricas de nivel 1 a 5 se quedan igual.
 - Las que ya estén automatizadas (nivel 6 de ahora) pasan al nivel 10, porque ya pagaron la automatización.
 
-Estado: **propuesta pendiente de aprobar**. Mientras tanto, el juego sigue con el máximo en 6.
+Estado: **aprobado e implementado en la v0.15** (21-12-2026). El detalle por fábrica está en `data/economy.json` → `themes`.

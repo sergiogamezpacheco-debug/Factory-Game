@@ -33,10 +33,35 @@ func can_retry() -> bool:
 	return not from_port or Harbor.work_block(company, "grua") == ""
 
 
+## Puntos que cambia la grúa pórtico de la terminal (PorticoScreen).
+func from_real() -> bool:
+	return from_port
+
+
+func containers() -> Array[Dictionary]:
+	return Harbor.containers(company)
+
+
+func move_real(item: Dictionary) -> void:
+	Harbor.move_container(company, item)
+
+
+func finish_real(count: int, s: int) -> Array:
+	return Harbor.finish_crane(company, count, s)["lines"]
+
+
+func _transport() -> void:
+	var bm: String = "boat_small"
+	if from_port:
+		bm = str(Harbor.boat(company.port()).get("model", "boat_small"))
+	var ship := Kit.m3("ferry" if bm == "boat_small" else bm, self, Vector3(1.5, -0.4, -4.3), 1.4, PI / 2.0)
+	ship.name = "Ship"
+
+
 func setup_world() -> void:
 	var defs: Array = []
-	if from_port:
-		var list: Array[Dictionary] = Harbor.containers(company)
+	if from_real():
+		var list: Array[Dictionary] = containers()
 		for i: int in mini(list.size(), int(Catalog.data()["port"]["crane"]["max_moves"])):
 			items.append(list[i])
 			defs.append({"kind": list[i]["kind"], "color": list[i]["color"]})
@@ -58,11 +83,7 @@ func setup_world() -> void:
 	Kit.box3(self, Vector3(40, 0.02, 0.3), Vector3(0, 0.31, QUAY_X + 0.3), Color("ffc928"))
 	for i: int in 9:
 		Kit.m3("bollard", self, Vector3(-8.0 + i * 2.0, 0.3, QUAY_X + 0.15), 1.3)
-	var bm: String = "boat_small"
-	if from_port:
-		bm = str(Harbor.boat(company.port()).get("model", "boat_small"))
-	var ship := Kit.m3("ferry" if bm == "boat_small" else bm, self, Vector3(1.5, -0.4, -4.3), 1.4, PI / 2.0)
-	ship.name = "Ship"
+	_transport()
 	for i: int in 3:
 		var col: Color = {"red": Color("e8494f"), "purple": Color("a65be0"), "blue": Color("2f74d8")}[CraneJob.ROW_COLORS[i]]
 		Kit.box3(self, Vector3(4.0, 0.03, 1.3), Vector3(0, 0.32, CraneJob.ROWS[i]), col)
@@ -109,7 +130,7 @@ func setup_ui() -> void:
 	act_b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	act_b.pressed.connect(_act)
 	Kit.place(ui, act_b, Vector2(150, screen_h() - 160))
-	info("Pulsa ENGANCHAR cuando el spreader esté sobre el contenedor marcado. Suéltalo en la fila de su color: las importaciones van al patio de su fábrica y la exportación, al barco.", screen_h() - 300)
+	info("Pulsa ENGANCHAR cuando el spreader esté sobre el contenedor marcado. Suéltalo en la fila de su color: las importaciones van a la fila de su fábrica y los envíos amarillos, al transporte.", screen_h() - 300)
 	_refresh_marker()
 
 
@@ -174,8 +195,8 @@ func _placed(res: String, at: Vector2) -> void:
 	burst(Vector3(0, y + 0.6, float(m["to"])), Color("fff26b"))
 	float_text("¡Perfecto!" if res == "perfecto" else "Colocado", true, at)
 	moved += 1
-	if from_port and done_index < items.size():
-		Harbor.move_container(company, items[done_index])
+	if from_real() and done_index < items.size():
+		move_real(items[done_index])
 	set_progress(float(job.index) / float(job.moves.size()))
 	if job.done():
 		end_game("¡Escala terminada!")
@@ -183,6 +204,7 @@ func _placed(res: String, at: Vector2) -> void:
 
 func results() -> Dictionary:
 	var lines: Array[String] = ["Contenedores: %d de %d · fallos: %d" % [job.index, job.moves.size(), job.mistakes]]
-	if from_port:
-		lines.append_array(Harbor.finish_crane(company, moved, job.stars())["lines"])
+	if from_real():
+		for l: Variant in finish_real(moved, job.stars()):
+			lines.append(str(l))
 	return {"stars": job.stars(), "lines": lines}

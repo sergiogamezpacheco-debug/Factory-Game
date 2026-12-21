@@ -103,11 +103,11 @@ func build() -> void:
 	var lv: int = company.factory_level(f)
 	var tl := Kit.vbox(0)
 	tl.add_child(Kit.text("%s · Nv %d" % [company.ftype(f)["name"], lv], 21, Kit.WHITE, 6))
-	var sub: String = Plant.TIER_NAMES[Plant.tier_of(lv)]
+	var sub: String = Perks.level_name(f)
 	if Plant.building(f):
 		sub = "Obra → Nv %d · %s" % [lv + 1, Plant.clock(Plant.build_left(company, f))]
 	if Recycle.on(company):
-		sub += " · Residuos %d/%d" % [int(Recycle.waste_total(f)), int(Recycle.cfg()["factory_capacity"])]
+		sub += " · Resid. %d/%d" % [int(Recycle.waste_total(f)), int(Recycle.cfg()["factory_capacity"])]
 	var subl := Kit.text(sub, 15, Color("fff3c4"), 4)
 	subl.name = "TierLabel"
 	tl.add_child(subl)
@@ -120,6 +120,10 @@ func build() -> void:
 	mt.name = "Crew"
 	mt.pressed.connect(open_crew)
 	hr.add_child(mt)
+	var yd := Kit.button("PATIO", Color("8b5fd6"), 16, 96, 44)
+	yd.name = "Yard"
+	yd.pressed.connect(open_yard)
+	hr.add_child(yd)
 	head.add_child(hr)
 	Kit.place(ui, head, Vector2(14, 120))
 	season_chip(str(company.ftype(f)["season"]), Vector2(14, 176))
@@ -618,7 +622,8 @@ func _status(s: String) -> String:
 		return "⚠ AVERÍA %s" % str(fault["type"]).to_upper()
 	match s:
 		"recepcion":
-			return "Por revisar: %d cajas" % int(f["incoming"])
+			var coming: int = company.transit_boxes(f)
+			return "Por revisar: %d cajas" % int(f["incoming"]) + (" · camión +%d" % coming if coming > 0 else "")
 		"produccion":
 			return "Mercancía: %d uds" % int(f["stock"])
 		"empaquetado":
@@ -742,11 +747,13 @@ func open_section(s: String) -> void:
 		col.add_child(p)
 	var actions := Kit.hbox(12)
 	if s == "recepcion":
+		var buys := Kit.hbox(10)
+		col.add_child(buys)
 		var buy := Kit.button("COMPRAR LOTE\n%s" % fmt(company.lot_quote(f)), Color("c98a2c"), 18, 190, 76)
 		buy.name = "Buy"
-		buy.disabled = company.coins < company.lot_quote(f)
+		buy.disabled = company.buy_block(f) != ""
 		buy.pressed.connect(_buy)
-		actions.add_child(buy)
+		buys.add_child(buy)
 		if Harbor.export_open(company):
 			var imp := Kit.button("IMPORTAR (BARCO)\n%s" % fmt(Harbor.import_quote(company, f)), Color("1d6fb8"), 16, 210, 76)
 			imp.name = "Import"
@@ -755,7 +762,22 @@ func open_section(s: String) -> void:
 				var r: Dictionary = Harbor.buy_import(company, f, uid)
 				Kit.close_modals(ui)
 				toast("%d cajas importadas: llegan con el próximo barco · %d monedas" % [r["boxes"], r["cost"]] if r["ok"] else str(r["reason"])))
-			actions.add_child(imp)
+			buys.add_child(imp)
+		if not Railway.terminal(company).is_empty():
+			var bk := Kit.button("A GRANEL (TREN)\n%s" % fmt(Railway.import_quote(company, f)), Color("8a5a2b"), 16, 200, 76)
+			bk.name = "BulkTrain"
+			bk.disabled = Railway.import_block(company, f) != ""
+			bk.pressed.connect(func() -> void:
+				var rt: Dictionary = Railway.buy_import(company, f, uid)
+				Kit.close_modals(ui)
+				toast("%d cajas: llegan con el próximo tren · %d monedas" % [rt["boxes"], rt["cost"]] if rt["ok"] else str(rt["reason"])))
+			buys.add_child(bk)
+		var bw: String = company.buy_block(f)
+		if bw != "":
+			var bwl := Kit.text(bw, 17, Color("a4552a"))
+			bwl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bwl.custom_minimum_size = Vector2(600, 0)
+			col.add_child(bwl)
 	var why: String = company.play_block(f, s)
 	if why != "":
 		var wl := Kit.text("⛔ " + why, 19, Kit.RED)
@@ -781,7 +803,7 @@ func _buy() -> void:
 	var r: Dictionary = company.buy_lot(f)
 	Kit.close_modals(ui)
 	if r["ok"]:
-		toast("Llegan %d de %d cajas (%d defectuosas) · %d monedas" % [r["boxes"], r["lot"], r["defects"], r["cost"]])
+		toast("Camión en camino con %d cajas: llega en %d s · %d monedas" % [r["boxes"], int(r["eta"]), r["cost"]])
 	else:
 		toast(r["reason"])
 
@@ -847,8 +869,12 @@ func open_orders() -> void:
 		c.add_child(needs)
 		if bool(o.get("export", false)):
 			c.add_child(Kit.text("EXPORTACIÓN · sale en barco desde el puerto", 17, Color("1d6fb8")))
+		elif bool(o.get("rail", false)):
+			c.add_child(Kit.text("%s · sale en tren desde la terminal" % ("INTERNACIONAL" if bool(o.get("intl", false)) else "NACIONAL"), 17, Color("8a5a2b")))
 		elif bool(o.get("partial", false)):
 			c.add_child(Kit.text("ENVÍO PARCIAL · el resto del pedido sigue abierto", 17, Color("c9741f")))
+		if str(o.get("range", "")) != "":
+			c.add_child(Kit.text("Gama: %s" % o["range"], 15, Color("8b5fd6")))
 		p.add_child(c)
 		col.add_child(p)
 	for s: Dictionary in f["shipments"]:
@@ -891,7 +917,7 @@ func open_upgrade() -> void:
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, "Mejorar fábrica")
 	var lv: int = company.factory_level(f)
-	col.add_child(Kit.text("Nivel %d · %s" % [lv, Plant.TIER_NAMES[Plant.tier_of(lv)]], 26, Kit.NAVY))
+	col.add_child(Kit.text("Nivel %d · %s" % [lv, Perks.level_name(f)], 26, Kit.NAVY))
 	if Plant.building(f):
 		col.add_child(Kit.text("Obra en marcha: nivel %d en %s" % [lv + 1, Plant.clock(Plant.build_left(company, f))], 22, Color("c25b00")))
 		col.add_child(Kit.text("Mientras dura la obra la fábrica trabaja al 50 %.", 18, Color("5a648c")))
@@ -912,11 +938,10 @@ func open_upgrade() -> void:
 		col.add_child(_close_button())
 		return
 	var next: int = lv + 1
-	var gains: Array[String] = ["Las secciones podrán subir a nivel %d" % next, "Más pedidos a la vez (%d)" % (2 + next)]
-	if Plant.tier_of(next) != Plant.tier_of(lv):
-		gains.append("Nuevo aspecto: %s" % Plant.TIER_NAMES[Plant.tier_of(next)])
+	var nx: Dictionary = Perks.level_def(str(f["type"]), next)
+	var gains: Array[String] = ["%s: %s" % [nx["name"], str(nx["adds"]).to_lower()], str(nx["text"]), "Las secciones podrán subir a nivel %d" % next, "Un pedido más a la vez"]
 	if next == Plant.MAX_LEVEL:
-		gains.append("Automatización: cada sección a nivel 6 lleva un robot (necesita electricidad y equipo de mantenimiento, y menos personal)")
+		gains.append("Automatización: cada sección a nivel 10 lleva un robot (necesita electricidad y equipo de mantenimiento, y menos personal)")
 	var secs: float = Plant.build_seconds(company, f)
 	gains.append("Obra: %s" % ("al momento" if secs <= 0.0 else Plant.clock(secs)))
 	for g: String in gains:
@@ -953,8 +978,8 @@ func _section_extras(col: VBoxContainer, s: String) -> void:
 	var box := Kit.panel(Color("eef3fb"), 14, 3, 8)
 	var v := Kit.vbox(6)
 	var r1 := Kit.hbox(10)
-	var bonus: int = int(round((Plant.speed_mult(f, s) - 1.0) * 100.0)) if not Plant.building(f) and Plant.fault_in(f, s).is_empty() else int(round(float(Plant.cfg()["section_speed_bonus"]) * (mini(lvs, 5) - 1) * 100.0))
-	var lt := Kit.text("Nivel %d/6%s · velocidad +%d %%" % [lvs, " · ROBOT" if Plant.automated(f, s) else "", bonus], 19, Kit.NAVY)
+	var bonus: int = int(round((Plant.speed_mult(f, s) - 1.0) * 100.0)) if not Plant.building(f) and Plant.fault_in(f, s).is_empty() else int(round(float(Plant.cfg()["section_speed_bonus"]) * (lvs - 1) * 100.0))
+	var lt := Kit.text("Nivel %d/%d%s · velocidad +%d %%" % [lvs, Plant.MAX_LEVEL, " · ROBOT" if Plant.automated(f, s) else "", bonus], 19, Kit.NAVY)
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	r1.add_child(lt)
@@ -974,8 +999,8 @@ func _section_extras(col: VBoxContainer, s: String) -> void:
 		var wl := Kit.text(why, 16, Color("8d6a2b"))
 		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		v.add_child(wl)
-	if lvs == 5 and cost >= 0:
-		var auto := Kit.text("En el nivel 6 la sección se automatiza: un robot trabaja solo, gasta %.0f monedas/min de luz y queda 1 puesto de persona." % float(Plant.cfg()["robot"]["power_per_min"]), 15, Color("5a648c"))
+	if lvs == Plant.MAX_LEVEL - 1 and cost >= 0:
+		var auto := Kit.text("En el nivel 10 la sección se automatiza: un robot trabaja solo, gasta %.0f monedas/min de luz y queda 1 puesto de persona." % float(Plant.cfg()["robot"]["power_per_min"]), 15, Color("5a648c"))
 		auto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		auto.custom_minimum_size = Vector2(580, 0)
 		v.add_child(auto)
@@ -1026,6 +1051,46 @@ func _section_extras(col: VBoxContainer, s: String) -> void:
 	fv.add_child(fr)
 	fp.add_child(fv)
 	col.add_child(fp)
+
+
+## Patio: instalaciones propias de la actividad de esta fábrica (se ven en el mapa).
+func open_yard() -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Patio de la fábrica")
+	var intro := Kit.text("Cada fábrica monta en su parcela lo que necesita su actividad. Almacén: %d de %d unidades." % [Perks.stored(company, f), Perks.storage(f)], 18, Color("5a648c"))
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size = Vector2(600, 0)
+	col.add_child(intro)
+	for a: Dictionary in Perks.annexes(ptype()):
+		var id: String = str(a["id"])
+		var al: int = Perks.annex_level(f, id)
+		var why: String = Perks.annex_block(company, f, id)
+		var p := Kit.panel(Kit.WHITE if al > 0 else Color("f1f3f8"), 16, 4, 10, Kit.GREEN if al > 0 else Color("d0d7e6"), 3)
+		var row := Kit.hbox(10)
+		var v := Kit.vbox(2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for ln: Array in [["%s%s" % [a["name"], " · Nv %d/%d" % [al, Perks.annex_max()] if al > 0 else ""], 22, Kit.NAVY], [str(a["text"]), 17, Color("1f8f4e")], [str(a["desc"]), 15, Color("5a648c")], [why, 15, Color("a4552a")]]:
+			if str(ln[0]) == "":
+				continue
+			var l := Kit.text(str(ln[0]), int(ln[1]), ln[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(410, 0)
+			v.add_child(l)
+		row.add_child(v)
+		var cost: int = Perks.annex_cost(company, f, id)
+		var ab := Kit.button("MÁX." if cost < 0 else "%s\n%s" % ["MONTAR" if al == 0 else "SUBIR", fmt(cost)], Kit.GREEN, 18, 150, 76)
+		ab.name = "Annex_" + id
+		ab.disabled = why != ""
+		ab.pressed.connect(func() -> void:
+			if Perks.build_annex(company, f, id):
+				Sfx.play("build")
+				Sfx.vibrate(40)
+			open_yard())
+		row.add_child(ab)
+		p.add_child(row)
+		col.add_child(p)
+	col.add_child(_close_button())
 
 
 ## Equipo de mantenimiento (mecánico) y gastos de robots.

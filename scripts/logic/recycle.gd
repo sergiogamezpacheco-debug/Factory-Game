@@ -1,10 +1,10 @@
 class_name Recycle
 extends RefCounted
 ## Residuos y planta de reciclaje (GDD §15-16, propuesta 3).
-## Cada unidad de trabajo de una sección deja residuos (cartón, plástico, orgánico, vidrio, metal,
-## electrónico) en el contenedor de la fábrica. Sin planta, cuando se llena pasa la recogida
-## municipal (cobra poco). Con planta, los camiones llevan los residuos a su almacén; allí se
-## clasifican en la cinta (minijuego o clasificador contratado) y lo recuperado se vende.
+## Cada fábrica genera un solo tipo de residuo, el de su actividad (alimentario, azucarado, restos de
+## juguete…), en su contenedor. Sin planta, cuando se llena hay que pagar la retirada, con un precio
+## por tipo. Con planta, un camión lo lleva gratis; allí se abre en materiales, que se
+## clasifican en la cinta (minijuego o clasificador contratado), y lo recuperado se vende.
 ## Niveles de la planta: 1 cartón/plástico/orgánico · 2 vidrio y metal · 3 calidad (+20 %) ·
 ## 4 electrónico · 5 tratamiento avanzado.
 
@@ -30,9 +30,29 @@ static func on(c: Company) -> bool:
 	return c.level >= int(cfg()["waste_from_level"]) or c.unlock_all
 
 
+## Tipo de residuo que genera una fábrica (uno solo, el de su actividad).
+static func waste_id(factory_type: String) -> String:
+	var ws: Dictionary = cfg()["wastes"]
+	for id: String in ws:
+		if str(ws[id]["factory"]) == factory_type:
+			return id
+	return "alimentario"
+
+
+static func waste_def(id: String) -> Dictionary:
+	return cfg()["wastes"][id]
+
+
+## Contenedor de la fábrica: {tipo: unidades}. Las partidas antiguas guardaban materiales sueltos.
 static func ensure(f: Dictionary) -> void:
-	if not f.has("waste"):
-		f["waste"] = {}
+	var id: String = waste_id(str(f["type"]))
+	var w: Dictionary = f.get("waste", {})
+	if w.size() == 1 and w.has(id):
+		return
+	var t: float = 0.0
+	for v: Variant in w.values():
+		t += float(v)
+	f["waste"] = {id: t}
 
 
 static func waste_total(f: Dictionary) -> float:
@@ -47,26 +67,28 @@ static func add_waste(c: Company, f: Dictionary, section: String, units: float =
 	if not on(c):
 		return
 	ensure(f)
-	var rates: Dictionary = cfg()["rates"]
-	var r: Dictionary = rates.get(section, {})
-	if section == "produccion":
-		r = (rates["produccion"] as Dictionary).get(str(f["type"]), rates["produccion"]["_"])
-	var mult: float = 0.8 if int(f.get("level", 1)) >= 8 else 1.0
-	for k: String in r:
-		f["waste"][k] = float(f["waste"].get(k, 0.0)) + float(r[k]) * units * mult
+	var id: String = waste_id(str(f["type"]))
+	f["waste"][id] = float(f["waste"][id]) + float(cfg()["rates"].get(section, 0.0)) * units * Perks.mult(f, "waste_mult")
 	if waste_total(f) >= float(cfg()["factory_capacity"]):
 		_full(c, f)
 
 
+## Lo que cuesta que se lleven el contenedor (0 si lo absorbe tu planta).
+static func pickup_fee(f: Dictionary) -> int:
+	return int(ceil(int(waste_total(f)) * float(waste_def(waste_id(str(f["type"])))["fee"])))
+
+
 static func _full(c: Company, f: Dictionary) -> void:
-	var p: Dictionary = plant_building(c)
-	if not p.is_empty() and transfer(c, f, p["recycle"]) > 0:
+	var pb: Dictionary = plant_building(c)
+	if not pb.is_empty() and transfer(c, f, pb["recycle"]) > 0:
 		return
-	var units: int = int(waste_total(f))
-	var fee: int = int(ceil(units * float(cfg()["municipal_fee"])))
+	var id: String = waste_id(str(f["type"]))
+	var fee: int = pickup_fee(f)
 	c.coins = maxi(0, c.coins - fee)
-	f["waste"] = {}
-	c.message.emit("Recogida municipal de residuos: -%d monedas. Con una planta de reciclaje los aprovecharías." % fee)
+	f["waste"] = {id: 0.0}
+	c.add_trip("residuos", c.uid_of(f), 20.0, false, 3)
+	c.message.emit("Retirada de residuos (%s): -%d monedas. %s" % [str(waste_def(id)["name"]).to_lower(), fee,
+			"Con una planta de reciclaje los aprovecharías." if pb.is_empty() else "Tu planta de reciclaje está llena."])
 
 
 static func plant_building(c: Company) -> Dictionary:
@@ -77,7 +99,7 @@ static func plant_building(c: Company) -> Dictionary:
 
 
 static func new_plant() -> Dictionary:
-	return {"level": 1, "store": {}, "recovered": {}, "sorter": {}, "carry": 0.0, "transfer_t": 0.0}
+	return {"level": 1, "store": {}, "recovered": {}, "sorter": {}, "carry": 0.0}
 
 
 static func level_def(p: Dictionary) -> Dictionary:
@@ -100,21 +122,84 @@ static func processable(p: Dictionary, type: String) -> bool:
 	return int(type_def(type).get("level", 99)) <= int(p["level"])
 
 
-## Lleva los residuos enteros de una fábrica al almacén de la planta. Devuelve unidades movidas.
+## Lleva los residuos enteros de una fábrica a la planta en un camión. Devuelve unidades movidas.
 static func transfer(c: Company, f: Dictionary, p: Dictionary) -> int:
 	ensure(f)
-	var room: int = capacity(p) - stored(p)
-	var moved: int = 0
-	for k: String in (f["waste"] as Dictionary).keys():
-		var whole: int = mini(int(floor(float(f["waste"][k]))), room - moved)
-		if whole <= 0:
-			continue
-		f["waste"][k] = float(f["waste"][k]) - whole
-		p["store"][k] = int(p["store"].get(k, 0)) + whole
-		moved += whole
-	if moved > 0:
-		c.changed.emit()
-	return moved
+	var id: String = waste_id(str(f["type"]))
+	var units: int = mini(int(floor(float(f["waste"][id]))), capacity(p) - stored(p))
+	if units <= 0:
+		return 0
+	f["waste"][id] = float(f["waste"][id]) - units
+	open_waste(c, p, id, units)
+	c.add_trip("reciclaje", c.uid_of(f), float(Catalog.data()["delivery"]["internal_seconds"]), false, 3)
+	c.changed.emit()
+	return units
+
+
+## Al llegar a la planta, cada residuo se abre en sus materiales según su composición.
+static func open_waste(c: Company, p: Dictionary, id: String, units: int) -> void:
+	var mix: Dictionary = waste_def(id)["mix"]
+	var total: float = 0.0
+	for k: String in mix:
+		total += float(mix[k])
+	for i: int in units:
+		var roll: float = c.rng.randf() * total
+		for k: String in mix:
+			roll -= float(mix[k])
+			if roll <= 0.0:
+				p["store"][k] = int(p["store"].get(k, 0)) + 1
+				break
+
+
+# ---------------------------------------------------------------- residuos de fábricas externas (nivel 5)
+static func external_open(p: Dictionary) -> bool:
+	return int(p["level"]) >= int(cfg()["external"]["level"])
+
+
+## Ofertas del día: [{id, company, waste, units, price, taken}]. price > 0: pagas tú; < 0: te pagan.
+static func offers(c: Company, p: Dictionary) -> Array:
+	var day: String = Goals.day_key(c)
+	if str(p.get("offers_day", "")) == day:
+		return p["offers"]
+	var ex: Dictionary = cfg()["external"]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(day + "residuos")
+	var list: Array = []
+	var names: Array = (ex["companies"] as Array).duplicate()
+	for i: int in int(ex["offers"]):
+		var kind: String = str(ex["kinds"][r.randi_range(0, (ex["kinds"] as Array).size() - 1)])
+		var units: int = r.randi_range(int(ex["units"][0]), int(ex["units"][1]))
+		var hazard: bool = float(waste_def(kind)["fee"]) >= 6.0
+		var price: int = -int(round(units * float(ex["hazard_pay"]))) if hazard else int(round(units * float(ex["price_per_unit"])))
+		list.append({"id": i, "company": names.pop_at(r.randi_range(0, names.size() - 1)), "waste": kind, "units": units, "price": price, "taken": false})
+	p["offers_day"] = day
+	p["offers"] = list
+	return list
+
+
+static func offer_block(c: Company, p: Dictionary, o: Dictionary) -> String:
+	if not external_open(p):
+		return "Necesita la planta a nivel %d" % int(cfg()["external"]["level"])
+	if bool(o["taken"]):
+		return "Ya aceptada"
+	if stored(p) + int(o["units"]) > capacity(p):
+		return "No cabe: clasifica antes lo que tienes"
+	if c.coins < int(o["price"]):
+		return "No tienes monedas suficientes"
+	return ""
+
+
+static func accept_offer(c: Company, p: Dictionary, o: Dictionary) -> bool:
+	if offer_block(c, p, o) != "":
+		return false
+	o["taken"] = true
+	c.coins -= int(o["price"])
+	open_waste(c, p, str(o["waste"]), int(o["units"]))
+	c.add_trip("externo", int(plant_building(c).get("uid", -1)), float(Catalog.data()["delivery"]["seconds"]), true, 6, true)
+	c.stat("external_waste", int(o["units"]))
+	c.message.emit("%s te envía %d residuos (%s)" % [o["company"], int(o["units"]), str(waste_def(str(o["waste"]))["name"]).to_lower()])
+	c.changed.emit()
+	return true
 
 
 ## Siguientes residuos de la cinta, según lo que hay en el almacén (n como máximo).
@@ -229,16 +314,14 @@ static func costs_per_min(c: Company) -> float:
 	return float(b["recycle"]["sorter"]["salary"])
 
 
-## Camiones de residuos a la planta cada pocos segundos y el clasificador trabajando.
+## Camión de residuos a la planta cuando una fábrica llena medio contenedor, y el clasificador trabajando.
 static func tick(c: Company, dt: float) -> void:
 	var b: Dictionary = plant_building(c)
 	if b.is_empty():
 		return
 	var p: Dictionary = b["recycle"]
-	p["transfer_t"] = float(p.get("transfer_t", 0.0)) + dt
-	if float(p["transfer_t"]) >= float(cfg()["transfer_seconds"]):
-		p["transfer_t"] = 0.0
-		for fb: Dictionary in c.factories():
+	for fb: Dictionary in c.factories():
+		if waste_total(fb["factory"]) >= float(cfg()["pickup_units"]) and capacity(p) - stored(p) >= int(cfg()["pickup_units"]):
 			transfer(c, fb["factory"], p)
 	var s: Dictionary = p["sorter"]
 	if s.is_empty() or stored(p) <= 0:

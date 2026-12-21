@@ -108,9 +108,17 @@ func show_factory(uid: int = -1, panel: String = "") -> void:
 	_open(s)
 
 
-func show_port(uid: int) -> void:
+func show_port(uid: int, panel: String = "") -> void:
 	var s := PortScreen.new()
 	s.uid = uid
+	s.open_panel = panel
+	_open(s)
+
+
+func show_rail(uid: int, panel: String = "") -> void:
+	var s := RailScreen.new()
+	s.uid = uid
+	s.open_panel = panel
 	_open(s)
 
 

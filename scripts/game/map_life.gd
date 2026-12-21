@@ -1,6 +1,6 @@
 class_name MapLife
 extends Node3D
-## Vida del mapa: vehículos por las carreteras, humo de las fábricas con la cadena activa, obras al
+## Vida del mapa: camiones de cada compra, pedido y recogida, tren, humo de las fábricas con la cadena activa, obras al
 ## construir, zonas bloqueadas con personalidad, flores, ciudad al fondo, ciclo de día y noche,
 ## barco del puerto llegando y zarpando, gaviotas y barcas de pesca.
 
@@ -17,6 +17,14 @@ var fishers: Array[Node3D] = []
 var travel_boat: Node3D
 var beam: Node3D
 var train: Node3D
+var train_x: float = 99.0
+var _train_row: float = 37.5
+var _train_in: bool = false
+var _train_lv: int = -1
+## Barreras del paso a nivel de la avenida: {pole, lamp}.
+var barrier: Array[Dictionary] = []
+## Vehículos de los viajes en marcha: id del viaje -> {node, pts, len, trip}.
+var trucks: Dictionary = {}
 var env: Environment
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
@@ -67,7 +75,6 @@ func _sea_life() -> void:
 		b.set_meta("ph", i * 3.0)
 		fishers.append(b)
 	beam = Kit.box3(self, Vector3(1.4, 1.1, 1.4), cw(Vector2(2.5, 42.5)) + Vector3(0, MapScreen.WATER_Y + 6.3, 0), Color(1.0, 0.95, 0.55), true)
-	_train()
 	beam.visible = false
 
 
@@ -77,12 +84,12 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 	smokes = smokes.filter(func(e: Dictionary) -> bool: return is_instance_valid(e["node"]))
 	night_nodes = night_nodes.filter(func(e: Node3D) -> bool: return is_instance_valid(e))
 	if bd.has("factory"):
-		var s: Array = Catalog.item(str(bd["kind"]))["size"]
-		var w: float = float(s[0]) * ms.cell_size()
-		var d: float = float(s[1]) * ms.cell_size()
+		var body: Node3D = n.get_meta("body", n)
+		var w: float = 8.0
+		var d: float = 6.0
 		var cp := Vector3(-w / 2.0 + 0.7, 0, -d / 2.0 + 0.7)
-		Build.cyl(n, 0.3, 4.2, cp, Color("9aa3b8"), 0.24, 10)
-		Build.cyl(n, 0.31, 0.3, cp + Vector3(0, 3.6, 0), Color("e8494f"), -1.0, 10)
+		Build.cyl(body, 0.3, 4.2, cp, Color("9aa3b8"), 0.24, 10)
+		Build.cyl(body, 0.31, 0.3, cp + Vector3(0, 3.6, 0), Color("e8494f"), -1.0, 10)
 		var sm := CPUParticles3D.new()
 		var sp := SphereMesh.new()
 		sp.radius = 0.35
@@ -110,25 +117,26 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		sm.scale_amount_curve = curve
 		sm.position = cp + Vector3(0, 4.3, 0)
 		sm.emitting = false
-		n.add_child(sm)
+		body.add_child(sm)
 		sm.name = "Smoke"
 		smokes.append({"node": sm, "uid": int(bd["uid"])})
 	if bd.has("factory"):
 		icons[int(bd["uid"])] = {"node": n, "holder": null, "key": "", "panel": "", "label": null}
 		_update_icon(int(bd["uid"]))
 		if Plant.building(bd["factory"]):
-			_scaffold(n, bd)
+			_scaffold(n.get_meta("body", n), bd)
 	var uid: int = int(bd["uid"])
 	if uid == company.last_built and not animated.has(uid) and str(bd["kind"]) not in ["carretera", "arbol", "seto"]:
 		animated[uid] = true
+		company.last_built = -1
 		_build_anim(n, bd)
 
 
 ## Obra: andamio, grúa y polvo; después el edificio aparece con un rebote y confeti.
 func _build_anim(n: Node3D, bd: Dictionary) -> void:
-	var s: Array = Catalog.item(str(bd["kind"]))["size"]
-	var w: float = float(s[0]) * ms.cell_size()
-	var d: float = float(s[1]) * ms.cell_size()
+	var wd: Vector2 = n.get_meta("wd", Vector2(company.brect(bd).size) * ms.cell_size())
+	var w: float = wd.x - 1.0
+	var d: float = wd.y - 1.0
 	var site := Node3D.new()
 	add_child(site)
 	site.position = n.position
@@ -349,69 +357,232 @@ func _door_cell(b: Dictionary, roads: Dictionary) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Camiones de proveedores que llegan por la autovía hasta la fábrica (o salen con pedidos)
-## y tráfico de paso por la autovía. Circulan por la derecha.
-func _spawn_vehicle() -> void:
-	if vehicles.size() >= 9:
+## Casilla de calle de donde sale o a donde llega un edificio (algunos la traen en sus datos).
+func _gate(b: Dictionary, roads: Dictionary) -> Vector2i:
+	var pl: Dictionary = company.plot(str(b.get("plot", "")))
+	if pl.has("door"):
+		return Vector2i(int(pl["door"][0]), int(pl["door"][1]))
+	return _door_cell(b, roads)
+
+
+## Vehículos ligados a lo que pasa en la empresa (Company.trips): compras, pedidos, residuos, obras,
+## puerto y tren. Una fábrica parada no tiene ninguno.
+func _sync_trips() -> void:
+	var t: float = company.now()
+	var limit: int = int(Catalog.data()["delivery"]["max_vehicles"])
+	for tr: Dictionary in company.trips:
+		var id: int = int(tr["id"])
+		if trucks.has(id) or trucks.size() >= limit:
+			continue
+		var pts: Array[Vector3] = _trip_path(tr)
+		if pts.size() < 2:
+			continue
+		var total: float = 0.0
+		for i: int in pts.size() - 1:
+			total += pts[i].distance_to(pts[i + 1])
+		trucks[id] = {"node": _vehicle(str(tr["kind"]), int(tr["level"])), "pts": pts, "len": total, "trip": tr}
+		if str(tr["kind"]) == "compra" and t - float(tr["t0"]) < 2.0 and rng.randf() < 0.35:
+			Sfx.play("horn")
+
+
+func _trip_path(tr: Dictionary) -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	var b: Dictionary = company.factory_by_uid(int(tr["uid"]))
+	if b.is_empty():
+		return pts
+	var roads: Dictionary = company.road_cells()
+	var n: int = company.map_size()
+	var other: Dictionary = {}
+	match str(tr["kind"]):
+		"puerto":
+			other = company.port()
+		"tren", "al_tren":
+			other = Railway.terminal(company)
+		"reciclaje":
+			other = Recycle.plant_building(company)
+	var west: bool = int(tr["id"]) % 2 == 0
+	var from: Vector2i = _gate(other, roads) if not other.is_empty() else Vector2i(0 if west else n - 1, 1)
+	var cells: Array[Vector2i] = _road_path(from, _gate(b, roads), roads)
+	if other.is_empty():
+		pts.append(cw(Vector2(-14 if west else n + 14, 1.5)))
+	for c: Vector2i in cells:
+		pts.append(cw(Vector2(c) + Vector2(0.5, 0.5)))
+	if cells.is_empty():
+		pts.clear()
+	if not bool(tr["in"]):
+		pts.reverse()
+	return pts
+
+
+## Furgoneta, camión o tráiler según el nivel de la fábrica; camión de basura y de obra aparte.
+func _vehicle(kind: String, lv: int) -> Node3D:
+	var v := Node3D.new()
+	add_child(v)
+	match kind:
+		"residuos", "reciclaje", "externo":
+			Kit.box3(v, Vector3(2.3, 0.18, 0.95), Vector3(0, 0.25, 0), Color("39415a"))
+			Kit.box3(v, Vector3(1.55, 0.95, 0.95), Vector3(-0.35, 0.8, 0), Color("3cbf4f"))
+			Kit.box3(v, Vector3(0.25, 0.7, 0.8), Vector3(-1.2, 0.68, 0), Color("25934a"))
+			Kit.box3(v, Vector3(0.65, 0.8, 0.9), Vector3(0.82, 0.72, 0), Color("ffffff"))
+			Kit.box3(v, Vector3(0.05, 0.3, 0.7), Vector3(1.16, 0.88, 0), Color("a8e4ff"))
+		"obra":
+			Kit.box3(v, Vector3(2.4, 0.18, 0.95), Vector3(0, 0.25, 0), Color("39415a"))
+			Kit.box3(v, Vector3(1.5, 0.5, 0.95), Vector3(-0.4, 0.6, 0), Color("ffc928"))
+			Kit.box3(v, Vector3(1.3, 0.25, 0.75), Vector3(-0.4, 0.9, 0), Color("b98a5e"))
+			Kit.box3(v, Vector3(0.65, 0.85, 0.9), Vector3(0.82, 0.75, 0), Color("ffb020"))
+		_:
+			if lv <= 2 and kind in ["compra", "pedido"]:
+				Kit.box3(v, Vector3(1.5, 0.75, 0.8), Vector3(-0.1, 0.62, 0), Color("ffffff"))
+				Kit.box3(v, Vector3(0.45, 0.45, 0.78), Vector3(0.82, 0.47, 0), Color("ffffff"))
+				Kit.box3(v, Vector3(1.52, 0.16, 0.82), Vector3(-0.1, 0.5, 0), Color("ff9f1c") if kind == "compra" else Color("2f74d8"))
+				Kit.box3(v, Vector3(0.3, 0.3, 0.7), Vector3(0.68, 0.82, 0), Color("a8e4ff"))
+			else:
+				Kit.m3("truck", v, Vector3.ZERO, 0.42)
+				if kind in ["puerto", "tren", "al_tren"]:
+					Kit.m3("container_yellow" if kind == "al_tren" else ("container_blue" if kind == "tren" else "container_red"), v, Vector3(-0.35, 0.36, 0), 1.25)
+				elif lv >= 6:
+					Kit.box3(v, Vector3(1.9, 0.9, 0.9), Vector3(-2.2, 0.85, 0), Color("ff9f1c") if kind == "compra" else Color("2f74d8"))
+					Kit.box3(v, Vector3(2.0, 0.15, 0.85), Vector3(-2.2, 0.33, 0), Color("39415a"))
+	for c: Node in v.get_children():
+		if c is MeshInstance3D and kind not in ["puerto", "tren", "al_tren"]:
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return v
+
+
+## Posición de cada vehículo según la hora de su viaje (al abrir el mapa a mitad, ya va por el camino).
+func _move_trucks() -> void:
+	var t: float = company.now()
+	for id: int in trucks.keys():
+		var e: Dictionary = trucks[id]
+		var tr: Dictionary = e["trip"]
+		var span: float = maxf(0.1, float(tr["t1"]) - float(tr["t0"]))
+		var k: float = (t - float(tr["t0"])) / span
+		var node: Node3D = e["node"]
+		if k > (2.0 if bool(tr["back"]) else 1.0) or k < -0.5:
+			node.queue_free()
+			trucks.erase(id)
+			continue
+		var returning: bool = k > 1.0
+		_place_on(node, e["pts"], float(e["len"]) * clampf(2.0 - k if returning else k, 0.0, 1.0), returning)
+
+
+func _place_on(node: Node3D, pts: Array[Vector3], dist: float, reverse: bool) -> void:
+	for i: int in pts.size() - 1:
+		var seg: float = pts[i].distance_to(pts[i + 1])
+		if dist > seg and i < pts.size() - 2:
+			dist -= seg
+			continue
+		var dir: Vector3 = (pts[i + 1] - pts[i]).normalized()
+		var pos: Vector3 = pts[i] + dir * minf(dist, seg)
+		if reverse:
+			dir = -dir
+		node.position = pos + Vector3(-dir.z, 0, dir.x) * 0.55
+		var want: float = atan2(-dir.z, dir.x)
+		node.rotation.y = want if absf(angle_difference(node.rotation.y, want)) > 2.0 else lerp_angle(node.rotation.y, want, 0.25)
+		return
+
+
+## Coches de ambiente: solo por la autovía, sin entrar al polígono.
+func _spawn_car() -> void:
+	if vehicles.size() >= 3:
 		return
 	var n: int = company.map_size()
-	var pts: Array[Vector3] = []
-	var roads: Dictionary = company.road_cells()
-	var facts: Array[Dictionary] = company.factories()
-	if not facts.is_empty() and rng.randf() < 0.65:
-		var b: Dictionary = facts[rng.randi_range(0, facts.size() - 1)]
-		var door: Vector2i = _door_cell(b, roads)
-		if door.x < 0:
-			return
-		var west: bool = rng.randf() < 0.5
-		var edge := Vector2i(0 if west else n - 1, 1)
-		var path: Array[Vector2i] = _road_path(edge, door, roads)
-		if path.is_empty():
-			return
-		var f: Dictionary = b["factory"]
-		var leaving: bool = not (f["shipments"] as Array).is_empty() and rng.randf() < 0.6
-		if leaving:
-			path.reverse()
-		for c: Vector2i in path:
-			pts.append(cw(Vector2(c) + Vector2(0.5, 0.5)))
-		var off := cw(Vector2(-14 if west else n + 14, 1.5))
-		if leaving:
-			pts.append(off)
-		else:
-			pts.insert(0, off)
-		if rng.randf() < 0.2:
-			Sfx.play("horn")
-	else:
-		var east: bool = rng.randf() < 0.5
-		var lane: float = 2.2 if east else 0.8
-		pts = [cw(Vector2(-16 if east else n + 16, lane)), cw(Vector2(n + 16 if east else -16, lane))]
-	var v: Node3D = Kit.m3("truck", self, pts[0], 0.42)
-	vehicles.append({"node": v, "pts": pts, "i": 0, "speed": rng.randf_range(5.0, 7.0), "base": pts[0]})
+	var east: bool = rng.randf() < 0.5
+	var lane: float = 2.2 if east else 0.8
+	var v := Node3D.new()
+	add_child(v)
+	var col: Color = [Color("e8494f"), Color("ffffff"), Color("2f74d8"), Color("ffc928"), Color("8d98b8")][rng.randi_range(0, 4)]
+	Kit.box3(v, Vector3(1.5, 0.35, 0.72), Vector3(0, 0.3, 0), col)
+	Kit.box3(v, Vector3(0.8, 0.3, 0.64), Vector3(-0.1, 0.62, 0), Color("a8e4ff"))
+	var a: Vector3 = cw(Vector2(-16 if east else n + 16, lane))
+	vehicles.append({"node": v, "a": a, "b": cw(Vector2(n + 16 if east else -16, lane)), "d": 0.0, "speed": rng.randf_range(7.0, 10.0)})
+	v.position = a
+	v.rotation.y = 0.0 if east else PI
 
 
-func _move_vehicles(delta: float) -> void:
+func _move_cars(delta: float) -> void:
 	for v: Dictionary in vehicles.duplicate():
-		var node: Node3D = v["node"]
-		var pts: Array = v["pts"]
-		var i: int = int(v["i"])
-		if i >= pts.size() - 1:
+		v["d"] = float(v["d"]) + float(v["speed"]) * delta
+		var a: Vector3 = v["a"]
+		var b: Vector3 = v["b"]
+		if float(v["d"]) >= a.distance_to(b):
 			vehicles.erase(v)
-			node.queue_free()
-			continue
-		var base: Vector3 = v["base"]
-		var target: Vector3 = pts[i + 1]
-		var to: Vector3 = target - base
-		var step: float = float(v["speed"]) * delta
-		if to.length() <= step:
-			base = target
-			v["i"] = i + 1
+			(v["node"] as Node3D).queue_free()
 		else:
-			base += to.normalized() * step
-			node.rotation.y = atan2(-to.z, to.x)
-		v["base"] = base
-		# Por la derecha del sentido de la marcha
-		var dir: Vector3 = to.normalized() if to.length() > 0.01 else Vector3.RIGHT
-		node.position = base + Vector3(-dir.z, 0, dir.x) * 0.55
+			(v["node"] as Node3D).position = a.move_toward(b, float(v["d"]))
+
+
+# ---------------------------------------------------------------- tren
+## Sin terminal pasa de largo cada poco. Con terminal sigue su horario: espera a que cambien la
+## aguja, entra en la vía de carga, para y sale por el oeste.
+const TRAIN_MAIN: float = 37.5
+const TRAIN_SIDING: float = 36.5
+const TRAIN_PERIOD: float = 75.0
+
+
+func _setup_train() -> void:
+	var b: Dictionary = Railway.terminal(company)
+	var lv: int = int(b["rail"]["level"]) if not b.is_empty() else 0
+	if train != null and lv == _train_lv:
+		return
+	if train != null:
+		train.queue_free()
+	_train_lv = lv
+	train = RailArt.train(self, [8, 3, 4, 5, 6, 7][lv], lv >= 5)
+	if barrier.is_empty():
+		for y: float in [36.6, 38.4]:
+			var arm := Node3D.new()
+			add_child(arm)
+			arm.position = cw(Vector2(22.85 if y < 37.0 else 25.15, y))
+			arm.rotation.y = 0.0 if y < 37.0 else PI
+			Build.slab(arm, Vector3(0.25, 1.1, 0.25), Vector3.ZERO, Color("5d6679"))
+			var pole := Node3D.new()
+			arm.add_child(pole)
+			pole.position = Vector3(0, 1.0, 0)
+			for i: int in 5:
+				Kit.box3(pole, Vector3(0.8, 0.12, 0.1), Vector3(0.5 + i * 0.8, 0, 0), Color("ff4b55") if i % 2 == 0 else Color("ffffff"))
+			var lamp := Kit.box3(arm, Vector3(0.3, 0.3, 0.12), Vector3(0, 1.5, 0), Color("ff3b3b"), true)
+			barrier.append({"pole": pole, "lamp": lamp})
+
+
+func _move_train(delta: float) -> void:
+	_setup_train()
+	var b: Dictionary = Railway.terminal(company)
+	if b.is_empty():
+		var c: float = fmod(_t + 55.0, TRAIN_PERIOD)
+		train_x = 82.0 - c * 4.2
+		train.visible = train_x > -46.0
+	else:
+		var r: Dictionary = b["rail"]
+		match str(r["state"]):
+			"agujas":
+				train_x = move_toward(train_x if train_x > 20.0 and train_x < 60.0 else 50.0, 50.0, delta * 5.0)
+				_train_in = true
+			"anden":
+				train_x = move_toward(train_x if train_x > 20.0 and train_x < 60.0 else 34.0, 34.0, delta * 4.0)
+				_train_in = true
+			_:
+				var left: float = float(r["eta"]) - company.now()
+				if _train_in:
+					train_x -= delta * 5.0
+					_train_in = train_x > -46.0
+				elif left < 8.0:
+					train_x = 50.0 + maxf(0.0, left) * 4.5
+					_train_in = left <= 0.3
+				else:
+					train_x = 99.0
+		train.visible = train_x < 90.0 and train_x > -45.0
+	# Con terminal toma el desvío entre las casillas 50 y 45; al salir vuelve a la vía principal
+	var row: float = TRAIN_MAIN
+	if not b.is_empty() and str(b["rail"]["state"]) != "viaje":
+		row = lerpf(TRAIN_SIDING, TRAIN_MAIN, smoothstep(45.0, 50.0, train_x))
+	_train_row = move_toward(_train_row, row, delta * 0.8)
+	train.position = cw(Vector2(train_x, _train_row))
+	var closed: bool = train.visible and train_x < 33.0 and train_x > 9.0
+	for g: Dictionary in barrier:
+		var pole: Node3D = g["pole"]
+		pole.rotation.z = move_toward(pole.rotation.z, 0.0 if closed else 1.35, delta * 1.6)
+		(g["lamp"] as Node3D).visible = closed and fmod(_t, 0.6) < 0.3
 
 
 # ---------------------------------------------------------------- día y noche (reloj real)
@@ -437,7 +608,7 @@ func update_daytime() -> void:
 		var v: Array = {
 			"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
 			"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
-			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.45, Color("fff4e0"), 0.95, 0.3],
+			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.4, Color("fff4e0"), 0.74, 0.16],
 		}[ph]
 		env.background_color = v[0]
 		env.ambient_light_color = v[1]
@@ -509,9 +680,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = rng.randf_range(2.5, 5.0)
-		_spawn_vehicle()
-	_move_vehicles(delta)
+		_spawn_t = rng.randf_range(4.0, 9.0)
+		_spawn_car()
+	_move_cars(delta)
+	_sync_trips()
+	_move_trucks()
+	_move_train(delta)
 	_check_t -= delta
 	if _check_t <= 0.0:
 		_check_t = 1.0
@@ -548,31 +722,5 @@ func _process(delta: float) -> void:
 		b2.rotation.y = -a2 + (PI if i == 1 else 0.0)
 	if beam != null and _phase != "dia":
 		beam.visible = fmod(_t, 2.0) < 1.2
-	if train != null:
-		# Llega por el este hasta la terminal, para, y vuelve a salir
-		var cyc: float = fmod(_t, 60.0)
-		var k: float = 0.0
-		if cyc < 16.0:
-			k = smoothstep(0.0, 1.0, cyc / 16.0)
-		elif cyc < 32.0:
-			k = 1.0
-		elif cyc < 48.0:
-			k = 1.0 - smoothstep(0.0, 1.0, (cyc - 32.0) / 16.0)
-		train.position = cw(Vector2(80.0 - k * 46.0, 35.5))
 	for n: Node in get_tree().get_nodes_in_group("blink"):
 		(n as Node3D).visible = fmod(_t, 1.4) < 0.7
-
-
-## Tren de mercancías que entra por el este por las vías de la terminal.
-func _train() -> void:
-	train = Node3D.new()
-	add_child(train)
-	Kit.box3(train, Vector3(3.0, 1.5, 1.3), Vector3(0, 0.95, 0), Color("e8494f"))
-	Kit.box3(train, Vector3(1.0, 0.6, 1.2), Vector3(-0.8, 2.0, 0), Color("2b2e3b"))
-	Kit.box3(train, Vector3(3.05, 0.2, 1.35), Vector3(0, 1.2, 0), Color("ffc928"))
-	var cont: Array[String] = ["container_blue", "container_orange", "container_green", "container_red", "container_yellow"]
-	for i: int in 7:
-		var wx: float = 2.9 + i * 2.6
-		Kit.box3(train, Vector3(2.4, 0.25, 1.1), Vector3(wx, 0.45, 0), Color("4b5468"))
-		if i % 3 != 2:
-			Kit.m3(cont[i % cont.size()], train, Vector3(wx, 0.58, 0), 1.6)

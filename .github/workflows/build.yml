@@ -1,7 +1,7 @@
 name: Pruebas y APK
 on:
   push:
-    branches: [main]
+    branches: [main, "dev/**"]
     paths-ignore: ["docs/**"]
   workflow_dispatch:
 permissions:
@@ -42,11 +42,20 @@ jobs:
         id: tests
         env:
           SF_NO_SAVE: "1"
+          SF_HOUR: "12"
         run: |
           mkdir -p test_output
           touch test_output/.gdignore
           set -o pipefail
+          [ "$GITHUB_REF_NAME" = "main" ] || set +e  # en desarrollo se pasan todas las pruebas aunque falle una
           godot --headless --import 2>&1 | tee test_output/import.log
+          if [ "$GITHUB_REF_NAME" != "main" ]; then
+            # Ramas de desarrollo: regenerar mapa e iconos para guardarlos en git
+            mkdir -p test_output/generado
+            timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy res://tools/bake_map.tscn 2>&1 | tee test_output/bake.log
+            timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy res://tools/render_icons.tscn 2>&1 | tee test_output/icons.log
+            git ls-files -m -o --exclude-standard | grep -E '\.(uid|scn|png|import)$' | grep -v test_output | xargs -r cp --parents -t test_output/generado
+          fi
           timeout 120 godot --headless -s tests/test_logic.gd 2>&1 | tee test_output/logic.log
           timeout 120 godot --headless -s tests/test_economy.gd 2>&1 | tee test_output/economy.log
           timeout 120 godot --headless -s tests/test_minigames.gd 2>&1 | tee test_output/minigames.log
@@ -55,6 +64,8 @@ jobs:
           grep -q "ECONOMIA: 0 fallos" test_output/economy.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_lab.tscn 2>&1 | tee test_output/lab.log
           timeout 600 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_port.tscn 2>&1 | tee test_output/port.log
+          timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_rail.tscn 2>&1 | tee test_output/rail.log
+          grep -q "TREN: 0 fallos" test_output/rail.log
           grep -q "JUEGO: 0 fallos" test_output/game.log
           grep -q "MINIJUEGOS: 0 fallos" test_output/minigames.log
           grep -q "LAB: 0 fallos" test_output/lab.log
@@ -75,20 +86,22 @@ jobs:
           test -s build/sortfactory.apk
           "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify build/sortfactory.apk
       - name: Publicar APK
-        if: steps.apk.outcome == 'success'
+        if: steps.apk.outcome == 'success' && github.ref_name == 'main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete prototipo --yes --cleanup-tag || true
-          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Sort Factory 0.4.1 (edificios e interior nuevos)" --notes "APK de pruebas generado desde $GITHUB_SHA"
+          gh release create prototipo build/sortfactory.apk --prerelease --target "$GITHUB_SHA" --title "Sort Factory $(grep -oP 'config/version="\K[^"]+' project.godot)" --notes "APK de pruebas generado desde $GITHUB_SHA"
       - name: Publicar resultados en la rama ci-resultados
         if: always()
+        env:
+          RESULT_BRANCH: ${{ github.ref_name == 'main' && 'ci-resultados' || 'ci-dev' }}
         run: |
           echo "commit=$GITHUB_SHA tests=${{ steps.tests.outcome }} apk=${{ steps.apk.outcome }}" > test_output/status.txt
           rm -f test_output/.gdignore
           cd test_output
-          git init -q -b ci-resultados
+          git init -q -b "$RESULT_BRANCH"
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add -A && git commit -qm "Resultados de $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-resultados
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$RESULT_BRANCH"
