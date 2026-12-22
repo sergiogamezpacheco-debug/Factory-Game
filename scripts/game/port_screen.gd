@@ -160,6 +160,8 @@ func _info() -> void:
 		lines.append("%s · %s" % [bd["name"], _state_text()])
 		lines.append("Importación para el próximo barco: %d/%d cajas · exportaciones listas: %d · en ruta: %d" % [
 				Harbor.boxes_in(p["orders"]), int(bd["capacity"]), Harbor.exports_ready(company).size(), (p["voyages"] as Array).size()])
+	if not bd.is_empty() and Harbor.transit_ready(company):
+		lines.append("Tránsito al tren: %s" % ("%d contenedores verdes por pasar" % (p["transit"] as Array).size() if not (p["transit"] as Array).is_empty() else ("cada barco trae contenedores que siguen en tren" if Harbor.transit_on(company) else "parado")))
 	info_l.text = "\n".join(lines)
 
 
@@ -323,6 +325,15 @@ func open_section(s: String) -> void:
 			Harbor.depart_now(company)
 			Kit.close_modals(ui))
 		actions.add_child(go)
+	if s == "grua" and Harbor.transit_ready(company):
+		var on: bool = Harbor.transit_on(company)
+		var tb := Kit.button("TRÁNSITO AL TREN: %s" % ("SÍ" if on else "NO"), Color("2fa84f") if on else Color("8d98b8"), 20, 380, 60)
+		tb.name = "TransitToggle"
+		tb.pressed.connect(func() -> void:
+			p["transit_on"] = not on
+			company.changed.emit()
+			open_section(s))
+		col.add_child(tb)
 	actions.add_child(_close_button())
 	col.add_child(actions)
 

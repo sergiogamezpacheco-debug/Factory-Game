@@ -13,12 +13,20 @@ const VERBS: Dictionary = {
 		["MANTÉN PARA COCER", "VERTER", "Cuece la gelatina hasta la franja verde: si te pasas, se quema.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece el caramelo de la piruleta hasta la franja verde.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece la goma base del chicle hasta la franja verde.", POUR_HELP],
+		["MANTÉN PARA FUNDIR", "VERTER", "Funde el chocolate hasta la franja verde: si te pasas, se quema.", POUR_HELP],
+		["MANTÉN PARA COCER", "VERTER", "Cuece la masa de regaliz hasta la franja verde.", POUR_HELP],
+		["MANTÉN PARA FUNDIR", "VERTER", "Templa el chocolate de los bombones hasta la franja verde.", POUR_HELP],
+		["MANTÉN PARA FUNDIR", "VERTER", "Funde el chocolate de los huevos hasta la franja verde.", POUR_HELP],
 	],
 	"jugueteria": [
 		["MANTÉN PARA INFLAR", "¡SELLAR!", "Infla la pelota hasta la franja verde: si te pasas, revienta.", "Pulsa ¡SELLAR! cuando la selladora esté sobre la válvula."],
 		["MANTÉN PARA RELLENAR", "¡COSER!", "Rellena el peluche hasta la franja verde: ni flojo ni a reventar.", "Pulsa ¡COSER! cuando la aguja esté centrada."],
 		["MANTÉN PARA INYECTAR", "¡DESMOLDAR!", "Inyecta el plástico en el molde hasta la franja verde.", "Pulsa ¡DESMOLDAR! cuando el brazo esté encima."],
 		["MANTÉN PARA ATORNILLAR", "¡ENCAJAR!", "Atornilla el chasis hasta la franja verde: si aprietas de más, se rompe.", "Pulsa ¡ENCAJAR! cuando la carrocería esté encima."],
+		["MANTÉN PARA PEINAR", "¡VESTIR!", "Peina la muñeca hasta la franja verde.", "Pulsa ¡VESTIR! cuando la percha esté centrada."],
+		["MANTÉN PARA PRENSAR", "¡CORTAR!", "Prensa el puzle hasta la franja verde: si te pasas, se parten las piezas.", "Pulsa ¡CORTAR! cuando el troquel esté encima."],
+		["MANTÉN PARA PEGAR", "¡ENCAJAR!", "Pon pegamento a la maqueta hasta la franja verde: ni poco ni de más.", "Pulsa ¡ENCAJAR! cuando el ala esté centrada."],
+		["MANTÉN PARA IMPRIMIR", "¡PLEGAR!", "Imprime el tablero hasta la franja verde.", "Pulsa ¡PLEGAR! cuando la plegadora esté encima."],
 	],
 }
 const FILL_MSG: Dictionary = {
@@ -80,7 +88,7 @@ func setup_world() -> void:
 			units = mini(units, int(ceil(int(f["stock"]) / float(DepositTray.CAVITIES))))
 		else:
 			units = mini(units, int(f["stock"]))
-	line = FillingLine.new(randi(), maxi(units, 1))
+	line = FillingLine.new(randi(), maxi(units, 1), open_kinds())
 	time_left = float(Catalog.data()["craft"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -219,13 +227,13 @@ func _refresh_texts() -> void:
 	info("%s: %s" % [product(line.kind)["name"], v[2]])
 
 
+func made_so_far() -> Array[int]:
+	return units_made if depositing() else line.good
+
+
 ## Pieza en curso: molde (golosinas) o juguete a medio montar.
 func _new_bottle() -> void:
-	line.begin()
-	if depositing() and from_factory:
-		var k: int = company.needed_kind(f, units_made)
-		if k >= 0:
-			line.kind = k
+	_next_piece()
 	bottle = Node3D.new()
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
@@ -369,7 +377,9 @@ func _draw_gauge() -> void:
 func results() -> Dictionary:
 	var lines: Array[String] = []
 	if theme() == "golosinas":
-		var total: int = units_made[0] + units_made[1] + units_made[2] + units_made[3]
+		var total: int = 0
+		for v: int in units_made:
+			total += v
 		lines.append("Moldes buenos: %d · desechados: %d · golosinas: %d" % [line.good_total(), line.rejects, total])
 	else:
 		lines.append("Juguetes buenos: %d · perfectos: %d · desechados: %d" % [line.good_total(), line.perfect, line.rejects])
@@ -455,7 +465,7 @@ func _finish_tray() -> void:
 		use = mini(use, int(f["stock"]) - units_used)
 	units_used += use
 	if ok:
-		units_made[line.kind] += mini(use, tray.count("perfecto") + tray.count("bien"))
+		Company.add_at(units_made, line.kind, mini(use, tray.count("perfecto") + tray.count("bien")))
 	var msg: Dictionary = {"perfecto": "¡Molde perfecto!", "bien": "Molde aceptable", "torcido": "Molde desechado"}
 	float_text(msg[res] if ok else (msg[res] if res == "torcido" else "Mal cocido: desechado"), ok, cam.unproject_position(bottle.position + Vector3(0, 1.6, 0)))
 	# Desmoldado: las golosinas bien hechas aparecen en su hueco

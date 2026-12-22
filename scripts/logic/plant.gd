@@ -423,7 +423,7 @@ static func map_icon(c: Company, f: Dictionary) -> Dictionary:
 	var products: int = 0
 	for v: Variant in f["products"]:
 		products += int(v)
-	if int(f["incoming"]) == 0 and int(f["stock"]) == 0 and products == 0 and (f["shipments"] as Array).is_empty() and c.transit_boxes(f) == 0 and c.packed_orders(f).is_empty():
+	if int(f["incoming"]) == 0 and int(f["stock"]) == 0 and products == 0 and (f["shipments"] as Array).is_empty() and c.transit_boxes(f) == 0 and Transfer.inbound(f) == 0 and c.packed_orders(f).is_empty():
 		return {"icon": "💤", "color": Color("9aa3b8"), "panel": "section:recepcion", "text": "Parada: compra mercancía"}
 	return {}
 

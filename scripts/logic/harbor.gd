@@ -13,7 +13,7 @@ static func cfg() -> Dictionary:
 
 static func new_port() -> Dictionary:
 	var p: Dictionary = {"level": 1, "boat": "", "state": "sin_barco", "eta": 0.0, "wait": 0.0, "late_paid": false,
-			"orders": [], "cargo": [], "voyages": [], "loaded": 0, "dock_damage": 0.0, "sections": {}}
+			"orders": [], "cargo": [], "voyages": [], "loaded": 0, "transit": [], "transit_on": true, "dock_damage": 0.0, "sections": {}}
 	for s: String in SECTIONS:
 		p["sections"][s] = []
 	_fit_puestos(p)
@@ -27,6 +27,11 @@ static func load_port(p: Dictionary) -> void:
 		for o: Dictionary in p[key]:
 			for k: String in ["uid", "boxes", "damaged", "expired"]:
 				o[k] = int(o[k])
+	if not p.has("transit"):
+		p["transit"] = []
+	for tc: Dictionary in p["transit"]:
+		for k: String in ["boxes", "value", "xp"]:
+			tc[k] = int(tc[k])
 	for v: Dictionary in p["voyages"]:
 		v["uid"] = int(v["uid"])
 		v["units"] = int(v["units"])
@@ -185,8 +190,30 @@ static func _units(o: Dictionary) -> int:
 	return t
 
 
+# ---------------------------------------------------------------- tránsito del barco al tren
+## Con la terminal a nivel 3, cada barco trae contenedores de otras empresas que siguen viaje en tren.
+static func transit_ready(c: Company) -> bool:
+	var t: Dictionary = Railway.terminal(c)
+	return not t.is_empty() and int(t["rail"]["level"]) >= int(cfg()["transit"]["rail_level"])
+
+
+static func transit_on(c: Company) -> bool:
+	return transit_ready(c) and bool(c.port()["port"].get("transit_on", true))
+
+
+static func _new_transit(c: Company, bd: Dictionary) -> Array:
+	var tc: Dictionary = cfg()["transit"]
+	var lv: int = int(Railway.terminal(c)["rail"]["level"])
+	var names: Array = Catalog.data()["clients"]["rail"]
+	var out: Array = []
+	for i: int in int(tc["count"][str(bd["id"])]):
+		var pay: float = float(tc["pay"]) * (1.0 + float(tc["level_bonus"]) * (lv - int(tc["rail_level"]))) * c.rng.randf_range(0.9, 1.15)
+		out.append({"client": names[c.rng.randi_range(0, names.size() - 1)], "boxes": int(tc["boxes"]), "value": int(round(pay)), "xp": int(tc["xp"]), "eta": 0.0})
+	return out
+
+
 ## Contenedores que la grúa tiene que mover en esta escala:
-## {kind: "import"|"export", color, uid, label, ref}. Las exportaciones caben según la capacidad.
+## {kind: "import"|"transit"|"export", color, uid, label, ref}. Las exportaciones caben según la capacidad.
 static func containers(c: Company) -> Array[Dictionary]:
 	var b: Dictionary = c.port()
 	var out: Array[Dictionary] = []
@@ -197,6 +224,8 @@ static func containers(c: Company) -> Array[Dictionary]:
 		var fb: Dictionary = c.factory_by_uid(int(lot["uid"]))
 		var t: String = str(fb["factory"]["type"]) if fb.has("factory") else "alimentacion"
 		out.append({"kind": "import", "color": COLORS.get(t, "green"), "uid": int(lot["uid"]), "label": str(Catalog.factory_type(t)["name"]), "ref": lot})
+	for tc: Dictionary in p.get("transit", []):
+		out.append({"kind": "transit", "color": "green", "uid": -1, "label": "Al tren", "ref": tc})
 	var room: int = capacity(b) - int(p["loaded"])
 	for e: Dictionary in exports_ready(c):
 		var bx: int = order_boxes(e["order"])
@@ -219,6 +248,15 @@ static func move_container(c: Company, item: Dictionary) -> void:
 			var extra_dmg: int = int(round(int(lot["boxes"]) * float(p.get("dock_damage", 0.0))))
 			c.send_goods(f, int(lot["boxes"]), mini(int(lot["boxes"]), int(lot["damaged"]) + extra_dmg), int(lot["expired"]), "puerto")
 		(p["cargo"] as Array).erase(lot)
+	elif str(item["kind"]) == "transit":
+		var tc: Dictionary = item["ref"]
+		(p["transit"] as Array).erase(tc)
+		var tb: Dictionary = Railway.terminal(c)
+		if not tb.is_empty():
+			var secs: float = float(Catalog.data()["delivery"]["internal_seconds"]) * Railway.access_mult(c)
+			tc["eta"] = c.now() + secs
+			(tb["rail"]["transit"] as Array).append(tc)
+			c.add_trip("puerto_tren", int(tb["uid"]), secs, true, 6, true)
 	else:
 		var o: Dictionary = item["ref"]
 		var fb: Dictionary = c.factory_by_uid(int(item["uid"]))
@@ -287,6 +325,7 @@ static func _depart(c: Company, p: Dictionary) -> void:
 	p["state"] = "viaje"
 	p["eta"] = c.now() + float(bd["cycle"])
 	p["loaded"] = 0
+	p["transit"] = []
 	p["wait"] = 0.0
 	p["late_paid"] = false
 	p["dock_damage"] = 0.0
@@ -321,12 +360,13 @@ static func tick(c: Company, dt: float) -> bool:
 		match str(p["state"]):
 			"viaje":
 				if t >= float(p["eta"]):
-					if (p["orders"] as Array).is_empty() and exports_ready(c).is_empty():
+					if (p["orders"] as Array).is_empty() and exports_ready(c).is_empty() and not transit_on(c):
 						p["eta"] = t + float(bd["cycle"]) * 0.5
 						c.message.emit("%s pasa de largo: no hay carga" % bd["name"])
 					else:
 						p["cargo"] = p["orders"]
 						p["orders"] = []
+						p["transit"] = _new_transit(c, bd) if transit_on(c) else []
 						p["state"] = "esperando"
 						p["wait"] = 0.0
 						c.coins = maxi(0, c.coins - int(bd["trip_fee"]))

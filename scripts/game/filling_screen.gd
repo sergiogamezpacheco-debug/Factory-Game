@@ -39,7 +39,7 @@ func setup_world() -> void:
 	var bottles: int = int(Catalog.data()["filling"]["bottles"])
 	if from_factory:
 		bottles = mini(bottles, int(f["stock"]))
-	line = FillingLine.new(randi(), maxi(bottles, 1))
+	line = FillingLine.new(randi(), maxi(bottles, 1), open_kinds())
 	time_left = float(Catalog.data()["filling"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -108,12 +108,40 @@ func _cyl(r: float, h: float, color: Color, alpha: float = 1.0) -> MeshInstance3
 	return mi
 
 
-func _new_bottle() -> void:
+## Siguiente producto: el que más falta para los pedidos de la fábrica.
+func _next_piece() -> void:
 	line.begin()
+	if from_factory:
+		var k: int = company.needed_kind(f, made_so_far())
+		if k >= 0:
+			line.kind = k
+
+
+func made_so_far() -> Array[int]:
+	return line.good
+
+
+## Medidas del envase: botella, vaso, lata o tarrina.
+func vessel() -> Dictionary:
+	match str(product(line.kind).get("vessel", "")):
+		"vaso":
+			return {"r": 0.42, "wall": Color("ffe0ec"), "a": 0.35}
+		"lata":
+			return {"r": 0.5, "wall": Color("c9d2e0"), "a": 0.45}
+		"tarrina":
+			return {"r": 0.58, "wall": Color("bfeaf5"), "a": 0.4}
+	return {}
+
+
+func _new_bottle() -> void:
+	_next_piece()
 	bottle = Node3D.new()
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
-	var glass := _cyl(0.34, H, Color("dff4ff"), 0.32)
+	var ves: Dictionary = vessel()
+	var wide: bool = not ves.is_empty()
+	var r: float = float(ves.get("r", 0.34))
+	var glass := _cyl(r, H, ves.get("wall", Color("dff4ff")), float(ves.get("a", 0.32)))
 	remove_child(glass)
 	bottle.add_child(glass)
 	glass.position.y = H / 2.0
@@ -121,16 +149,17 @@ func _new_bottle() -> void:
 	remove_child(neck)
 	bottle.add_child(neck)
 	neck.position.y = H + 0.15
-	liquid_mesh = _cyl(0.3, 1.0, liquid(line.kind))
+	neck.visible = not wide
+	liquid_mesh = _cyl(r - 0.04, 1.0, liquid(line.kind))
 	remove_child(liquid_mesh)
 	bottle.add_child(liquid_mesh)
 	liquid_mesh.scale.y = 0.001
-	band = _cyl(0.37, (FillingLine.GOOD * 2.0) * H, Color(0.3, 1.0, 0.4), 0.45)
+	band = _cyl(r + 0.03, (FillingLine.GOOD * 2.0) * H, Color(0.3, 1.0, 0.4), 0.45)
 	(band.mesh.surface_get_material(0) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	remove_child(band)
 	bottle.add_child(band)
 	band.position.y = line.target_level * H
-	var mark := _cyl(0.38, 0.03, Color(1, 1, 1), 0.9)
+	var mark := _cyl(r + 0.04, 0.03, Color(1, 1, 1), 0.9)
 	remove_child(mark)
 	band.add_child(mark)
 	phase = "move"
@@ -178,7 +207,7 @@ func _release() -> void:
 	tw.tween_callback(func() -> void:
 		phase = "cap"
 		cap_t = 0.0
-		info("Pulsa ¡TAPAR! cuando el tapón esté justo encima de la botella.")
+		info("Pulsa ¡TAPAR! cuando el tapón esté justo encima del envase.")
 		_refresh_buttons())
 
 
@@ -189,12 +218,14 @@ func _cap() -> void:
 	var res: String = line.judge_cap(offset)
 	phase = "move"
 	_refresh_buttons()
-	var cap := _cyl(0.18, 0.16, Color("e8494f"))
+	var ves: Dictionary = vessel()
+	var cap_h: float = H + (0.38 if ves.is_empty() else 0.06)
+	var cap := _cyl(float(ves.get("r", 0.14)) + 0.04, 0.16 if ves.is_empty() else 0.1, Color("e8494f") if ves.is_empty() else Color("e9c04a"))
 	remove_child(cap)
 	bottle.add_child(cap)
 	cap.position = Vector3(offset, 2.2, 0)
 	var tw := cap.create_tween()
-	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), H + 0.38, 0), 0.15)
+	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), cap_h, 0), 0.15)
 	if res == "torcido":
 		cap.rotation.z = 0.7
 	var ok: bool = line.finish(fill_result, res)
@@ -206,6 +237,13 @@ func _cap() -> void:
 	var b: Node3D = bottle
 	var out := b.create_tween()
 	out.tween_interval(0.35)
+	if ok and not ves.is_empty():
+		# El envase cerrado pasa a verse como el producto terminado
+		var done_model: String = model(line.kind)
+		out.tween_callback(func() -> void:
+			for c: Node in b.get_children():
+				(c as Node3D).visible = false
+			Kit.m3(done_model, b, Vector3.ZERO, 2.2))
 	if ok:
 		var spot := Vector3(5.2 + (crate_count % 3) * 0.4, 0.25, 1.3 + (crate_count / 3 % 3) * 0.4)
 		crate_count += 1

@@ -98,7 +98,13 @@ func setup_ui() -> void:
 func _new_order() -> void:
 	if from_factory and orders_done < real_orders.size():
 		order_idx = real_orders[orders_done]
-		box = PackingBox.from_need(randi(), f["orders"][order_idx]["need"])
+		var need: Array = f["orders"][order_idx]["need"]
+		var used: Array[int] = []
+		for k: int in need.size():
+			if int(need[k]) > 0:
+				used.append(k)
+		pick_slots(used)
+		box = PackingBox.from_need(randi(), kinds.map(func(k: int) -> int: return Company.at(need, k)))
 	else:
 		box = PackingBox.new(randi())
 	phase = "choose"

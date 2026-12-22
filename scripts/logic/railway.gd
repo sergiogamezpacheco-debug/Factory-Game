@@ -19,7 +19,7 @@ static func section_def(s: String) -> Dictionary:
 
 
 static func new_terminal(c: Company) -> Dictionary:
-	var r: Dictionary = {"level": 1, "state": "viaje", "eta": c.now() + 60.0, "stop_t": 0.0, "orders": [], "cargo": [], "voyages": [],
+	var r: Dictionary = {"level": 1, "state": "viaje", "eta": c.now() + 60.0, "stop_t": 0.0, "orders": [], "cargo": [], "voyages": [], "transit": [],
 			"loaded": 0, "auto_t": 0.0, "load_ok": false, "customs_ok": false, "build_until": 0.0, "modules": {}, "sections": {}}
 	for s: String in SECTIONS:
 		r["sections"][s] = []
@@ -37,6 +37,11 @@ static func load_terminal(r: Dictionary) -> void:
 	for v: Dictionary in r["voyages"]:
 		for k: String in ["uid", "units", "value", "xp"]:
 			v[k] = int(v[k])
+	if not r.has("transit"):
+		r["transit"] = []
+	for tc: Dictionary in r["transit"]:
+		for k: String in ["boxes", "value", "xp"]:
+			tc[k] = int(tc[k])
 	for m: String in r["modules"]:
 		r["modules"][m] = int(r["modules"][m])
 	_fit_puestos(r)
@@ -241,7 +246,7 @@ static func new_order(c: Company, f: Dictionary) -> Dictionary:
 	var r: Dictionary = terminal(c)["rail"]
 	var o: Dictionary = c.new_order(f)
 	var size: float = float(cfg()["order_size"])
-	for k: int in 4:
+	for k: int in (o["need"] as Array).size():
 		o["need"][k] = int(round(int(o["need"][k]) * size))
 	var intl: bool = int(r["level"]) >= 4 and c.rng.randf() < float(cfg()["intl_share"])
 	o["rail"] = true
@@ -263,6 +268,15 @@ static func ready_orders(c: Company) -> Array[Dictionary]:
 	return out
 
 
+## Contenedores que han venido del barco y ya esperan en la terminal al próximo tren.
+static func waiting(c: Company, r: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for tc: Dictionary in r.get("transit", []):
+		if float(tc["eta"]) <= c.now():
+			out.append(tc)
+	return out
+
+
 ## Contenedores por mover en el andén (mismo formato que en el puerto).
 static func containers(c: Company) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -275,6 +289,10 @@ static func containers(c: Company) -> Array[Dictionary]:
 		var t: String = str(fb["factory"]["type"]) if fb.has("factory") else "alimentacion"
 		out.append({"kind": "import", "color": Harbor.COLORS.get(t, "green"), "uid": int(lot["uid"]), "label": str(Catalog.factory_type(t)["name"]), "ref": lot})
 	var room: int = capacity(r) - int(r["loaded"])
+	for tc: Dictionary in waiting(c, r):
+		if int(tc["boxes"]) <= room:
+			room -= int(tc["boxes"])
+			out.append({"kind": "export", "color": "green", "uid": -1, "label": "Tránsito", "ref": tc, "transit": true})
 	for e: Dictionary in ready_orders(c):
 		var bx: int = Harbor.order_boxes(e["order"])
 		if bx <= room:
@@ -285,6 +303,17 @@ static func containers(c: Company) -> Array[Dictionary]:
 
 static func move_container(c: Company, item: Dictionary) -> void:
 	var r: Dictionary = terminal(c)["rail"]
+	if bool(item.get("transit", false)):
+		var tc: Dictionary = item["ref"]
+		if not (r["transit"] as Array).has(tc):
+			return
+		(r["transit"] as Array).erase(tc)
+		r["loaded"] = int(r["loaded"]) + int(tc["boxes"])
+		(r["voyages"] as Array).append({"uid": -1, "client": tc["client"], "units": int(tc["boxes"]), "value": int(tc["value"]),
+				"xp": int(tc["xp"]), "intl": false, "eta": 0.0})
+		c.stat("intermodal")
+		c.changed.emit()
+		return
 	var fb: Dictionary = c.factory_by_uid(int(item["uid"]))
 	if str(item["kind"]) == "import":
 		var lot: Dictionary = item["ref"]
@@ -435,7 +464,7 @@ static func tick(c: Company, dt: float) -> bool:
 	match "pausa" if c.rail_busy else str(r["state"]):
 		"viaje":
 			if t >= float(r["eta"]):
-				if (r["orders"] as Array).is_empty() and ready_orders(c).is_empty():
+				if (r["orders"] as Array).is_empty() and ready_orders(c).is_empty() and waiting(c, r).is_empty():
 					r["eta"] = t + float(level_def(r)["every"])
 					c.message.emit("El tren pasa de largo: no hay nada que cargar ni descargar")
 				else:

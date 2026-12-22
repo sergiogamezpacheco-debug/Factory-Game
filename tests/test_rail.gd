@@ -83,6 +83,80 @@ func _ready() -> void:
 			await shot("67_nivel_%02d_%s" % [set_lv[0], ["alimentacion", "golosinas", "jugueteria"][i]])
 		lv += 1
 	check(lv == 5, "niveles dibujados")
+	# Ficha con el aspecto de cada nivel
+	for fl: Array in [[fa, 1], [fg, 4], [fj, 7]]:
+		fl[0]["factory"]["level"] = int(fl[1])
+		fl[0]["factory"]["annex"] = {}
+		ms._open_building(fl[0])
+		await wait(0.9)
+		check(ms.ui.find_child("Picture", true, false) != null, "la ficha dibuja el edificio con su nivel")
+		await shot("80_ficha_nivel_%d" % int(fl[1]))
+	Kit.close_modals(ms.ui)
+	# Productos nuevos en la fábrica, los pedidos y los minijuegos
+	for fb: Dictionary in [fa, fg, fj]:
+		var ff: Dictionary = fb["factory"]
+		ff["level"] = 4
+		ff["stock"] = 60
+		ff["products"] = [6, 2, 0, 1, 4, 5, 6, 3]
+		ff["orders"] = [{"client": "Tienda", "need": [0, 0, 0, 0, 2, 0, 3, 0], "unit_price": 9.0, "xp": 10, "packed": false},
+				{"client": "Mercado", "need": [2, 0, 0, 0, 0, 9, 0, 6], "unit_price": 9.0, "xp": 10, "packed": false}]
+		var tn: String = str(ff["type"])
+		app.show_factory(int(fb["uid"]))
+		await wait(1.0)
+		var fsc: FactoryScreen = app.screen
+		await shot("81_fabrica_%s" % tn)
+		fsc.open_orders()
+		await wait(0.4)
+		await shot("82_pedidos_%s" % tn)
+		fsc.open_section("produccion")
+		await wait(0.4)
+		check(find("Products") != null, "Producción enseña los productos")
+		await shot("83_productos_%s" % tn)
+		app.show_minigame(fsc._minigame_for("produccion"), int(fb["uid"]))
+		await wait(1.0)
+		var lf: FillingScreen = app.screen
+		check(lf.line.kind in [5, 7], "fabrica lo que falta para los pedidos (%d)" % lf.line.kind)
+		lf._set_level(0.6)
+		await shot("84_produccion_%s" % tn)
+		app.show_minigame(PackingScreen, int(fb["uid"]))
+		await wait(1.0)
+		var pk: PackingScreen = app.screen
+		check(pk.kinds.has(4) and pk.kinds.has(6) and pk.kinds.size() == 4, "empaquetado con los productos del pedido")
+		await play_packing(pk, "85_empaquetado_%s" % tn)
+		await wait(1.4)
+		check(bool(ff["orders"][0]["packed"]) and int(ff["products"][4]) == 2 and int(ff["products"][6]) == 3, "pedido con productos nuevos empaquetado")
+		app.show_minigame(ReceptionScreen, int(fb["uid"]))
+		await wait(1.0)
+		await shot("86_recepcion_%s" % tn)
+	fa["factory"]["level"] = 3
+	app.show_factory(int(fa["uid"]))
+	await wait(0.8)
+	(app.screen as FactoryScreen).open_upgrade()
+	await wait(0.4)
+	check(find("NewProducts") != null, "la mejora enseña los productos nuevos")
+	await shot("87_mejora_productos")
+	# Traslado entre dos fábricas de golosinas
+	var fg2: Dictionary = c.place("golosinas", c.plot_rect(c.free_plots_for("golosinas")[0]).position, 0, "dulcemix", "expres")
+	fg2["factory"]["level"] = 2
+	app.show_factory(int(fg["uid"]))
+	await wait(0.8)
+	(app.screen as FactoryScreen).open_section("expedicion")
+	await wait(0.4)
+	await tap_named("Transfer")
+	await wait(0.4)
+	await shot("88_traslado")
+	await tap_named("Send_0_lot")
+	await wait(0.3)
+	check(Transfer.inbound(fg2["factory"]) > 0, "sale el camión del traslado")
+	app.show_map()
+	await wait(0.6)
+	ms = app.screen
+	ms.zoom = 40.0
+	ms.cam_target = ms.cell_to_world(Vector2(16, 8))
+	ms._update_camera()
+	await wait(3.0)
+	await shot("89_camion_traslado")
+	check(ms.life.trucks.values().any(func(e: Dictionary) -> bool: return str(e["trip"]["kind"]) == "traslado"), "el camión va de una fábrica a otra")
 	# Terminal por niveles
 	var tb: Dictionary = c.place("tren", Vector2i(35, 34), 0)
 	check(not tb.is_empty(), "terminal montada")
@@ -145,6 +219,36 @@ func _ready() -> void:
 	await tap_named("Exit")
 	await tap_named("ConfirmExit")
 	await wait(0.8)
+	# Grúa del puerto con contenedores de paso hacia el tren
+	var pb: Dictionary = c.place("puerto", Vector2i(30, 39), 0)
+	Harbor.contract(c, pb["port"], "ferry")
+	pb["port"]["eta"] = c.now()
+	Harbor.tick(c, 0.1)
+	Harbor.dock(c, false)
+	check((pb["port"]["transit"] as Array).size() >= 2, "el barco trae contenedores para el tren")
+	(pb["port"]["cargo"] as Array).append({"uid": int(fj["uid"]), "boxes": 10, "damaged": 0, "expired": 0})
+	app.show_port(int(pb["uid"]))
+	await wait(1.0)
+	(app.screen as PortScreen).open_section("grua")
+	await wait(0.4)
+	await shot("90_puerto_transito")
+	Kit.close_modals(app.screen.ui)
+	app.show_minigame(CraneScreen, int(pb["uid"]))
+	await wait(1.0)
+	var ks: CraneScreen = app.screen
+	check(ks.job.has_train, "la grúa tiene la fila del tren")
+	await shot("91_grua_transito")
+	for it: Dictionary in Harbor.containers(c).filter(func(q: Dictionary) -> bool: return str(q["kind"]) == "transit"):
+		Harbor.move_container(c, it)
+	app.show_map()
+	await wait(0.6)
+	ms = app.screen
+	ms.zoom = 44.0
+	ms.cam_target = ms.cell_to_world(Vector2(34, 36))
+	ms._update_camera()
+	await wait(4.0)
+	await shot("92_camiones_puerto_tren")
+	check(not (r["transit"] as Array).is_empty(), "contenedores camino de la terminal")
 	app.show_minigame(CustomsScreen, -1)
 	await wait(1.0)
 	var cs := app.screen as CustomsScreen

@@ -13,6 +13,8 @@ var from_rail: bool = false
 var f: Dictionary = {}
 var type_id: String = "alimentacion"
 var time_left: float = 90.0
+## Producto real de cada hueco del minijuego (Recepción y Empaquetado usan 4 huecos).
+var kinds: Array[int] = []
 var finished: bool = false
 ## Pausado mientras se pregunta si salir.
 var paused: bool = false
@@ -42,6 +44,7 @@ func build() -> void:
 		type_id = str(f["type"])
 	else:
 		type_id = app.lab_type if app != null else str(Catalog.data()["lab_type"])
+	kinds.assign(range(Catalog.products(type_id).size()))
 	setup_world()
 	top_bar()
 	var obj := Kit.panel(Kit.WHITE, 22, 6, 12)
@@ -303,7 +306,22 @@ func burst(at: Vector3, color: Color, amount: int = 12) -> void:
 
 
 func product(kind: int) -> Dictionary:
-	return Catalog.product(kind, type_id)
+	return Catalog.product(kinds[kind], type_id)
+
+
+## Productos que se pueden usar: los que ya fabrica la fábrica o, en práctica, los cuatro básicos.
+func open_kinds() -> Array[int]:
+	return Perks.kinds(f if from_factory else {"type": type_id, "level": 1})
+
+
+## Rellena los 4 huecos con `first` y otros productos abiertos al azar.
+func pick_slots(first: Array[int] = []) -> void:
+	var rest: Array[int] = open_kinds().filter(func(k: int) -> bool: return not first.has(k))
+	if rest.size() + first.size() > 4:
+		rest.shuffle()
+	kinds = first.duplicate()
+	kinds.append_array(rest.slice(0, 4 - first.size()))
+	kinds.sort()
 
 
 func model(kind: int) -> String:

@@ -110,6 +110,16 @@ func _initialize() -> void:
 	cj.pos = CraneJob.SHIP[2]
 	check(cj.tap() != "fallo" and cj.done() and cj.stars() == 2, "grúa: exportación al barco")
 	var steps: int = 0
+	var ct := CraneJob.new(2, [{"kind": "transit", "color": "green"}], 0.0)
+	ct.pos = CraneJob.SHIP[0]
+	ct.tap()
+	ct.pos = CraneJob.ROWS[0]
+	check(ct.phase == "drop" and ct.tap() == "fila", "grúa: el contenedor de paso no va a la fila de una fábrica")
+	ct.pos = CraneJob.TRAIN_ROW
+	ct.tap()
+	check(ct.done() and ct.row_load[CraneJob.TRAIN_SLOT] == 1, "grúa: el contenedor de paso va a la fila del tren")
+	var fl2 := FillingLine.new(5, 3, [4, 7])
+	check(fl2.kind in [4, 7], "envasado: solo productos abiertos")
 	var cj2 := CraneJob.new(3, [{"kind": "import", "color": "red"}])
 	while cj2.pos < 0.0 and steps < 1000:
 		cj2.step(0.05)

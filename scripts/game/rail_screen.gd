@@ -146,6 +146,9 @@ func _state_text() -> String:
 func _info() -> void:
 	var travelling: int = (r["voyages"] as Array).filter(func(v: Dictionary) -> bool: return float(v["eta"]) > 0.0).size()
 	var t: String = "%s\nPróximo tren: %d/%d cajas · envíos listos: %d · en ruta: %d" % [_state_text(), Harbor.boxes_in(r["orders"]), Railway.capacity(r), Railway.ready_orders(company).size(), travelling]
+	var wt: int = Railway.waiting(company, r).size()
+	if wt > 0:
+		t += "\nContenedores del barco esperando: %d" % wt
 	if Railway.building(r):
 		t += "\nObra: nivel %d en %s" % [int(r["level"]) + 1, Plant.clock(maxf(0.0, float(r["build_until"]) - company.now()))]
 	info_l.text = t

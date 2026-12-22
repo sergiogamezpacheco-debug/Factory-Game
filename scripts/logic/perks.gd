@@ -27,13 +27,26 @@ static func level_name(f: Dictionary) -> String:
 	return str(level_def(str(f["type"]), int(f["level"]))["name"])
 
 
-## Gama más alta que ya fabrica ("" si solo la básica).
-static func range_name(f: Dictionary) -> String:
-	var out: String = ""
-	for lv: int in range(1, int(f["level"]) + 1):
-		var fx: Dictionary = level_def(str(f["type"]), lv)["fx"]
-		if fx.has("range"):
-			out = str(fx["range"])
+## Nivel de fábrica que hace falta para fabricar un producto.
+static func product_level(type: String, kind: int) -> int:
+	return int(Catalog.product(kind, type).get("level", 1))
+
+
+## Productos que ya sabe fabricar.
+static func kinds(f: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	for k: int in Catalog.products(str(f["type"])).size():
+		if product_level(str(f["type"]), k) <= int(f["level"]):
+			out.append(k)
+	return out
+
+
+## Productos nuevos que trae justo ese nivel.
+static func new_kinds(type: String, level: int) -> Array[int]:
+	var out: Array[int] = []
+	for k: int in Catalog.products(type).size():
+		if level > 1 and product_level(type, k) == level:
+			out.append(k)
 	return out
 
 
@@ -124,9 +137,9 @@ static func storage(f: Dictionary) -> int:
 	return int(round((float(Catalog.data()["storage_base"]) + add(f, "storage_add")) * mult(f, "storage_mult")))
 
 
-## Unidades guardadas (mercancía, productos y cajas por revisar o en camino).
+## Unidades guardadas (mercancía, productos y lo que está por revisar o en camino).
 static func stored(c: Company, f: Dictionary) -> int:
-	var n: int = int(f["stock"]) + (int(f["incoming"]) + c.transit_boxes(f)) * c.box_units()
+	var n: int = int(f["stock"]) + (int(f["incoming"]) + c.transit_boxes(f)) * c.box_units() + Transfer.inbound(f)
 	for v: Variant in f["products"]:
 		n += int(v)
 	return n

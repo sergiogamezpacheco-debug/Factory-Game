@@ -8,7 +8,10 @@ const CAP_PERFECT: float = 0.12
 const CAP_GOOD: float = 0.26
 
 var target: int = 10
+## Unidades buenas de cada producto.
 var good: Array[int] = [0, 0, 0, 0]
+## Productos que pueden salir en la línea.
+var pool: Array[int] = [0, 1, 2, 3]
 var perfect: int = 0
 var rejects: int = 0
 var used: int = 0
@@ -22,14 +25,15 @@ var speed: float = 1.0
 var rng := RandomNumberGenerator.new()
 
 
-func _init(seed_value: int, bottles: int = 10) -> void:
+func _init(seed_value: int, bottles: int = 10, kinds: Array[int] = [0, 1, 2, 3]) -> void:
 	rng.seed = seed_value
+	pool = kinds
 	target = bottles
 	begin()
 
 
 func begin() -> void:
-	kind = rng.randi_range(0, 3)
+	kind = pool[rng.randi_range(0, pool.size() - 1)]
 	level = 0.0
 	rate = rng.randf_range(0.36, 0.5) * (1.0 + index * 0.035)
 	target_level = rng.randf_range(0.68, 0.86)
@@ -64,7 +68,7 @@ func finish(fill_result: String, cap_result: String) -> bool:
 	index += 1
 	var ok: bool = fill_result in ["perfecto", "bien"] and cap_result != "torcido"
 	if ok:
-		good[kind] += 1
+		Company.add_at(good, kind, 1)
 		if fill_result == "perfecto" and cap_result == "perfecto":
 			perfect += 1
 	else:
@@ -73,7 +77,10 @@ func finish(fill_result: String, cap_result: String) -> bool:
 
 
 func good_total() -> int:
-	return good[0] + good[1] + good[2] + good[3]
+	var n: int = 0
+	for v: int in good:
+		n += v
+	return n
 
 
 func done() -> bool:

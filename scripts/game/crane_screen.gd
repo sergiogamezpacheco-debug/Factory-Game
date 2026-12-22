@@ -89,6 +89,10 @@ func setup_world() -> void:
 		Kit.box3(self, Vector3(4.0, 0.03, 1.3), Vector3(0, 0.32, CraneJob.ROWS[i]), col)
 		var l := Kit.label3(self, ROW_NAMES[i], Vector3(4.2, 0.36, CraneJob.ROWS[i]), 80, Color("ffffff"))
 		l.rotation.x = -PI / 2.0
+	if job.has_train:
+		Kit.box3(self, Vector3(4.0, 0.03, 1.2), Vector3(0, 0.32, CraneJob.TRAIN_ROW), Color("2fa84f"))
+		var tl := Kit.label3(self, "Al tren", Vector3(4.2, 0.36, CraneJob.TRAIN_ROW), 80, Color("ffffff"))
+		tl.rotation.x = -PI / 2.0
 	Kit.box3(self, Vector3(4.0, 0.03, 1.3), Vector3(0, 0.32, CraneJob.EXPORT_ROW), Color("ffc928"))
 	var el := Kit.label3(self, "Exportación", Vector3(4.2, 0.36, CraneJob.EXPORT_ROW), 80, Color("ffffff"))
 	el.rotation.x = -PI / 2.0
@@ -117,7 +121,7 @@ func setup_world() -> void:
 		var k: int = int(seen.get(m["from"], 0))
 		seen[m["from"]] = k + 1
 		var level: int = int(total[m["from"]]) - 1 - k
-		var y: float = (1.4 if m["kind"] == "import" else 0.3) + level * 0.64
+		var y: float = (1.4 if m["kind"] != "export" else 0.3) + level * 0.64
 		var c: Node3D = Kit.m3(COLOR_MODEL.get(str(m["color"]), "container_green"), self, Vector3(0, y, float(m["from"])), 1.25)
 		waiting.append(c)
 	Kit.m3("worker_tablet", self, Vector3(-3.5, 0.3, 8.6), 1.1, 0.4)
@@ -130,7 +134,7 @@ func setup_ui() -> void:
 	act_b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	act_b.pressed.connect(_act)
 	Kit.place(ui, act_b, Vector2(150, screen_h() - 160))
-	info("Pulsa ENGANCHAR cuando el spreader esté sobre el contenedor marcado. Suéltalo en la fila de su color: las importaciones van a la fila de su fábrica y los envíos amarillos, al transporte.", screen_h() - 300)
+	info("Pulsa ENGANCHAR cuando el spreader esté sobre el contenedor marcado. Suéltalo en la fila de su color: las importaciones van a la fila de su fábrica y los envíos amarillos, al transporte.%s" % (" Los verdes, a la fila «Al tren»." if job.has_train else ""), screen_h() - 300)
 	_refresh_marker()
 
 
@@ -188,8 +192,8 @@ func _placed(res: String, at: Vector2) -> void:
 	var m: Dictionary = job.moves[done_index]
 	var c: Node3D = carried
 	carried = null
-	var stack: int = job.row_load[int(m["slot"])] - 1 if m["kind"] == "import" else job.ship_load[int(m["slot"])] - 1
-	var y: float = (0.3 if m["kind"] == "import" else 1.4) + stack * 0.64
+	var stack: int = job.row_load[int(m["slot"])] - 1 if m["kind"] != "export" else job.ship_load[int(m["slot"])] - 1
+	var y: float = (0.3 if m["kind"] != "export" else 1.4) + stack * 0.64
 	var tw := c.create_tween()
 	tw.tween_property(c, "position", Vector3(0, y, float(m["to"])), 0.25).set_trans(Tween.TRANS_QUAD)
 	burst(Vector3(0, y + 0.6, float(m["to"])), Color("fff26b"))

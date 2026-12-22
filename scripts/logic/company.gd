@@ -448,7 +448,8 @@ var migration_refund: int = 0
 
 func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 	var f: Dictionary = {"type": type_id, "level": 1, "supplier": sup, "logistics": logi, "incoming": 0, "defects": 0, "expired": 0,
-			"stock": 0, "products": [0, 0, 0, 0], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}, "annex": {}, "transit": []}
+			"stock": 0, "products": [], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}, "annex": {}, "transit": [], "inbound": []}
+	fit_products(f)
 	for s: String in SECTIONS:
 		f["sections"][s] = [_puesto()]
 	Plant.ensure(f)
@@ -460,6 +461,25 @@ func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 		(f["orders"] as Array).append(new_order(f))
 	message.emit("Primer lote de %s de regalo: llega a Recepción" % supplier(f)["name"])
 	return f
+
+
+## Valor de una lista por producto (las partidas antiguas tenían solo 4 productos).
+static func at(list: Array, k: int) -> int:
+	return int(list[k]) if k < list.size() else 0
+
+
+static func add_at(list: Array, k: int, n: int) -> void:
+	while list.size() <= k:
+		list.append(0)
+	list[k] = int(list[k]) + n
+
+
+## Un hueco por cada producto de su actividad.
+static func fit_products(f: Dictionary) -> void:
+	if not f.has("products"):
+		f["products"] = []
+	while (f["products"] as Array).size() < Catalog.products(str(f["type"])).size():
+		(f["products"] as Array).append(0)
 
 
 func _puesto() -> Dictionary:
@@ -564,9 +584,9 @@ func uid_of(f: Dictionary) -> int:
 
 
 ## Apunta un viaje para que el mapa dibuje su vehículo. inward: hacia el edificio `uid`.
-func add_trip(kind: String, uid: int, secs: float, inward: bool, lv: int = 1, back: bool = false) -> void:
+func add_trip(kind: String, uid: int, secs: float, inward: bool, lv: int = 1, back: bool = false, from: int = -1) -> void:
 	_trip_n += 1
-	trips.append({"id": _trip_n, "kind": kind, "uid": uid, "t0": now(), "t1": now() + secs, "in": inward, "level": lv, "back": back})
+	trips.append({"id": _trip_n, "kind": kind, "uid": uid, "t0": now(), "t1": now() + secs, "in": inward, "level": lv, "back": back, "from": from})
 	if trips.size() > 40:
 		trips.pop_front()
 
@@ -798,8 +818,8 @@ func finish_production(f: Dictionary, used: int, made: Array[int], stars: int) -
 func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 	f["stock"] = maxi(0, int(f["stock"]) - used)
 	var total: int = 0
-	for k: int in 4:
-		f["products"][k] = int(f["products"][k]) + made[k]
+	for k: int in made.size():
+		add_at(f["products"], k, made[k])
 		total += made[k]
 	stat("products_made", total)
 	Recycle.add_waste(self, f, "produccion", maxf(1.0, used / 2.0))
@@ -807,16 +827,16 @@ func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 
 
 ## Producto que más falta para los pedidos abiertos (contando lo ya fabricado y `extra`).
-func needed_kind(f: Dictionary, extra: Array[int] = [0, 0, 0, 0]) -> int:
-	var short: Array[int] = [0, 0, 0, 0]
+func needed_kind(f: Dictionary, extra: Array[int] = []) -> int:
+	var short: Array[int] = []
 	for o: Dictionary in f["orders"]:
 		if not bool(o["packed"]):
-			for k: int in 4:
-				short[k] += int(o["need"][k])
+			for k: int in (o["need"] as Array).size():
+				add_at(short, k, int(o["need"][k]))
 	var best: int = -1
 	var best_v: int = 0
-	for k: int in 4:
-		var v: int = short[k] - int(f["products"][k]) - extra[k]
+	for k: int in short.size():
+		var v: int = short[k] - at(f["products"], k) - at(extra, k)
 		if v > best_v:
 			best_v = v
 			best = k
@@ -832,11 +852,11 @@ func packable_orders(f: Dictionary) -> Array[int]:
 		if bool(o["packed"]):
 			continue
 		var ok: bool = true
-		for k: int in 4:
-			ok = ok and int(avail[k]) >= int(o["need"][k])
+		for k: int in (o["need"] as Array).size():
+			ok = ok and at(avail, k) >= int(o["need"][k])
 		if ok:
-			for k: int in 4:
-				avail[k] = int(avail[k]) - int(o["need"][k])
+			for k: int in (o["need"] as Array).size():
+				add_at(avail, k, -int(o["need"][k]))
 			out.append(i)
 	return out
 
@@ -855,10 +875,10 @@ func partial_take(f: Dictionary) -> Dictionary:
 		var o: Dictionary = orders[i]
 		if bool(o["packed"]) or by_road(o) == false:
 			continue
-		var take: Array[int] = [0, 0, 0, 0]
+		var take: Array[int] = []
 		var n: int = 0
-		for k: int in 4:
-			take[k] = mini(int(o["need"][k]), int(f["products"][k]))
+		for k: int in (o["need"] as Array).size():
+			take.append(mini(int(o["need"][k]), at(f["products"], k)))
 			n += take[k]
 		if n >= PARTIAL_MIN and n < order_units(o) and n > int(best.get("units", 0)):
 			best = {"index": i, "take": take, "units": n}
@@ -877,7 +897,7 @@ func split_partial(f: Dictionary) -> bool:
 	part["need"] = pt["take"]
 	part["partial"] = true
 	part["xp"] = maxi(1, int(round(float(o["xp"]) * float(pt["units"]) / float(total))))
-	for k: int in 4:
+	for k: int in (o["need"] as Array).size():
 		o["need"][k] = int(o["need"][k]) - int(pt["take"][k])
 	o["xp"] = maxi(1, int(o["xp"]) - int(part["xp"]))
 	(f["orders"] as Array).insert(int(pt["index"]), part)
@@ -902,11 +922,11 @@ func packed_orders(f: Dictionary) -> Array[int]:
 
 func pack_order(f: Dictionary, i: int) -> bool:
 	var o: Dictionary = f["orders"][i]
-	for k: int in 4:
-		if int(f["products"][k]) < int(o["need"][k]):
+	for k: int in (o["need"] as Array).size():
+		if at(f["products"], k) < int(o["need"][k]):
 			return false
-	for k: int in 4:
-		f["products"][k] = int(f["products"][k]) - int(o["need"][k])
+	for k: int in (o["need"] as Array).size():
+		add_at(f["products"], k, -int(o["need"][k]))
 	o["packed"] = true
 	Recycle.add_waste(self, f, "empaquetado")
 	Plant.add_wear(self, f, "empaquetado", float(Plant.cfg()["wear"]["unit"]) * 2.0)
@@ -971,18 +991,17 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 	var pc: Dictionary = Catalog.data()["port"]
 	if export:
 		total = int(round(total * float(pc["export_size"])))
-	var need: Array[int] = [0, 0, 0, 0]
+	var need: Array[int] = []
+	need.resize(Catalog.products(str(f["type"])).size())
+	need.fill(0)
 	var kinds: int = 1 if total <= 4 else (2 if total <= 10 else 3)
-	var picks: Array[int] = [0, 1, 2, 3]
+	var picks: Array[int] = Perks.kinds(f)
 	picks.shuffle()
 	for n: int in total:
 		need[picks[n % kinds]] += 1
 	var sat: float = float(saturation.get(str(f["type"]), 0.0))
 	var price: float = float(t["base_price"]) * (1.0 + (mult - 1.0) * 0.3) * (1.0 - sat * 0.4) * rng.randf_range(0.95, 1.1) * Perks.mult(f, "price_mult")
 	var o: Dictionary = {"client": clients[rng.randi_range(0, clients.size() - 1)], "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
-	var gama: String = Perks.range_name(f)
-	if gama != "":
-		o["range"] = gama
 	if export:
 		var boat: Dictionary = Harbor.boat(port())
 		o["export"] = true
@@ -1047,6 +1066,8 @@ func tick(dt: float) -> void:
 		if Plant.tick(self, f, dt):
 			dirty = true
 		if _tick_transit(f, t):
+			dirty = true
+		if Transfer.tick(self, f, t):
 			dirty = true
 		var extra: float = Perks.add(f, "income_add")
 		if extra > 0.0:
@@ -1162,7 +1183,7 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 				return false
 			f["stock"] = int(f["stock"]) - 1
 			if rng.randf() < float(wk["precision"]) + 0.05:
-				f["products"][_most_needed(f)] = int(f["products"][_most_needed(f)]) + 1
+				add_at(f["products"], _most_needed(f), 1)
 			return true
 		"empaquetado":
 			split_partial(f)
@@ -1173,15 +1194,16 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 
 
 func _most_needed(f: Dictionary) -> int:
-	var deficit: Array[int] = [0, 0, 0, 0]
+	var deficit: Array[int] = []
 	for o: Dictionary in f["orders"]:
 		if not bool(o["packed"]):
-			for k: int in 4:
-				deficit[k] += int(o["need"][k])
-	var best: int = rng.randi_range(0, 3)
+			for k: int in (o["need"] as Array).size():
+				add_at(deficit, k, int(o["need"][k]))
+	var open: Array[int] = Perks.kinds(f)
+	var best: int = open[rng.randi_range(0, open.size() - 1)]
 	var gap: int = 0
-	for k: int in 4:
-		var g: int = deficit[k] - int(f["products"][k])
+	for k: int in deficit.size():
+		var g: int = deficit[k] - at(f["products"], k)
 		if g > gap:
 			gap = g
 			best = k
@@ -1245,6 +1267,8 @@ static func from_dict(d: Dictionary) -> Company:
 			for v: Variant in f["products"]:
 				prods.append(int(v))
 			f["products"] = prods
+			fit_products(f)
+			Transfer.load_inbound(f)
 			for o: Dictionary in f["orders"]:
 				var need: Array = []
 				for v: Variant in o["need"]:

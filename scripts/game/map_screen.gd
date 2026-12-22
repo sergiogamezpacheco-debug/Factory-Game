@@ -476,6 +476,23 @@ func picture(id: String, px: float) -> TextureRect:
 	return Kit.thumb_build(func(root: Node3D) -> void: Build.picture_scene(root, id, c), px, -0.7, 34.0)
 
 
+## Dibujo del edificio tal como está en el mapa: nivel e instalaciones del patio. Se pinta una vez.
+func picture_of(b: Dictionary, px: float) -> TextureRect:
+	if not b.has("factory") and not b.has("rail"):
+		return picture(str(b["kind"]), px)
+	var builder := func(root: Node3D) -> void:
+		var n: Node3D = draw_building(root, b)
+		n.position = Vector3.ZERO
+		n.rotation = Vector3.ZERO
+	var tr: TextureRect = Kit.thumb_build(builder, px, -0.6, 36.0, 1.15 if b.has("factory") else 1.5)
+	tr.name = "Picture"
+	var vp := tr.get_child(0) as SubViewport
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		if is_instance_valid(vp):
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED)
+	return tr
+
+
 # ---------------------------------------------------------------- construcción en parcelas
 func _build_place_bar() -> void:
 	place_bar = Kit.vbox(8)
@@ -692,7 +709,7 @@ func _open_building(b: Dictionary) -> void:
 			up_text = "nivel máximo"
 	var col: VBoxContainer = _sheet(name_t, sub, func() -> void: _open_info(b))
 	var pic := Kit.hbox(0)
-	pic.add_child(picture(id, 250))
+	pic.add_child(picture_of(b, 290))
 	col.add_child(pic)
 	for br: Array in bars:
 		col.add_child(_stat_bar(str(br[0]), float(br[1]), str(br[2]), br[3]))
@@ -803,7 +820,7 @@ func _open_info(b: Dictionary) -> void:
 	var parts: Array = [["Para qué sirve", str(it.get("desc", ""))]]
 	if b.has("factory"):
 		var f: Dictionary = b["factory"]
-		parts = [["Para qué sirve", "%s. %s" % [", ".join(Catalog.products(id).map(func(p: Dictionary) -> String: return str(p["name"]))), it["desc"]]],
+		parts = [["Para qué sirve", "%s. %s" % [", ".join(Perks.kinds(f).map(func(k: int) -> String: return str(Catalog.product(k, id)["name"]))), it["desc"]]],
 			["Cómo funciona", "1. Compras mercancía y llega un camión.\n2. Pasa por Recepción, Producción, Empaquetado y Expedición.\n3. Otro camión lleva el pedido y cobras.\nCada puesto lo juegas tú o lo cubre un trabajador."],
 			["Residuos", "%s. %s" % [Recycle.waste_def(Recycle.waste_id(id))["name"], "Tu planta de reciclaje los recoge gratis." if not Recycle.plant_building(company).is_empty() else "Al llenarse el contenedor pagas la retirada: %s monedas por unidad." % _dec(float(Recycle.waste_def(Recycle.waste_id(id))["fee"]))]]]
 		var lv: int = int(f["level"])
@@ -819,6 +836,7 @@ func _open_info(b: Dictionary) -> void:
 		parts.append(["Nivel 5", "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."])
 	elif b.has("port"):
 		parts.append(["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."])
+		parts.append(["Del barco al tren", "Con la terminal a nivel 3, cada barco trae además contenedores de otras empresas. Pásalos con la grúa a la fila «Al tren» y cobras cuando el tren los entrega."])
 	elif b.has("rail"):
 		parts.append(["Cómo funciona", "1. Compra a granel desde Recepción (20 cajas).\n2. Cuando llegue el tren, desvíalo a la vía de carga.\n3. Descarga y carga los contenedores: los camiones hacen el resto."])
 		if int(b["rail"]["level"]) < Railway.MAX_LEVEL:

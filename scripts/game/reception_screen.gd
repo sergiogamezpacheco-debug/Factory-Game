@@ -26,6 +26,7 @@ func objective() -> String:
 
 
 func setup_world() -> void:
+	pick_slots()
 	var today: int = int(Time.get_unix_time_from_system() / 86400.0)
 	var with_expiry: bool = bool(Catalog.factory_type(type_id).get("expires", true))
 	if from_factory:

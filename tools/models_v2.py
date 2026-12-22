@@ -879,6 +879,166 @@ MODELS.update({"boat_small": boat_small, "ferry": ferry, "ferry_big": ferry_big,
 for c, nm in (("red", "red"), ("blue", "blue"), ("cont_purple", "purple"), ("yellow", "yellow"), ("green", "green"), ("cont_orange", "orange")):
     MODELS["container_" + nm] = (lambda c=c: container(c))
 
+# ---------------- productos de los niveles 2 y 4 (v0.16) ----------------
+PALETTE.update({"batido": "#ff9ec4", "batido_d": "#d9447f", "batido_l": "#ffe0ec", "tomate": "#e23b2e", "tomate_d": "#a3241b", "label": "#fff3d6",
+                "icecup": "#bfeaf5", "icecup_d": "#3aa7c9", "vanilla": "#ffeeb8", "mintice": "#a5ecc8", "berry": "#7b4fd0", "yog": "#fdfdf8",
+                "choco": "#6b3a1e", "choco_d": "#4a2612", "choco_l": "#8d5230", "foil": "#e9c04a", "liq": "#c4203a", "liq_d": "#8f1127",
+                "doll_skin": "#ffd2ac", "doll_hair": "#8a4a22", "dress": "#ff6fae", "dress_d": "#d6417f", "plane": "#f2f5fa", "felt": "#2f9e63"})
+
+def batido():
+    m = Mesh()
+    m.lathe([(0, 0), (.14, 0), (.16, .03), (.2, .46), (.2, .5)], color="batido", seg=16)
+    m.lathe([(.187, .16), (.198, .32)], color="batido_l", seg=16)
+    m.lathe([(.215, .49), (.215, .53), (.16, .62), (.05, .67), (0, .67)], color="white", seg=16)
+    m.ball((.05, .05, .05), (-.05, .69, .03), "red", seg=8)
+    s = Mesh(); cyl(s, .022, .42, (0, 0, 0), "batido_d", seg=8)
+    m.add(s, (.05, .52, 0), rz=-.2)
+    return m
+
+def conserva():
+    m = Mesh()
+    m.lathe([(0, 0), (.2, 0), (.215, .02), (.215, .05), (.205, .06), (.205, .46), (.215, .47), (.215, .5), (.19, .5), (.19, .48), (0, .48)], color="silver", seg=18)
+    m.lathe([(.211, .1), (.211, .42)], color="tomate", seg=18)
+    m.lathe([(.214, .1), (.214, .14)], color="label", seg=18)
+    m.ball((.085, .08, .03), (0, .28, .2), "label", seg=10)
+    m.ball((.055, .05, .03), (0, .275, .22), "tomate_d", seg=10)
+    m.rbox((.1, .02, .05), (0, .5, .05), "steel", .01)
+    return m
+
+def helado():
+    m = Mesh()
+    m.lathe([(0, 0), (.17, 0), (.18, .02), (.235, .32), (.25, .33), (.25, .37), (0, .37)], color="icecup", seg=18)
+    m.lathe([(.195, .1), (.222, .24)], color="icecup_d", seg=18)
+    m.ball((.14, .13, .14), (-.08, .44, .03), "vanilla", seg=12)
+    m.ball((.14, .13, .14), (.1, .43, .05), "pink", seg=12)
+    m.ball((.13, .13, .13), (.01, .53, -.04), "mintice", seg=12)
+    m.rbox((.05, .26, .02), (.15, .62, -.06), "kraft", .01, rz=-.35)
+    return m
+
+def yogur():
+    m = Mesh()
+    m.lathe([(0, 0), (.15, 0), (.17, .03), (.18, .34), (.2, .35), (.2, .37), (0, .37)], color="yog", seg=18)
+    m.lathe([(.176, .09), (.183, .27)], color="berry", seg=18)
+    m.ball((.06, .055, .02), (0, .18, .18), "white", seg=10)
+    m.lathe([(.205, .37), (.205, .39), (0, .4)], color="foil", seg=18)
+    m.rbox((.1, .015, .1), (.2, .385, .06), "foil", .01)
+    return m
+
+def chocolatina():
+    m = Mesh()
+    for i in range(3):
+        for j in range(2):
+            m.rbox((.16, .09, .16), (-.2 + i * .17, .06, -.085 + j * .17), "choco", .03)
+    m.rbox((.5, .035, .34), (-.03, .02, 0), "choco_d", .01)
+    m.rbox((.34, .12, .37), (.2, .065, 0), "red", .03)
+    m.rbox((.06, .125, .375), (.06, .066, 0), "foil", .02)
+    m.rbox((.2, .01, .18), (.23, .128, 0), "white", .005)
+    return m
+
+def regaliz():
+    m = Mesh()
+    pts = 72
+    for i in range(pts):
+        a = i * .27; r = .055 + i * .0029
+        m.ball((.045, .045, .045), (r * math.cos(a), .29 + r * math.sin(a), 0), "liq" if i % 4 < 2 else "liq_d", seg=6, rings=4)
+    m.rbox((.3, .05, .16), (0, .025, 0), "white", .02)
+    return m
+
+def bombon():
+    m = Mesh()
+    m.rbox((.6, .1, .42), (0, .05, 0), "gift_d", .03)
+    m.rbox((.54, .03, .36), (0, .1, 0), "cream2", .01)
+    for i in range(3):
+        for j in range(2):
+            x, z = -.18 + i * .18, -.09 + j * .18
+            m.lathe([(0, 0), (.075, 0), (.08, .03), (.06, .08), (0, .1)], (x, .11, z), "choco" if (i + j) % 2 else "choco_l", seg=12)
+            m.ball((.02, .015, .02), (x, .215, z), "white" if (i + j) % 2 else "foil", seg=6, rings=4)
+    lid = Mesh(); lid.rbox((.62, .05, .44), (0, .0, 0), "gift", .02); lid.rbox((.1, .055, .45), (0, .002, 0), "foil", .01)
+    m.add(lid, (0, .28, -.3), rx=-1.25)
+    return m
+
+def huevo():
+    m = Mesh()
+    prof = []
+    for k in range(13):
+        a = -math.pi / 2 + math.pi * k / 12
+        y = math.sin(a); r = math.cos(a) * (.23 - .035 * y)
+        prof.append((max(r, 0), .36 + y * .3))
+    m.lathe(prof, color="choco", seg=18)
+    for y, r, col in ((.3, .243, "pink"), (.38, .238, "yellow"), (.46, .22, "teal")):
+        m.lathe([(r, y - .022), (r + .006, y), (r - .004, y + .022)], color=col, seg=18)
+    m.lathe([(0, 0), (.15, 0), (.17, .04), (.14, .12), (.12, .12)], color="foil", seg=14)
+    for s in (-1, 1):
+        b = Mesh(); b.ball((.09, .05, .03), (0, 0, 0), "red", seg=8); m.add(b, (s * .08, .66, .02), rz=s * .4)
+    return m
+
+def muneca():
+    m = Mesh()
+    m.lathe([(0, .1), (.22, .1), (.2, .16), (.09, .36), (.07, .4), (0, .4)], color="dress", seg=16)
+    m.lathe([(.225, .1), (.228, .13), (.215, .14)], color="white", seg=16)
+    for s in (-1, 1):
+        m.rbox((.06, .12, .06), (s * .07, .06, 0), "doll_skin", .02)
+        m.rbox((.08, .04, .11), (s * .07, .02, .02), "dress_d", .02)
+        m.rbox((.05, .2, .05), (s * .14, .3, 0), "doll_skin", .02, rz=s * .6)
+        m.ball((.07, .08, .07), (s * .18, .54, -.01), "doll_hair", seg=10)
+    m.ball((.15, .145, .14), (0, .54, 0), "doll_skin", seg=14)
+    m.ball((.165, .14, .145), (0, .585, -.035), "doll_hair", seg=14)
+    m.ball((.05, .03, .03), (.07, .72, .02), "dress", seg=8); m.ball((.05, .03, .03), (-.03, .72, .02), "dress", seg=8)
+    eyes(m, .53, .135, .055, .024)
+    return m
+
+def puzle():
+    m = Mesh()
+    cols = ("red", "yellow", "blue", "green")
+    for i, (x, z) in enumerate(((-.16, -.16), (.16, -.16), (-.16, .16), (.16, .16))):
+        dx, dz, dy, rot = (0, 0, 0, 0) if i < 3 else (.09, .07, .05, .25)
+        pc = Mesh(); pc.rbox((.31, .1, .31), (0, .05, 0), cols[i], .02)
+        if i == 0:
+            cyl(pc, .06, .1, (.18, 0, 0), cols[i], seg=12)
+        if i == 1:
+            cyl(pc, .06, .1, (0, 0, .18), cols[i], seg=12)
+        if i == 2:
+            cyl(pc, .06, .1, (0, 0, -.18), cols[i], seg=12)
+        if i == 3:
+            cyl(pc, .06, .1, (-.18, 0, 0), cols[i], seg=12)
+        m.add(pc, (x + dx, dy + (.001 * i), z + dz), ry=rot)
+    return m
+
+def maqueta():
+    m = Mesh()
+    cyl(m, .02, .24, (0, .04, 0), "steel_d", seg=8)
+    m.rbox((.3, .05, .22), (0, .025, 0), "slate", .02)
+    b = Mesh()
+    b.lathe([(0, -.36), (.03, -.35), (.075, -.12), (.085, .12), (.06, .28), (0, .31)], color="plane", axis="z", seg=14)
+    b.rbox((.86, .03, .17), (0, 0, .05), "red", .012)
+    b.rbox((.34, .025, .1), (0, .02, -.3), "red", .01)
+    b.rbox((.025, .15, .1), (0, .09, -.31), "red", .01)
+    b.ball((.05, .05, .09), (0, .075, .07), "glassb_l", seg=10)
+    b.rbox((.3, .03, .015), (0, 0, .325), "steel_d", .006, rz=.5)
+    b.ball((.03, .03, .03), (0, 0, .32), "yellow", seg=8)
+    m.add(b, (0, .36, 0), rx=-.12, ry=.0)
+    return m
+
+def juego_mesa():
+    m = Mesh()
+    m.rbox((.62, .06, .62), (0, .03, 0), "crate_d", .02)
+    for i in range(4):
+        for j in range(4):
+            m.rbox((.135, .02, .135), (-.21 + i * .14, .068, -.21 + j * .14), "felt" if (i + j) % 2 else "cream2", .004, seg=1)
+    for x, z, c in ((-.21, -.07, "red"), (.07, .21, "blue"), (.21, -.21, "yellow")):
+        m.lathe([(0, 0), (.055, 0), (.05, .03), (.022, .1), (0, .1)], (x, .078, z), c, seg=12)
+        m.ball((.038, .038, .038), (x, .2, z), c, seg=10)
+    d = Mesh(); d.rbox((.13, .13, .13), (0, .065, 0), "white", .025)
+    d.ball((.018, .008, .018), (0, .13, 0), "dark", seg=6, rings=4)
+    for q in (-.03, .03):
+        d.ball((.016, .016, .008), (q, .065 + q, .066), "dark", seg=6, rings=4)
+    m.add(d, (-.05, .078, .06), ry=.5)
+    return m
+
+NEW_PRODUCTS = {"batido": batido, "conserva": conserva, "helado": helado, "yogur": yogur, "chocolatina": chocolatina, "regaliz": regaliz,
+                "bombon": bombon, "huevo": huevo, "muneca": muneca, "puzle": puzle, "maqueta": maqueta, "juego_mesa": juego_mesa}
+MODELS.update({"p_" + k: v for k, v in NEW_PRODUCTS.items()})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     tris = {k: f().save(k) for k, f in MODELS.items()}

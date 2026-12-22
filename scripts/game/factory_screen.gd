@@ -382,11 +382,16 @@ func _build_dynamic() -> void:
 			Kit.m3("box", dyn, base + Vector3(-0.38 + (j % 2) * 0.76, 0.24 + (j / 4) * 0.56, -0.38 + (j / 2 % 2) * 0.76), 0.95)
 	# Producción: productos terminados en palés junto a la línea.
 	var pz: Rect2 = ZONES["produccion"]
-	for k: int in 4:
+	var order: Array = range((f["products"] as Array).size())
+	order.sort_custom(func(a: int, bb: int) -> bool: return int(f["products"][a]) > int(f["products"][bb]))
+	order = order.slice(0, 4)
+	order.sort()
+	for i: int in order.size():
+		var k: int = order[i]
 		var n: int = mini(int(f["products"][k]), 6)
 		if n <= 0:
 			continue
-		var base := Vector3(pz.end.x - 1.0, 0, pz.position.y + 3.2 + k * 1.05)
+		var base := Vector3(pz.end.x - 1.0, 0, pz.position.y + 3.2 + i * 1.05)
 		Kit.m3("pallet", dyn, base, 0.85)
 		for j: int in n:
 			Kit.m3(product_model(k), dyn, base + Vector3(-0.3 + (j % 3) * 0.3, 0.2, -0.2 + (j / 3) * 0.4), 0.8)
@@ -623,7 +628,7 @@ func _status(s: String) -> String:
 	match s:
 		"recepcion":
 			var coming: int = company.transit_boxes(f)
-			return "Por revisar: %d cajas" % int(f["incoming"]) + (" · camión +%d" % coming if coming > 0 else "")
+			return "Por revisar: %d cajas" % int(f["incoming"]) + (" · camión +%d" % coming if coming > 0 else "") + (" · traslado" if Transfer.inbound(f) > 0 else "")
 		"produccion":
 			return "Mercancía: %d uds" % int(f["stock"])
 		"empaquetado":
@@ -713,6 +718,8 @@ func open_section(s: String) -> void:
 	e.custom_minimum_size = Vector2(600, 0)
 	col.add_child(e)
 	_section_extras(col, s)
+	if s in ["produccion", "empaquetado"]:
+		col.add_child(_product_strip())
 	var list: Array = f["sections"][s]
 	for i: int in list.size():
 		var wk: Dictionary = list[i]["worker"]
@@ -796,7 +803,103 @@ func open_section(s: String) -> void:
 		var ord := Kit.button("VER PEDIDOS", Kit.BLUE, 20, 0, 56)
 		ord.name = "SeeOrders"
 		ord.pressed.connect(open_orders)
-		col.add_child(ord)
+		var tb := Kit.button("LLEVAR A OTRA FÁBRICA", Color("8b3fd1"), 20, 0, 56)
+		tb.name = "Transfer"
+		tb.pressed.connect(open_transfer.bind(-1))
+		var er := Kit.hbox(12)
+		er.add_child(ord)
+		er.add_child(tb)
+		col.add_child(er)
+
+
+## Productos terminados que hay en el almacén y los que llegan con los próximos niveles.
+func _product_strip() -> Control:
+	var box := Kit.panel(Color("fff8e6"), 14, 3, 8)
+	box.name = "Products"
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 4)
+	for k: int in Catalog.products(ptype()).size():
+		var need: int = Perks.product_level(ptype(), k)
+		var open: bool = need <= int(f["level"])
+		var cell := Kit.hbox(6)
+		cell.custom_minimum_size = Vector2(138, 0)
+		var th := Kit.thumb(product_model(k), 46)
+		th.modulate = Color.WHITE if open else Color(0.35, 0.4, 0.55, 0.55)
+		cell.add_child(th)
+		var v := Kit.vbox(0)
+		v.add_child(Kit.text(str(Catalog.product(k, ptype())["name"]).get_slice(" ", 0), 14, Color("5a648c")))
+		v.add_child(Kit.text(str(Company.at(f["products"], k)) if open else "Nivel %d" % need, 20 if open else 15, Kit.NAVY if open else Color("a4552a")))
+		cell.add_child(v)
+		g.add_child(cell)
+	box.add_child(g)
+	return box
+
+
+## Traslado de mercancía o productos a otra fábrica propia de la misma actividad.
+func open_transfer(to_uid: int = -1) -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Llevar a otra fábrica")
+	var list: Array[Dictionary] = Transfer.targets(company, uid)
+	var note := Kit.text("Tu camión lleva lo que elijas a otra fábrica tuya de %s." % str(company.ftype(f)["name"]) if not list.is_empty()
+			else "Necesitas otra fábrica de %s: cada una trabaja con sus propios productos." % str(company.ftype(f)["name"]), 19, Color("5a648c"))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(600, 0)
+	col.add_child(note)
+	if list.is_empty():
+		col.add_child(_close_button())
+		return
+	var dest: Dictionary = list[0]
+	for t: Dictionary in list:
+		if int(t["uid"]) == to_uid:
+			dest = t
+	var g: Dictionary = dest["factory"]
+	var dr := Kit.hbox(8)
+	for t: Dictionary in list:
+		var on: bool = int(t["uid"]) == int(dest["uid"])
+		var db := Kit.button("Parcela %s\nNivel %d" % [t["plot"], int(t["factory"]["level"])], Kit.BLUE if on else Color("8d98b8"), 17, 146, 62)
+		db.name = "Dest_%d" % int(t["uid"])
+		db.pressed.connect(open_transfer.bind(int(t["uid"])))
+		dr.add_child(db)
+	col.add_child(dr)
+	col.add_child(Kit.text("Almacén de destino: %d de %d" % [Perks.stored(company, g), Perks.storage(g)], 18, Kit.NAVY))
+	var whats: Array[int] = [Transfer.GOODS]
+	whats.append_array(Perks.kinds(f))
+	var some: bool = false
+	for w: int in whats:
+		var have: int = Transfer.available(f, w)
+		if have <= 0:
+			continue
+		some = true
+		var pn := Kit.panel(Kit.WHITE, 14, 3, 6)
+		var row := Kit.hbox(8)
+		row.add_child(Kit.thumb("box" if w == Transfer.GOODS else product_model(w), 48))
+		var l := Kit.text("%s: %d" % [Transfer.what_name(ptype(), w), have], 20, Kit.NAVY)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(l)
+		var lot: int = mini(have, int(Transfer.cfg()["lot"]))
+		var top: int = maxi(1, Transfer.max_units(company, f, g, w))
+		for q: int in ([lot, top] if top > lot else [lot]):
+			var qb := Kit.button("%d uds\n%s" % [q, fmt(Transfer.cost(q))], Kit.GREEN, 16, 118, 58)
+			qb.name = "Send_%d_%s" % [w, "lot" if q == lot else "max"]
+			var why: String = Transfer.block(company, f, g, w, q)
+			qb.disabled = why != ""
+			qb.tooltip_text = why
+			qb.pressed.connect(func() -> void:
+				var r: Dictionary = Transfer.send(company, uid, int(dest["uid"]), w, q)
+				toast("Camión en camino: llega en %d s · %d monedas" % [int(r["eta"]), int(r["cost"])] if bool(r["ok"]) else str(r["reason"]))
+				open_transfer(int(dest["uid"])))
+			row.add_child(qb)
+		pn.add_child(row)
+		col.add_child(pn)
+		var bw: String = Transfer.block(company, f, g, w, lot)
+		if bw != "":
+			col.add_child(Kit.text(bw, 15, Color("a4552a")))
+	if not some:
+		col.add_child(Kit.text("Ahora no hay mercancía revisada ni productos que mover", 19, Kit.NAVY))
+	col.add_child(_close_button())
 
 
 func _buy() -> void:
@@ -860,7 +963,7 @@ func open_orders() -> void:
 		c.add_child(h)
 		var needs := Kit.hbox(6)
 		needs.alignment = BoxContainer.ALIGNMENT_BEGIN
-		for k: int in 4:
+		for k: int in (o["need"] as Array).size():
 			var q: int = int(o["need"][k])
 			if q > 0:
 				needs.add_child(Kit.thumb(product_model(k), 40))
@@ -873,8 +976,6 @@ func open_orders() -> void:
 			c.add_child(Kit.text("%s · sale en tren desde la terminal" % ("INTERNACIONAL" if bool(o.get("intl", false)) else "NACIONAL"), 17, Color("8a5a2b")))
 		elif bool(o.get("partial", false)):
 			c.add_child(Kit.text("ENVÍO PARCIAL · el resto del pedido sigue abierto", 17, Color("c9741f")))
-		if str(o.get("range", "")) != "":
-			c.add_child(Kit.text("Gama: %s" % o["range"], 15, Color("8b5fd6")))
 		p.add_child(c)
 		col.add_child(p)
 	for s: Dictionary in f["shipments"]:
@@ -942,6 +1043,14 @@ func open_upgrade() -> void:
 	var gains: Array[String] = ["%s: %s" % [nx["name"], str(nx["adds"]).to_lower()], str(nx["text"]), "Las secciones podrán subir a nivel %d" % next, "Un pedido más a la vez"]
 	if next == Plant.MAX_LEVEL:
 		gains.append("Automatización: cada sección a nivel 10 lleva un robot (necesita electricidad y equipo de mantenimiento, y menos personal)")
+	var fresh: Array[int] = Perks.new_kinds(ptype(), next)
+	if not fresh.is_empty():
+		var pr := Kit.hbox(14)
+		pr.name = "NewProducts"
+		for k: int in fresh:
+			pr.add_child(Kit.thumb(product_model(k), 84))
+			pr.add_child(Kit.text("Nuevo:\n%s" % Catalog.product(k, ptype())["name"], 18, Color("c25b00")))
+		col.add_child(pr)
 	var secs: float = Plant.build_seconds(company, f)
 	gains.append("Obra: %s" % ("al momento" if secs <= 0.0 else Plant.clock(secs)))
 	for g: String in gains:

@@ -2,18 +2,21 @@ class_name CraneJob
 extends RefCounted
 ## Grúa de contenedores: el carro va y viene por la pluma y el spreader se balancea.
 ## Enganchar cuando está alineado con el contenedor y soltarlo en la fila de su color
-## (importación: patio de cada fábrica; exportación: del patio amarillo al barco).
+## (importación: patio de cada fábrica; tránsito: fila verde del tren; exportación: del patio amarillo al barco).
 
 const SHIP: Array[float] = [-5.8, -4.8, -3.8, -2.8]
 const ROWS: Array[float] = [2.6, 4.2, 5.8]
 const ROW_COLORS: Array[String] = ["red", "purple", "blue"]
 const EXPORT_ROW: float = 7.6
+## Contenedores de paso que siguen viaje en tren.
+const TRAIN_ROW: float = 1.0
+const TRAIN_SLOT: int = 3
 const PERFECT: float = 0.2
 const GOOD: float = 0.45
 const PMIN: float = -7.4
 const PMAX: float = 8.6
 
-## {kind: "import"|"export", color, from: float}
+## {kind: "import"|"transit"|"export", color, from: float}
 var moves: Array[Dictionary] = []
 var index: int = 0
 var phase: String = "pick"
@@ -27,18 +30,20 @@ var sway: float = 0.35
 ## Multiplicador de tiempo (pruebas automáticas).
 var speed: float = 1.0
 var ship_load: Array[int] = [0, 0, 0, 0]
-var row_load: Array[int] = [0, 0, 0]
+var row_load: Array[int] = [0, 0, 0, 0]
+var has_train: bool = false
 var rng := RandomNumberGenerator.new()
 
 
-## items: [{kind, color}] (color: red, purple, blue para importación; yellow para exportación).
+## items: [{kind, color}] (color: red, purple, blue para importación; green para tránsito; yellow para exportación).
 func _init(seed_value: int, items: Array, wind: float = 0.35) -> void:
 	rng.seed = seed_value
 	sway = wind
 	var slot: int = 0
 	for it: Dictionary in items:
 		var m: Dictionary = {"kind": str(it["kind"]), "color": str(it["color"])}
-		if m["kind"] == "import":
+		has_train = has_train or m["kind"] == "transit"
+		if m["kind"] != "export":
 			m["from"] = SHIP[slot % SHIP.size()]
 			slot += 1
 		else:
@@ -73,7 +78,12 @@ func drop_spots() -> Array[float]:
 	var m: Dictionary = current()
 	if m.is_empty():
 		return []
-	return ROWS if m["kind"] == "import" else SHIP
+	if m["kind"] == "export":
+		return SHIP
+	var out: Array[float] = ROWS.duplicate()
+	if has_train:
+		out.append(TRAIN_ROW)
+	return out
 
 
 func tap() -> String:
@@ -103,8 +113,8 @@ func tap() -> String:
 	if best < 0:
 		mistakes += 1
 		return "fallo"
-	if m["kind"] == "import":
-		if ROW_COLORS[best] != str(m["color"]):
+	if m["kind"] != "export":
+		if ("green" if best == TRAIN_SLOT else ROW_COLORS[best]) != str(m["color"]):
 			mistakes += 1
 			return "fila"
 		row_load[best] += 1

@@ -394,8 +394,12 @@ func _trip_path(tr: Dictionary) -> Array[Vector3]:
 	var n: int = company.map_size()
 	var other: Dictionary = {}
 	match str(tr["kind"]):
-		"puerto":
+		"puerto", "puerto_tren":
 			other = company.port()
+		"traslado":
+			other = company.factory_by_uid(int(tr.get("from", -1)))
+			if other.is_empty():
+				return pts
 		"tren", "al_tren":
 			other = Railway.terminal(company)
 		"reciclaje":
@@ -412,6 +416,10 @@ func _trip_path(tr: Dictionary) -> Array[Vector3]:
 	if not bool(tr["in"]):
 		pts.reverse()
 	return pts
+
+
+## Contenedor que lleva encima cada tipo de viaje.
+const CONTAINER: Dictionary = {"puerto": "container_red", "tren": "container_blue", "al_tren": "container_yellow", "puerto_tren": "container_green", "traslado": "container_purple"}
 
 
 ## Furgoneta, camión o tráiler según el nivel de la fábrica; camión de basura y de obra aparte.
@@ -438,13 +446,13 @@ func _vehicle(kind: String, lv: int) -> Node3D:
 				Kit.box3(v, Vector3(0.3, 0.3, 0.7), Vector3(0.68, 0.82, 0), Color("a8e4ff"))
 			else:
 				Kit.m3("truck", v, Vector3.ZERO, 0.42)
-				if kind in ["puerto", "tren", "al_tren"]:
-					Kit.m3("container_yellow" if kind == "al_tren" else ("container_blue" if kind == "tren" else "container_red"), v, Vector3(-0.35, 0.36, 0), 1.25)
+				if kind in CONTAINER:
+					Kit.m3(CONTAINER[kind], v, Vector3(-0.35, 0.36, 0), 1.25)
 				elif lv >= 6:
 					Kit.box3(v, Vector3(1.9, 0.9, 0.9), Vector3(-2.2, 0.85, 0), Color("ff9f1c") if kind == "compra" else Color("2f74d8"))
 					Kit.box3(v, Vector3(2.0, 0.15, 0.85), Vector3(-2.2, 0.33, 0), Color("39415a"))
 	for c: Node in v.get_children():
-		if c is MeshInstance3D and kind not in ["puerto", "tren", "al_tren"]:
+		if c is MeshInstance3D and not kind in CONTAINER:
 			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return v
 

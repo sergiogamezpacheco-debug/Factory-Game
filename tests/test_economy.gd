@@ -61,7 +61,7 @@ func _initialize() -> void:
 	check(c.can_play(f, "produccion"), "con mercancía ya se puede producir")
 	var made: Array[int] = [3, 3, 3, 3]
 	c.finish_production(f, 12, made, 3)
-	check(int(f["stock"]) == 12 and f["products"] == [3, 3, 3, 3], "producción consume y produce")
+	check(int(f["stock"]) == 12 and f["products"] == [3, 3, 3, 3, 0, 0, 0, 0], "producción consume y produce")
 	f["products"] = [20, 20, 20, 20]
 	var pk: Array[int] = c.packable_orders(f)
 	check(pk.size() == 2 and c.pack_order(f, pk[0]), "empaqueta un pedido")
@@ -325,6 +325,95 @@ func _initialize() -> void:
 	ft["stock"] = 400
 	check(ct2.buy_block(ft) != "" and not ct2.buy_lot(ft)["ok"], "almacén lleno: no deja comprar")
 	ft["stock"] = 0
+
+	# Productos nuevos de los niveles 2 y 4
+	for tid: String in ["alimentacion", "golosinas", "jugueteria"]:
+		var counts: Array[int] = []
+		for lv: int in [1, 2, 3, 4]:
+			counts.append(Perks.kinds({"type": tid, "level": lv}).size())
+		check(counts == [4, 6, 6, 8] and Perks.new_kinds(tid, 2) == [4, 5] and Perks.new_kinds(tid, 1).is_empty(), "%s: 4 productos, 6 al nivel 2 y 8 al nivel 4" % tid)
+		for pd: Dictionary in Catalog.products(tid):
+			check(FileAccess.file_exists("res://assets/models/v2/%s.glb" % pd["model"]), "modelo de %s" % pd["name"])
+	var cn := Company.create()
+	cn.coins = 500000
+	cn.unlock_all = true
+	var ba: Dictionary = cn.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")
+	var bb2: Dictionary = cn.place("golosinas", Vector2i(12, 5), 0, "dulcemix", "expres")
+	var bj: Dictionary = cn.place("jugueteria", Vector2i(32, 15), 0, "toyimport", "expres")
+	var na: Dictionary = ba["factory"]
+	var nb: Dictionary = bb2["factory"]
+	var seen_new: bool = false
+	for i: int in 40:
+		var o1: Dictionary = cn.new_order(na)
+		check((o1["need"] as Array).size() == 8 and int(o1["need"][4]) + int(o1["need"][5]) + int(o1["need"][6]) + int(o1["need"][7]) == 0, "nivel 1: solo piden los básicos")
+	na["level"] = 4
+	for i: int in 40:
+		var o2: Dictionary = cn.new_order(na)
+		seen_new = seen_new or int(o2["need"][6]) + int(o2["need"][7]) > 0
+	check(seen_new, "nivel 4: piden bombones o huevos de Pascua")
+	na["orders"] = [{"client": "Kiosco", "need": [0, 0, 0, 0, 0, 0, 3, 2], "unit_price": 7.0, "xp": 20, "packed": false}]
+	na["products"] = [1, 1, 1, 1]
+	check(cn.needed_kind(na) == 6 and cn.packable_orders(na).is_empty(), "partida antigua con 4 productos: falta el bombón")
+	var mk: Array[int] = [0, 0, 0, 0, 0, 0, 3, 2]
+	cn.apply_production(na, 5, mk)
+	check(cn.packable_orders(na) == [0] and cn.pack_order(na, 0) and int(na["products"][6]) == 0, "se fabrican y empaquetan los productos nuevos")
+
+	# Traslados entre fábricas propias
+	na["products"] = [20, 0, 0, 0, 0, 0, 6, 0]
+	na["stock"] = 30
+	check(Transfer.targets(cn, int(ba["uid"])).size() == 1 and Transfer.targets(cn, int(bj["uid"])).is_empty(), "solo entre fábricas de la misma actividad")
+	check(Transfer.block(cn, na, bj["factory"], 0, 5) != "" and Transfer.block(cn, na, nb, 6, 5) != "", "no a otra actividad ni a una fábrica que no vende ese producto")
+	var cc: int = cn.coins
+	var sent: Dictionary = Transfer.send(cn, int(ba["uid"]), int(bb2["uid"]), 0, 10)
+	check(bool(sent["ok"]) and cn.coins == cc - Transfer.cost(10) and int(na["products"][0]) == 10 and Transfer.inbound(nb) == 10, "sale el camión con 10 caramelos")
+	check(int(nb["products"][0]) == 0 and str(cn.trips[-1]["kind"]) == "traslado" and int(cn.trips[-1]["from"]) == int(ba["uid"]), "van por la calle de una fábrica a otra")
+	check(bool(Transfer.send(cn, int(ba["uid"]), int(bb2["uid"]), Transfer.GOODS, 30)["ok"]) and int(na["stock"]) == 0, "también mercancía revisada")
+	cn = Company.from_dict(JSON.parse_string(JSON.stringify(cn.to_dict())))
+	nb = cn.factory_by_uid(int(bb2["uid"]))["factory"]
+	check(Transfer.inbound(nb) == 40, "el traslado se guarda")
+	var st1: int = int(nb["stock"])
+	cn.time_offset += 60.0
+	Transfer.tick(cn, nb, cn.now())
+	check(int(nb["products"][0]) == 10 and int(nb["stock"]) == st1 + 30 and Transfer.inbound(nb) == 0, "llega al almacén de destino")
+	nb["stock"] = 5000
+	check(Transfer.block(cn, cn.factory_by_uid(int(ba["uid"]))["factory"], nb, 0, 1) == "No cabe en el almacén de destino", "no cabe si el destino está lleno")
+
+	# Del barco al tren
+	var ci := Company.create()
+	ci.coins = 500000
+	ci.unlock_all = true
+	var pbi: Dictionary = ci.place("puerto", Vector2i(30, 39), 0)
+	var tbi: Dictionary = ci.place("tren", Vector2i(35, 34), 0)
+	check(not pbi.is_empty() and not tbi.is_empty(), "puerto y terminal")
+	var pi: Dictionary = pbi["port"]
+	var ri: Dictionary = tbi["rail"]
+	Harbor.contract(ci, pi, "pequeno")
+	check(not Harbor.transit_on(ci), "sin terminal a nivel 3 no hay tránsito")
+	ri["level"] = 3
+	pi["eta"] = ci.now()
+	Harbor.tick(ci, 0.1)
+	check(str(pi["state"]) == "esperando" and (pi["transit"] as Array).size() == 2, "el barco trae 2 contenedores de paso")
+	Harbor.dock(ci, false)
+	for it: Dictionary in Harbor.containers(ci):
+		check(str(it["kind"]) == "transit" and str(it["color"]) == "green", "contenedor verde")
+		Harbor.move_container(ci, it)
+	check((ri["transit"] as Array).size() == 2 and Railway.waiting(ci, ri).is_empty() and str(ci.trips[-1]["kind"]) == "puerto_tren", "van en camión a la terminal")
+	check(Harbor.try_depart(ci), "el barco zarpa")
+	ci.time_offset += 60.0
+	check(Railway.waiting(ci, ri).size() == 2, "esperan al tren")
+	ri["eta"] = ci.now()
+	Railway.tick(ci, 0.1)
+	check(str(ri["state"]) == "agujas", "el tren para a recogerlos")
+	Railway.do_task(ci, "agujas")
+	for it: Dictionary in Railway.containers(ci):
+		Railway.move_container(ci, it)
+	check((ri["voyages"] as Array).size() == 2 and (ri["transit"] as Array).is_empty() and int(ri["loaded"]) == 10, "suben al tren")
+	Railway.depart(ci, ri)
+	var ct0: int = ci.coins
+	ci.time_offset += 400.0
+	pi["state"] = "sin_barco"
+	Railway.tick(ci, 0.1)
+	check(ci.coins > ct0 + 150, "el tren los entrega y se cobra (%d)" % (ci.coins - ct0))
 
 	# Instalaciones del patio y niveles con temática
 	check(Perks.annex_block(ct2, ft, "almacen") == "" and Perks.annex_block(ct2, ft, "moldes") != "", "alimentación monta almacén, pero no taller de moldes")

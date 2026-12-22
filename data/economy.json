@@ -108,13 +108,43 @@
      "model": "drink_aceite",
      "color": "d8c22a",
      "liquid": "d8c22a"
+    },
+    {
+     "id": "batido",
+     "name": "Batido",
+     "model": "p_batido",
+     "color": "ff9ec4",
+     "liquid": "ff9ec4",
+     "vessel": "vaso",
+     "level": 2
+    },
+    {
+     "id": "conserva",
+     "name": "Conserva",
+     "model": "p_conserva",
+     "color": "e23b2e",
+     "liquid": "e23b2e",
+     "vessel": "lata",
+     "level": 2
+    },
+    {
+     "id": "helado",
+     "name": "Helado",
+     "model": "p_helado",
+     "color": "a5ecc8",
+     "liquid": "a5ecc8",
+     "vessel": "tarrina",
+     "level": 4
+    },
+    {
+     "id": "yogur",
+     "name": "Yogur premium",
+     "model": "p_yogur",
+     "color": "b79bf0",
+     "liquid": "b79bf0",
+     "vessel": "tarrina",
+     "level": 4
     }
-   ],
-   "locked_products": [
-    "Batidos (nivel 2)",
-    "Conservas (nivel 2)",
-    "Congelados (nivel 4)",
-    "Lácteos premium (nivel 4)"
    ],
    "big_item": {
     "name": "Pack de agua",
@@ -207,13 +237,35 @@
      "name": "Chicles",
      "model": "gum",
      "color": "7fe0ff"
+    },
+    {
+     "id": "chocolatina",
+     "name": "Chocolatina",
+     "model": "p_chocolatina",
+     "color": "6b3a1e",
+     "level": 2
+    },
+    {
+     "id": "regaliz",
+     "name": "Regaliz",
+     "model": "p_regaliz",
+     "color": "c4203a",
+     "level": 2
+    },
+    {
+     "id": "bombon",
+     "name": "Bombones",
+     "model": "p_bombon",
+     "color": "8d5230",
+     "level": 4
+    },
+    {
+     "id": "huevo",
+     "name": "Huevo de Pascua",
+     "model": "p_huevo",
+     "color": "e9c04a",
+     "level": 4
     }
-   ],
-   "locked_products": [
-    "Chocolatinas (nivel 2)",
-    "Regaliz (nivel 2)",
-    "Bombones (nivel 4)",
-    "Huevos de Pascua (nivel 4)"
    ],
    "big_item": {
     "name": "Bolsa grande",
@@ -306,13 +358,35 @@
      "name": "Coches",
      "model": "toy_car_blue",
      "color": "2f8cff"
+    },
+    {
+     "id": "muneca",
+     "name": "Muñeca",
+     "model": "p_muneca",
+     "color": "ff6fae",
+     "level": 2
+    },
+    {
+     "id": "puzle",
+     "name": "Puzle",
+     "model": "p_puzle",
+     "color": "ffc928",
+     "level": 2
+    },
+    {
+     "id": "maqueta",
+     "name": "Maqueta",
+     "model": "p_maqueta",
+     "color": "e8494f",
+     "level": 4
+    },
+    {
+     "id": "juego_mesa",
+     "name": "Juego de mesa",
+     "model": "p_juego_mesa",
+     "color": "2f9e63",
+     "level": 4
     }
-   ],
-   "locked_products": [
-    "Muñecas (nivel 2)",
-    "Puzles (nivel 2)",
-    "Maquetas (nivel 4)",
-    "Juegos de mesa (nivel 4)"
    ],
    "big_item": {
     "name": "Caja grande",
@@ -1468,7 +1542,19 @@
     "late_fee": 250,
     "desc": "Horario fijo: si tarda en descargarse, paga penalización por la escala."
    }
-  ]
+  ],
+  "transit": {
+   "rail_level": 3,
+   "count": {
+    "pequeno": 2,
+    "ferry": 3,
+    "ferry_grande": 4
+   },
+   "boxes": 5,
+   "pay": 130,
+   "level_bonus": 0.15,
+   "xp": 14
+  }
  },
  "plant": {
   "factory_costs": [
@@ -1866,10 +1952,9 @@
    {
     "name": "Lechería",
     "adds": "Tanques de leche",
-    "text": "Batidos y conservas: pedidos que pagan un 6 % más",
+    "text": "Fabrica batidos y conservas. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Batidos y conservas"
+     "price_mult": 1.06
     }
    },
    {
@@ -1881,10 +1966,9 @@
    {
     "name": "Planta con frío",
     "adds": "Cámara frigorífica exterior",
-    "text": "Congelados y lácteos premium: pedidos que pagan un 6 % más",
+    "text": "Fabrica helados y yogur premium. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Congelados y lácteos"
+     "price_mult": 1.06
     }
    },
    {
@@ -1946,10 +2030,9 @@
    {
     "name": "Obrador de cobre",
     "adds": "Cazos de cobre",
-    "text": "Chocolatinas y regaliz: pedidos que pagan un 6 % más",
+    "text": "Fabrica chocolatinas y regaliz. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Chocolatinas y regaliz"
+     "price_mult": 1.06
     }
    },
    {
@@ -1961,10 +2044,9 @@
    {
     "name": "Chocolatería",
     "adds": "Fuente de chocolate",
-    "text": "Bombones y huevos de Pascua: pedidos que pagan un 6 % más",
+    "text": "Fabrica bombones y huevos de Pascua. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Bombones"
+     "price_mult": 1.06
     }
    },
    {
@@ -2026,10 +2108,9 @@
    {
     "name": "Taller de costura",
     "adds": "Banco de costura",
-    "text": "Muñecas y puzles: pedidos que pagan un 6 % más",
+    "text": "Fabrica muñecas y puzles. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Muñecas y puzles"
+     "price_mult": 1.06
     }
    },
    {
@@ -2041,10 +2122,9 @@
    {
     "name": "Planta de moldeo",
     "adds": "Inyectora de plástico",
-    "text": "Maquetas y juegos de mesa: pedidos que pagan un 6 % más",
+    "text": "Fabrica maquetas y juegos de mesa. Los pedidos pagan un 6 % más",
     "fx": {
-     "price_mult": 1.06,
-     "range": "Maquetas y juegos"
+     "price_mult": 1.06
     }
    },
    {
@@ -2286,7 +2366,7 @@
     "cost": 60000,
     "player": 18,
     "build": 14400,
-    "text": "Grúa pórtico y segunda vía: descarga mucho más rápida"
+    "text": "Grúa pórtico y segunda vía: descarga más rápida y carga del barco al tren"
    },
    {
     "name": "Puerto seco",
@@ -2420,5 +2500,10 @@
    "time": 80,
    "items": 8
   }
+ },
+ "transfer": {
+  "base": 20,
+  "per_unit": 0.4,
+  "lot": 10
  }
 }
