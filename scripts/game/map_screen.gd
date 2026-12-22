@@ -484,7 +484,7 @@ func picture_of(b: Dictionary, px: float) -> TextureRect:
 		var n: Node3D = draw_building(root, b)
 		n.position = Vector3.ZERO
 		n.rotation = Vector3.ZERO
-	var tr: TextureRect = Kit.thumb_build(builder, px, -0.6, 36.0, 1.15 if b.has("factory") else 1.5)
+	var tr: TextureRect = Kit.thumb_build(builder, px, -0.6, 36.0, 0.98 if b.has("factory") else 1.2)
 	tr.name = "Picture"
 	var vp := tr.get_child(0) as SubViewport
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
@@ -709,7 +709,7 @@ func _open_building(b: Dictionary) -> void:
 			up_text = "nivel máximo"
 	var col: VBoxContainer = _sheet(name_t, sub, func() -> void: _open_info(b))
 	var pic := Kit.hbox(0)
-	pic.add_child(picture_of(b, 290))
+	pic.add_child(picture_of(b, 350))
 	col.add_child(pic)
 	for br: Array in bars:
 		col.add_child(_stat_bar(str(br[0]), float(br[1]), str(br[2]), br[3]))

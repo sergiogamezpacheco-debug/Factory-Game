@@ -157,6 +157,9 @@ func _ready() -> void:
 	await wait(3.0)
 	await shot("89_camion_traslado")
 	check(ms.life.trucks.values().any(func(e: Dictionary) -> bool: return str(e["trip"]["kind"]) == "traslado"), "el camión va de una fábrica a otra")
+	for fb: Dictionary in [fa, fg, fj]:
+		fb["factory"]["stock"] = 0
+		fb["factory"]["products"] = [0, 0, 0, 0, 0, 0, 0, 0]
 	# Terminal por niveles
 	var tb: Dictionary = c.place("tren", Vector2i(35, 34), 0)
 	check(not tb.is_empty(), "terminal montada")

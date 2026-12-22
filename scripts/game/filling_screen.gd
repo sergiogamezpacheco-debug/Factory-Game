@@ -85,7 +85,7 @@ func setup_ui() -> void:
 	Kit.place(ui, row, Vector2(0, screen_h() - 150))
 	row.reset_size()
 	row.position.x = (720 - row.get_combined_minimum_size().x) / 2.0
-	info("Mantén pulsado para llenar y suelta cuando el líquido esté en la franja verde.", screen_h() - 270)
+	info(_fill_help(), screen_h() - 270)
 	_refresh_buttons()
 
 
@@ -115,6 +115,10 @@ func _next_piece() -> void:
 		var k: int = company.needed_kind(f, made_so_far())
 		if k >= 0:
 			line.kind = k
+
+
+func _fill_help() -> String:
+	return "%s: mantén pulsado para llenar y suelta en la franja verde." % product(line.kind)["name"]
 
 
 func made_so_far() -> Array[int]:
@@ -259,8 +263,8 @@ func _cap() -> void:
 		if line.done() or (from_factory and line.used >= int(f["stock"])):
 			end_game("¡Lote envasado!" if line.done() else "Sin mercancía")
 		elif not finished:
-			info("Mantén pulsado para llenar y suelta cuando el líquido esté en la franja verde.")
-			_new_bottle())
+			_new_bottle()
+			info(_fill_help()))
 
 
 func _refresh_buttons() -> void:

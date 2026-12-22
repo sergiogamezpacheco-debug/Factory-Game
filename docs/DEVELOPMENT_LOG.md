@@ -237,3 +237,12 @@ Decisiones del usuario: lo que añade cada nivel depende de la fábrica y su tem
 ### Pendiente
 - Los productos de los niveles 2 y 4 son gamas que pagan más; aún no tienen modelo propio.
 - Residuos y mercancía entre jugadores: necesita Cloud Functions.
+
+## 2026-12-22 — v0.16: productos nuevos, ficha por nivel, barco → tren y traslados
+- **Productos:** cada fábrica de Alimentación, Golosinas y Juguetería tiene 8 (4 básicos, 2 al nivel 2 y 2 al nivel 4), con modelo propio (`p_*` en `tools/models_v2.py`). Salen en pedidos, almacén, mejora y los minijuegos de Recepción, Producción y Empaquetado. Las partidas de 4 productos se amplían solas.
+- **Producción:** el minijuego fabrica primero lo que falta para los pedidos, en las tres fábricas.
+- **Ficha:** dibuja el edificio como está en el mapa (nivel y patio); se pinta una vez (`MapScreen.picture_of`).
+- **Barco → tren** (`Harbor`, `Railway`): con la terminal a nivel 3, cada barco trae contenedores verdes de otras empresas. La grúa los pasa a la fila «Al tren», un camión los lleva a la terminal y se cobran cuando el tren los entrega. Se puede parar en Puerto → Grúa.
+- **Traslados** (`Transfer`): mercancía revisada o productos entre fábricas propias de la misma actividad, en camión y con coste. Desde Expedición → LLEVAR A OTRA FÁBRICA.
+### Pendiente
+- Comercio, residuos y trabajo entre jugadores: necesita el plan Blaze y Cloud Functions.

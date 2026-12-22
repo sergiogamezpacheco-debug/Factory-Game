@@ -114,6 +114,9 @@ func _refresh() -> void:
 		albaran[k].text = "%d/%d" % [check.received[k], check.expected[k]]
 		albaran[k].label_settings.font_color = Color("2a8a3a") if check.received[k] >= check.expected[k] else Kit.NAVY
 		zone_labels[k].text = "%s %d/%d" % [product(k)["name"], check.received[k], check.expected[k]]
+		var w: float = maxf(140.0, zone_labels[k].get_combined_minimum_size().x)
+		zone_labels[k].size.x = w
+		zone_labels[k].position.x = clampf(sp(ZONES[k] + Vector3(0, 0.1, 0.9)).x - w / 2.0, 6.0, 714.0 - w)
 	set_progress(check.progress())
 
 
