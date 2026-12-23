@@ -112,6 +112,8 @@ func _ready() -> void:
 		await wait(0.4)
 		check(find("Products") != null, "Producción enseña los productos")
 		await shot("83_productos_%s" % tn)
+		# Fuera los pedidos que hayan llegado solos durante la prueba
+		(ff["orders"] as Array).resize(2)
 		fsc.play_section("produccion")
 		await wait(1.0)
 		var lf := app.screen as SpecialScreen
