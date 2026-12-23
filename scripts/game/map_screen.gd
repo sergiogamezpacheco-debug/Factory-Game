@@ -238,11 +238,11 @@ func _build_tags() -> void:
 	_layout_tags()
 
 
-## Lo más barato que se puede levantar en una parcela.
+## Lo más barato que se puede levantar en una parcela (sin contar la decoración).
 func _price_from(pl: Dictionary) -> int:
 	var best: int = 0
 	for it: Dictionary in Catalog.data()["factory_types"] + Catalog.data()["infra"]:
-		if company.unlocked(str(it["id"])) and company.fits(str(it["id"]), pl) and (best == 0 or int(it["cost"]) < best):
+		if int(it["cost"]) >= 100 and company.unlocked(str(it["id"])) and company.fits(str(it["id"]), pl) and (best == 0 or int(it["cost"]) < best):
 			best = int(it["cost"])
 	return best
 

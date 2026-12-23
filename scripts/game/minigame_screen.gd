@@ -327,9 +327,12 @@ func confetti(at: Vector2) -> void:
 		get_tree().create_timer(1.4).timeout.connect(p.queue_free)
 
 
+## Muebles en primer plano: [modelo, sitio, giro].
+var front_props: Array = []
+
 ## Fondo de cada fábrica: [suelo, juntas, pared, zócalo, balda].
 const BACKDROPS: Dictionary = {
-	"alimentacion": ["9db8c6", "7f9cac", "cfe3ea", "4f8fa6", "8a98ad"],
+	"alimentacion": ["7f9bad", "6b8799", "b4ccd6", "3f7a91", "6f7d94"],
 	"golosinas": ["c98f63", "a8714a", "f3c6d8", "b86a92", "a8713c"],
 	"jugueteria": ["d9a866", "b98544", "ffe2a6", "5a86c9", "a8713c"],
 }
@@ -346,13 +349,19 @@ func backdrop(wall_z: float = -5.6) -> void:
 			Kit.box3(self, Vector3(34, 0.012, 0.05), Vector3(0, 0.002, z * 1.25), Color(str(c[1])))
 	if wall_z >= 0.0:
 		return
+	# Primer plano: pasillo marcado y género a los lados, para que no quede suelo vacío
+	for z: float in [2.55, 2.85]:
+		Kit.box3(self, Vector3(34, 0.012, 0.12), Vector3(0, 0.006, z), Color("ffc928"))
+	for e: Array in front_props:
+		Kit.m3(str(e[0]), self, e[1], 1.0, float(e[2]))
 	Build.slab(self, Vector3(34, 6.0, 0.3), Vector3(0, 0, wall_z), Color(str(c[2])))
 	Build.slab(self, Vector3(34, 1.5, 0.36), Vector3(0, 0, wall_z), Color(str(c[3])))
 	for i: int in 3:
 		var x: float = (i - 1) * 3.7
 		Build.slab(self, Vector3(3.1, 0.14, 0.9), Vector3(x, 2.5, wall_z + 0.55), Color(str(c[4])))
 		for j: int in 4:
-			Kit.m3(str(Catalog.product((i * 3 + j) % Catalog.products(type_id).size(), type_id)["model"]), self, Vector3(x - 1.1 + j * 0.73, 2.64, wall_z + 0.6), 1.25, 0.3 * j)
+			var pm: String = str(Catalog.product((i * 3 + j) % Catalog.products(type_id).size(), type_id)["model"])
+			Kit.m3(pm, self, Vector3(x - 1.1 + j * 0.73, 2.64, wall_z + 0.6), 0.6 if pm.begins_with("toy_car") else 1.25, 0.3 * j)
 
 
 

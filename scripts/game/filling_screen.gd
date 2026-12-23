@@ -42,6 +42,7 @@ func setup_world() -> void:
 	line = FillingLine.new(randi(), maxi(bottles, 1), line_kinds())
 	time_left = float(Catalog.data()["filling"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
+	front_props = [["pallet_stack", Vector3(-2.1, 0, 3.9), 0.3], ["crate", Vector3(1.9, 0, 3.7), 0.4]]
 	backdrop()
 	for x: float in [-3.0, 0.0, 3.0]:
 		Kit.m3("conveyor", self, Vector3(x, 0, 0))
