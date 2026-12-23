@@ -255,3 +255,13 @@ Decisiones del usuario: lo que añade cada nivel depende de la fábrica y su tem
 - **Medidor** (`MinigameScreen.draw_meter`): el nivel, la franja verde y la marca comparten carril.
 - «JUGAR» pasa a «ENTRAR» en fábrica, puerto y terminal. En MINIJUEGOS (práctica) sigue JUGAR.
 - Prueba nueva `tests/test_make.tscn`. `mockups/look_study.tscn` genera las imágenes del estudio visual.
+
+## 2026-12-23 — v0.18: cara nueva, fichas redondas y prima por rapidez
+Decisiones del usuario: hacer la v0.18 como en las imágenes del estudio, prima por rapidez sin castigo y fichas redondas.
+- **Luz** (`Kit.world`, `MapLife`): la suma de luces ya no quema los claros; tarde cálida con sombras azuladas y verdes más apagados.
+- **Mapa:** parcelas libres con hierba, matas, valla y cartel «SE VENDE · desde N» (N = lo más barato que cabe y está desbloqueado, sin decoración). Setos al fondo de las ocupadas y farolas que se encienden de noche. Todo horneado: `solar_AxB.scn` y `seto_8.scn` salen de `tools/bake_map.tscn`.
+- **Rótulos del mapa:** etiquetas de interfaz (`MapScreen.tags`), ocultas con zoom > 46 salvo las de distrito cerrado. «CATÁLOGO» pasa a «CONSTRUIR».
+- **Fábrica:** suelo gris azulado, color por sección, sombras de contacto (`Kit.shadow`), explanada con aparcamiento, seto y árboles. Fichas redondas: icono, anillo, número, plantilla y qué se puede hacer (`_chip_data`).
+- **Minijuegos:** cámara más cerca, fondo propio por fábrica (`MinigameScreen.backdrop`), rebote de la pieza, sacudida y confeti cada 3 aciertos.
+- **Ventanas** (`Kit.modal`): icono en el título, ✖ arriba y cierre tocando fuera; las de fin y salida no se cierran así. Letra mínima 18 (`Kit.MIN_TEXT`). Con una ventana abierta, los avisos salen abajo.
+- **Prima por rapidez** (`rush` en `data/economy.json`): +20 % si el pedido por carretera sale antes de su hora (240 s + 10 s por unidad). Llegar tarde no quita nada. No se aplica a barco ni tren.
