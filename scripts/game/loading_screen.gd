@@ -19,7 +19,7 @@ func section() -> String:
 
 
 func objective() -> String:
-	return "Carga el camión: cada caja en la zona de su parada y el peso repartido"
+	return "Carga cada caja en la zona de su parada"
 
 
 func cell_pos(c: Vector2i) -> Vector3:

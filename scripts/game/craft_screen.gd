@@ -13,20 +13,12 @@ const VERBS: Dictionary = {
 		["MANTÉN PARA COCER", "VERTER", "Cuece la gelatina hasta la franja verde: si te pasas, se quema.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece el caramelo de la piruleta hasta la franja verde.", POUR_HELP],
 		["MANTÉN PARA COCER", "VERTER", "Cuece la goma base del chicle hasta la franja verde.", POUR_HELP],
-		["MANTÉN PARA FUNDIR", "VERTER", "Funde el chocolate hasta la franja verde: si te pasas, se quema.", POUR_HELP],
-		["MANTÉN PARA COCER", "VERTER", "Cuece la masa de regaliz hasta la franja verde.", POUR_HELP],
-		["MANTÉN PARA FUNDIR", "VERTER", "Templa el chocolate de los bombones hasta la franja verde.", POUR_HELP],
-		["MANTÉN PARA FUNDIR", "VERTER", "Funde el chocolate de los huevos hasta la franja verde.", POUR_HELP],
 	],
 	"jugueteria": [
 		["MANTÉN PARA INFLAR", "¡SELLAR!", "Infla la pelota hasta la franja verde: si te pasas, revienta.", "Pulsa ¡SELLAR! cuando la selladora esté sobre la válvula."],
 		["MANTÉN PARA RELLENAR", "¡COSER!", "Rellena el peluche hasta la franja verde: ni flojo ni a reventar.", "Pulsa ¡COSER! cuando la aguja esté centrada."],
 		["MANTÉN PARA INYECTAR", "¡DESMOLDAR!", "Inyecta el plástico en el molde hasta la franja verde.", "Pulsa ¡DESMOLDAR! cuando el brazo esté encima."],
 		["MANTÉN PARA ATORNILLAR", "¡ENCAJAR!", "Atornilla el chasis hasta la franja verde: si aprietas de más, se rompe.", "Pulsa ¡ENCAJAR! cuando la carrocería esté encima."],
-		["MANTÉN PARA PEINAR", "¡VESTIR!", "Peina la muñeca hasta la franja verde.", "Pulsa ¡VESTIR! cuando la percha esté centrada."],
-		["MANTÉN PARA PRENSAR", "¡CORTAR!", "Prensa el puzle hasta la franja verde: si te pasas, se parten las piezas.", "Pulsa ¡CORTAR! cuando el troquel esté encima."],
-		["MANTÉN PARA PEGAR", "¡ENCAJAR!", "Pon pegamento a la maqueta hasta la franja verde: ni poco ni de más.", "Pulsa ¡ENCAJAR! cuando el ala esté centrada."],
-		["MANTÉN PARA IMPRIMIR", "¡PLEGAR!", "Imprime el tablero hasta la franja verde.", "Pulsa ¡PLEGAR! cuando la plegadora esté encima."],
 	],
 }
 const FILL_MSG: Dictionary = {
@@ -77,8 +69,8 @@ func section() -> String:
 
 func objective() -> String:
 	if theme() == "golosinas":
-		return "Cocina y llena %d moldes: cuece y vierte hasta la franja verde" % line.target
-	return "Monta %d juguetes: ajusta hasta la franja verde y remata a tiempo" % line.target
+		return "Cocina y llena %d moldes" % line.target
+	return "Monta %d juguetes a tiempo" % line.target
 
 
 func setup_world() -> void:
@@ -88,7 +80,7 @@ func setup_world() -> void:
 			units = mini(units, int(ceil(int(f["stock"]) / float(DepositTray.CAVITIES))))
 		else:
 			units = mini(units, int(f["stock"]))
-	line = FillingLine.new(randi(), maxi(units, 1), open_kinds())
+	line = FillingLine.new(randi(), maxi(units, 1), line_kinds())
 	time_left = float(Catalog.data()["craft"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -362,16 +354,9 @@ func _exit_piece(ok: bool) -> void:
 
 
 func _draw_gauge() -> void:
-	var h: float = gauge.size.y
-	gauge.draw_style_box(Kit.sb(Color("1b2a55"), 20, Color.TRANSPARENT, 0, 0, 0), Rect2(0, 0, 56, h))
 	if line == null:
 		return
-	var y0: float = h - (line.target_level + FillingLine.GOOD) * h
-	gauge.draw_rect(Rect2(4, y0, 48, FillingLine.GOOD * 2.0 * h), Color(0.3, 1.0, 0.4, 0.6))
-	gauge.draw_rect(Rect2(4, h - line.target_level * h - 2, 48, 4), Color.WHITE)
-	var lv: float = minf(line.level, 1.0)
-	var col: Color = Color("ff5a3c").lerp(Color("ffd23c"), 0.3) if theme() == "golosinas" else Color("4aa8ff")
-	gauge.draw_rect(Rect2(10, h - lv * h, 36, lv * h), col)
+	draw_meter(gauge, line.level, line.target_level - FillingLine.GOOD, line.target_level + FillingLine.GOOD, line.target_level, Color("ff8a3c") if theme() == "golosinas" else Color("4aa8ff"))
 
 
 func results() -> Dictionary:

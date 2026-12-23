@@ -86,14 +86,16 @@
      "name": "Zumo",
      "model": "drink_zumo",
      "color": "ff9f1c",
-     "liquid": "ff9f1c"
+     "liquid": "ff9f1c",
+     "care": "fragil"
     },
     {
      "id": "leche",
      "name": "Leche",
      "model": "drink_leche",
      "color": "f4f4ef",
-     "liquid": "f4f4ef"
+     "liquid": "f4f4ef",
+     "care": "frio"
     },
     {
      "id": "agua",
@@ -107,7 +109,8 @@
      "name": "Aceite",
      "model": "drink_aceite",
      "color": "d8c22a",
-     "liquid": "d8c22a"
+     "liquid": "d8c22a",
+     "care": "fragil"
     },
     {
      "id": "batido",
@@ -115,8 +118,9 @@
      "model": "p_batido",
      "color": "ff9ec4",
      "liquid": "ff9ec4",
-     "vessel": "vaso",
-     "level": 2
+     "level": 2,
+     "care": "frio",
+     "game": "spin"
     },
     {
      "id": "conserva",
@@ -124,8 +128,8 @@
      "model": "p_conserva",
      "color": "e23b2e",
      "liquid": "e23b2e",
-     "vessel": "lata",
-     "level": 2
+     "level": 2,
+     "game": "balance"
     },
     {
      "id": "helado",
@@ -133,8 +137,9 @@
      "model": "p_helado",
      "color": "a5ecc8",
      "liquid": "a5ecc8",
-     "vessel": "tarrina",
-     "level": 4
+     "level": 4,
+     "care": "frio",
+     "game": "stack"
     },
     {
      "id": "yogur",
@@ -142,8 +147,9 @@
      "model": "p_yogur",
      "color": "b79bf0",
      "liquid": "b79bf0",
-     "vessel": "tarrina",
-     "level": 4
+     "level": 4,
+     "care": "frio",
+     "game": "layers"
     }
    ],
    "big_item": {
@@ -230,7 +236,8 @@
      "id": "piruleta",
      "name": "Piruletas",
      "model": "lollipop",
-     "color": "ff8fd8"
+     "color": "ff8fd8",
+     "care": "fragil"
     },
     {
      "id": "chicle",
@@ -243,28 +250,35 @@
      "name": "Chocolatina",
      "model": "p_chocolatina",
      "color": "6b3a1e",
-     "level": 2
+     "level": 2,
+     "care": "frio",
+     "game": "balance"
     },
     {
      "id": "regaliz",
      "name": "Regaliz",
      "model": "p_regaliz",
      "color": "c4203a",
-     "level": 2
+     "level": 2,
+     "game": "spin"
     },
     {
      "id": "bombon",
      "name": "Bombones",
      "model": "p_bombon",
      "color": "8d5230",
-     "level": 4
+     "level": 4,
+     "care": "frio",
+     "game": "recipe"
     },
     {
      "id": "huevo",
      "name": "Huevo de Pascua",
      "model": "p_huevo",
      "color": "e9c04a",
-     "level": 4
+     "level": 4,
+     "care": "fragil",
+     "game": "stack"
     }
    ],
    "big_item": {
@@ -364,28 +378,34 @@
      "name": "Muñeca",
      "model": "p_muneca",
      "color": "ff6fae",
-     "level": 2
+     "level": 2,
+     "care": "fragil",
+     "game": "recipe"
     },
     {
      "id": "puzle",
      "name": "Puzle",
      "model": "p_puzle",
      "color": "ffc928",
-     "level": 2
+     "level": 2,
+     "game": "jigsaw"
     },
     {
      "id": "maqueta",
      "name": "Maqueta",
      "model": "p_maqueta",
      "color": "e8494f",
-     "level": 4
+     "level": 4,
+     "care": "fragil",
+     "game": "jigsaw"
     },
     {
      "id": "juego_mesa",
      "name": "Juego de mesa",
      "model": "p_juego_mesa",
      "color": "2f9e63",
-     "level": 4
+     "level": 4,
+     "game": "recipe"
     }
    ],
    "big_item": {
@@ -1453,7 +1473,11 @@
  },
  "packing": {
   "orders": 3,
-  "time": 120
+  "time": 150,
+  "base": 45,
+  "per_piece": 4.0,
+  "per_box": 16.0,
+  "max_boxes": 4
  },
  "loading": {
   "time": 90
@@ -2505,5 +2529,14 @@
   "base": 20,
   "per_unit": 0.4,
   "lot": 10
+ },
+ "special": {
+  "rounds": 4,
+  "time": 110,
+  "units": {
+   "alimentacion": 3,
+   "golosinas": 10,
+   "jugueteria": 2
+  }
  }
 }

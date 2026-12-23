@@ -242,7 +242,7 @@ func _build_cards() -> void:
 		col.add_child(head)
 		col.add_child(Kit.text(_status(s), 17, Kit.NAVY))
 		if playable:
-			col.add_child(Kit.text("▶ JUGAR", 19, Color("d97a00")))
+			col.add_child(Kit.text("▶ ENTRAR", 19, Color("d97a00")))
 		elif hired == 0:
 			col.add_child(Kit.text("Contratar ▶", 17, Color("2f74d8")))
 		card.add_child(col)
@@ -313,7 +313,7 @@ func open_section(s: String) -> void:
 		wl.custom_minimum_size = Vector2(600, 0)
 		col.add_child(wl)
 	var actions := Kit.hbox(12)
-	var play := Kit.button("JUGAR", Kit.ORANGE, 26, 180, 76)
+	var play := Kit.button("ENTRAR", Kit.ORANGE, 26, 180, 76)
 	play.name = "Play"
 	play.disabled = why != ""
 	play.pressed.connect(func() -> void: app.show_minigame(_minigame_for(s), uid))

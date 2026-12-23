@@ -827,20 +827,29 @@ func apply_production(f: Dictionary, used: int, made: Array[int]) -> void:
 
 
 ## Producto que más falta para los pedidos abiertos (contando lo ya fabricado y `extra`).
-func needed_kind(f: Dictionary, extra: Array[int] = []) -> int:
+func needed_kind(f: Dictionary, extra: Array[int] = [], pool: Array[int] = []) -> int:
+	var best: int = -1
+	var best_v: int = 0
+	var short: Array[int] = shortage(f, extra)
+	for k: int in short.size():
+		if short[k] > best_v and (pool.is_empty() or pool.has(k)):
+			best_v = short[k]
+			best = k
+	return best
+
+
+## Unidades de cada producto que faltan para los pedidos abiertos.
+func shortage(f: Dictionary, extra: Array[int] = []) -> Array[int]:
 	var short: Array[int] = []
+	short.resize(Catalog.products(str(f["type"])).size())
+	short.fill(0)
 	for o: Dictionary in f["orders"]:
 		if not bool(o["packed"]):
 			for k: int in (o["need"] as Array).size():
 				add_at(short, k, int(o["need"][k]))
-	var best: int = -1
-	var best_v: int = 0
 	for k: int in short.size():
-		var v: int = short[k] - at(f["products"], k) - at(extra, k)
-		if v > best_v:
-			best_v = v
-			best = k
-	return best
+		short[k] = maxi(0, short[k] - at(f["products"], k) - at(extra, k))
+	return short
 
 
 func packable_orders(f: Dictionary) -> Array[int]:

@@ -112,11 +112,10 @@ func _ready() -> void:
 		await wait(0.4)
 		check(find("Products") != null, "Producción enseña los productos")
 		await shot("83_productos_%s" % tn)
-		app.show_minigame(fsc._minigame_for("produccion"), int(fb["uid"]))
+		fsc.play_section("produccion")
 		await wait(1.0)
-		var lf: FillingScreen = app.screen
-		check(lf.line.kind in [5, 7], "fabrica lo que falta para los pedidos (%d)" % lf.line.kind)
-		lf._set_level(0.6)
+		var lf := app.screen as SpecialScreen
+		check(lf != null and lf.make_kind in [5, 7], "fabrica lo que falta para los pedidos")
 		await shot("84_produccion_%s" % tn)
 		app.show_minigame(PackingScreen, int(fb["uid"]))
 		await wait(1.0)

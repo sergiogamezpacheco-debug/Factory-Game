@@ -654,7 +654,7 @@ func _build_cards() -> void:
 		col.add_child(head)
 		col.add_child(Kit.text(_status(s), 17, Kit.NAVY))
 		if playable:
-			col.add_child(Kit.text("▶ JUGAR", 19, Color("d97a00")))
+			col.add_child(Kit.text("▶ ENTRAR", 19, Color("d97a00")))
 		elif Plant.automated(f, s):
 			col.add_child(Kit.text("Robot trabajando", 16, Color("1f8f4e")))
 		elif hired == 0:
@@ -703,6 +703,18 @@ func _minigame_for(s: String) -> Script:
 			return LoadingScreen
 
 
+## Abre el puesto. En Producción, `kind` es el producto elegido; sin elegir, lo que más falta.
+func play_section(s: String, kind: int = -1) -> void:
+	if s != "produccion":
+		app.show_minigame(_minigame_for(s), uid)
+		return
+	if kind < 0:
+		kind = company.needed_kind(f, [], Perks.kinds(f))
+		if kind >= 0 and SpecialScreen.game_of(ptype(), kind) == "":
+			kind = -1
+	app.show_minigame(SpecialScreen if kind >= 0 and SpecialScreen.game_of(ptype(), kind) != "" else _minigame_for(s), uid, kind)
+
+
 func open_section(s: String) -> void:
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, Company.SECTION_NAMES[s])
@@ -719,7 +731,9 @@ func open_section(s: String) -> void:
 	col.add_child(e)
 	_section_extras(col, s)
 	if s in ["produccion", "empaquetado"]:
-		col.add_child(_product_strip())
+		if s == "produccion" and company.can_play(f, s):
+			col.add_child(Kit.text("Toca un producto para fabricarlo", 18, Color("c25b00")))
+		col.add_child(_product_strip(s == "produccion" and company.can_play(f, s)))
 	var list: Array = f["sections"][s]
 	for i: int in list.size():
 		var wk: Dictionary = list[i]["worker"]
@@ -792,10 +806,10 @@ func open_section(s: String) -> void:
 		wl.custom_minimum_size = Vector2(600, 0)
 		wl.name = "Block"
 		col.add_child(wl)
-	var play := Kit.button("JUGAR", Kit.ORANGE, 26, 180, 76)
+	var play := Kit.button("ENTRAR", Kit.ORANGE, 26, 180, 76)
 	play.name = "Play"
 	play.disabled = not company.can_play(f, s)
-	play.pressed.connect(func() -> void: app.show_minigame(_minigame_for(s), uid))
+	play.pressed.connect(play_section.bind(s))
 	actions.add_child(play)
 	actions.add_child(_close_button())
 	col.add_child(actions)
@@ -813,13 +827,14 @@ func open_section(s: String) -> void:
 
 
 ## Productos terminados que hay en el almacén y los que llegan con los próximos niveles.
-func _product_strip() -> Control:
+func _product_strip(pick: bool = false) -> Control:
 	var box := Kit.panel(Color("fff8e6"), 14, 3, 8)
 	box.name = "Products"
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 4)
+	var short: Array[int] = company.shortage(f)
 	for k: int in Catalog.products(ptype()).size():
 		var need: int = Perks.product_level(ptype(), k)
 		var open: bool = need <= int(f["level"])
@@ -831,8 +846,19 @@ func _product_strip() -> Control:
 		var v := Kit.vbox(0)
 		v.add_child(Kit.text(str(Catalog.product(k, ptype())["name"]).get_slice(" ", 0), 14, Color("5a648c")))
 		v.add_child(Kit.text(str(Company.at(f["products"], k)) if open else "Nivel %d" % need, 20 if open else 15, Kit.NAVY if open else Color("a4552a")))
+		if open and short[k] > 0:
+			v.add_child(Kit.text("Faltan %d" % short[k], 14, Kit.RED))
 		cell.add_child(v)
-		g.add_child(cell)
+		if not (pick and open):
+			g.add_child(cell)
+			continue
+		var pb := Kit.panel(Kit.WHITE, 12, 4, 4, Kit.RED if short[k] > 0 else Kit.ORANGE, 2)
+		pb.name = "Make_%d" % k
+		for c: Node in [cell, th, v] + v.get_children():
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pb.add_child(cell)
+		Kit.tappable(pb, play_section.bind("produccion", k))
+		g.add_child(pb)
 	box.add_child(g)
 	return box
 

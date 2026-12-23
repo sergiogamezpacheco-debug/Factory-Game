@@ -28,7 +28,7 @@ func section() -> String:
 
 
 func objective() -> String:
-	return "Envasa %d unidades: llena hasta la franja verde y tapa" % line.target
+	return "Envasa %d unidades: llena y tapa" % line.target
 
 
 func can_retry() -> bool:
@@ -39,7 +39,7 @@ func setup_world() -> void:
 	var bottles: int = int(Catalog.data()["filling"]["bottles"])
 	if from_factory:
 		bottles = mini(bottles, int(f["stock"]))
-	line = FillingLine.new(randi(), maxi(bottles, 1), open_kinds())
+	line = FillingLine.new(randi(), maxi(bottles, 1), line_kinds())
 	time_left = float(Catalog.data()["filling"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
 	Kit.m3("floor_tiles", self)
@@ -108,11 +108,18 @@ func _cyl(r: float, h: float, color: Color, alpha: float = 1.0) -> MeshInstance3
 	return mi
 
 
+## Productos que salen en esta línea: los que no tienen su propio puesto, o solo el elegido.
+func line_kinds() -> Array[int]:
+	if make_kind >= 0:
+		return [make_kind]
+	return open_kinds().filter(func(k: int) -> bool: return SpecialScreen.game_of(type_id, k) == "")
+
+
 ## Siguiente producto: el que más falta para los pedidos de la fábrica.
 func _next_piece() -> void:
 	line.begin()
 	if from_factory:
-		var k: int = company.needed_kind(f, made_so_far())
+		var k: int = company.needed_kind(f, made_so_far(), line_kinds())
 		if k >= 0:
 			line.kind = k
 
@@ -125,27 +132,13 @@ func made_so_far() -> Array[int]:
 	return line.good
 
 
-## Medidas del envase: botella, vaso, lata o tarrina.
-func vessel() -> Dictionary:
-	match str(product(line.kind).get("vessel", "")):
-		"vaso":
-			return {"r": 0.42, "wall": Color("ffe0ec"), "a": 0.35}
-		"lata":
-			return {"r": 0.5, "wall": Color("c9d2e0"), "a": 0.45}
-		"tarrina":
-			return {"r": 0.58, "wall": Color("bfeaf5"), "a": 0.4}
-	return {}
-
-
 func _new_bottle() -> void:
 	_next_piece()
 	bottle = Node3D.new()
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
-	var ves: Dictionary = vessel()
-	var wide: bool = not ves.is_empty()
-	var r: float = float(ves.get("r", 0.34))
-	var glass := _cyl(r, H, ves.get("wall", Color("dff4ff")), float(ves.get("a", 0.32)))
+	var r: float = 0.34
+	var glass := _cyl(r, H, Color("dff4ff"), 0.32)
 	remove_child(glass)
 	bottle.add_child(glass)
 	glass.position.y = H / 2.0
@@ -153,7 +146,6 @@ func _new_bottle() -> void:
 	remove_child(neck)
 	bottle.add_child(neck)
 	neck.position.y = H + 0.15
-	neck.visible = not wide
 	liquid_mesh = _cyl(r - 0.04, 1.0, liquid(line.kind))
 	remove_child(liquid_mesh)
 	bottle.add_child(liquid_mesh)
@@ -222,14 +214,12 @@ func _cap() -> void:
 	var res: String = line.judge_cap(offset)
 	phase = "move"
 	_refresh_buttons()
-	var ves: Dictionary = vessel()
-	var cap_h: float = H + (0.38 if ves.is_empty() else 0.06)
-	var cap := _cyl(float(ves.get("r", 0.14)) + 0.04, 0.16 if ves.is_empty() else 0.1, Color("e8494f") if ves.is_empty() else Color("e9c04a"))
+	var cap := _cyl(0.18, 0.16, Color("e8494f"))
 	remove_child(cap)
 	bottle.add_child(cap)
 	cap.position = Vector3(offset, 2.2, 0)
 	var tw := cap.create_tween()
-	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), cap_h, 0), 0.15)
+	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), H + 0.38, 0), 0.15)
 	if res == "torcido":
 		cap.rotation.z = 0.7
 	var ok: bool = line.finish(fill_result, res)
@@ -241,13 +231,6 @@ func _cap() -> void:
 	var b: Node3D = bottle
 	var out := b.create_tween()
 	out.tween_interval(0.35)
-	if ok and not ves.is_empty():
-		# El envase cerrado pasa a verse como el producto terminado
-		var done_model: String = model(line.kind)
-		out.tween_callback(func() -> void:
-			for c: Node in b.get_children():
-				(c as Node3D).visible = false
-			Kit.m3(done_model, b, Vector3.ZERO, 2.2))
 	if ok:
 		var spot := Vector3(5.2 + (crate_count % 3) * 0.4, 0.25, 1.3 + (crate_count / 3 % 3) * 0.4)
 		crate_count += 1
@@ -275,15 +258,9 @@ func _refresh_buttons() -> void:
 
 
 func _draw_gauge() -> void:
-	var h: float = gauge.size.y
-	gauge.draw_style_box(Kit.sb(Color("1b2a55"), 20, Color.TRANSPARENT, 0, 0, 0), Rect2(0, 0, 56, h))
 	if line == null:
 		return
-	var y0: float = h - (line.target_level + FillingLine.GOOD) * h
-	gauge.draw_rect(Rect2(4, y0, 48, FillingLine.GOOD * 2.0 * h), Color(0.3, 1.0, 0.4, 0.6))
-	gauge.draw_rect(Rect2(4, h - line.target_level * h - 2, 48, 4), Color.WHITE)
-	var lv: float = minf(line.level, 1.0) if phase != "move" or fill_result == "" else minf(line.level, 1.0)
-	gauge.draw_rect(Rect2(10, h - lv * h, 36, lv * h), liquid(line.kind))
+	draw_meter(gauge, line.level, line.target_level - FillingLine.GOOD, line.target_level + FillingLine.GOOD, line.target_level, liquid(line.kind))
 
 
 func results() -> Dictionary:

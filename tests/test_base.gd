@@ -168,7 +168,7 @@ func play_reception(rs: ReceptionScreen, shot_name: String = "") -> void:
 
 func play_packing(ps: PackingScreen, shot_name: String = "") -> void:
 	var guard: int = 0
-	while not ps.finished and guard < 90:
+	while not ps.finished and guard < 160:
 		guard += 1
 		await wait(0.3)
 		if ps.phase == "choose":
@@ -199,14 +199,118 @@ func play_packing(ps: PackingScreen, shot_name: String = "") -> void:
 								moved = true
 			if guard == 6 and shot_name != "":
 				await shot(shot_name)
+		elif ps.phase == "close":
+			if ps.box_i == 0 and ps.orders_done == 0 and shot_name != "" and ps.open_flaps(true) == 0:
+				await shot(shot_name + "_solapas")
+			for i: int in ps.flaps.size():
+				if not bool(ps.flaps[i]["closed"]) and (bool(ps.flaps[i]["short"]) or ps.open_flaps(true) == 0):
+					await touch(ps.flap_point(i))
+					break
 		elif ps.phase == "seal":
-			var w: float = ps.box.size.x * PackingScreen.CELL
-			var a: Vector2 = ps.sp(PackingScreen.ORIGIN + Vector3(-w, 0, 0))
-			var b: Vector2 = ps.sp(PackingScreen.ORIGIN + Vector3(w, 0, 0))
-			for r: int in 3:
-				await swipe(a, b, 6)
-				await swipe(b, a, 6)
-			await wait(1.0)
+			var d: float = ps.box.size.y * PackingScreen.CELL / 2.0 + 0.2
+			var top := Vector3(0, ps.box_h, 0)
+			var a: Vector2 = ps.sp(PackingScreen.ORIGIN + top + Vector3(0, 0, -d))
+			var b: Vector2 = ps.sp(PackingScreen.ORIGIN + top + Vector3(0, 0, d))
+			await swipe(a, b, 8)
+			if ps.phase == "seal":
+				await swipe(b, a, 8)
+		elif ps.phase == "label":
+			if ps.box_i == 0 and ps.orders_done == 0 and shot_name != "":
+				await shot(shot_name + "_etiqueta")
+			for i: int in ps.label_opts.size():
+				if bool(ps.label_opts[i]["ok"]):
+					await tap_named("Label%d" % i)
+					break
+			await wait(0.9)
+
+
+## Juega una producción especial bien hecha, con toques reales.
+func play_special(s: SpecialScreen, shot_name: String = "") -> void:
+	var n: int = 0
+	var guard: int = 0
+	s.job.speed = 0.6
+	while not s.finished and guard < 40:
+		guard += 1
+		if not await until(func() -> bool: return not s.busy or s.finished, 5.0) or s.finished:
+			continue
+		n += 1
+		var first: bool = n == 1 and shot_name != ""
+		match s.game:
+			"balance":
+				var p: Vector2 = s.hold_b.get_global_rect().get_center()
+				var down: bool = false
+				var at: int = s.job.index
+				while not s.busy and s.job.index == at and not s.finished:
+					var want: bool = s.job.v + s.job.vel * 0.45 < s.job.center
+					if want != down:
+						_ev(want, p)
+						down = want
+					if first and s.job.t > 3.0:
+						first = false
+						await RenderingServer.frame_post_draw
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
+					await frames(1)
+				if down:
+					_ev(false, p)
+			"layers":
+				var p: Vector2 = s.hold_b.get_global_rect().get_center()
+				s.job.speed = 0.35
+				for i: int in 2:
+					await press(p)
+					await until(func() -> bool: return s.job.levels[i] >= s.job.marks[i] - 0.015, 20.0)
+					if first and i == 1:
+						await RenderingServer.frame_post_draw
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
+					await release(p)
+			"stack":
+				s.job.speed = 0.35
+				for i: int in SpecialJob.DROPS:
+					await until(func() -> bool: return s.hanging != null or s.busy, 3.0)
+					if s.busy:
+						break
+					await until(func() -> bool: return s.hanging == null or absf(s.hanging.position.x - s.last_x) < 0.12, 15.0)
+					if first and i == 1:
+						await RenderingServer.frame_post_draw
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
+					var p: Vector2 = s.hold_b.get_global_rect().get_center()
+					_ev(true, p)
+					_ev(false, p)
+					await frames(2)
+			"spin":
+				var c: Vector2 = s.sp(SpecialScreen.C + Vector3(0, 1.0 if s.id == "batido" else 0.1, 0))
+				var a: float = 0.0
+				var st: Transform2D = get_viewport().get_screen_transform()
+				_ev(true, c + Vector2.from_angle(a) * 200.0)
+				await frames(1)
+				var at: int = s.job.index
+				while not s.busy and s.job.index == at and not s.finished:
+					a += minf(get_process_delta_time(), 0.1) * TAU * 1.2
+					var e := InputEventScreenDrag.new()
+					e.position = st * (c + Vector2.from_angle(a) * 200.0)
+					Input.parse_input_event(e)
+					if first and s.job.turned > 3.5:
+						first = false
+						await RenderingServer.frame_post_draw
+						get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots_dir, shot_name])
+					await frames(1)
+				_ev(false, c)
+			"recipe":
+				for i: int in s.job.want.size():
+					var tb: Control = s.tools_row.get_child(s.job.want[i]) as Control
+					await touch(tb.get_global_rect().get_center())
+					await touch(s.sp(s.slot_pos[i]))
+					if first and i == s.job.want.size() / 2:
+						await shot(shot_name)
+			"jigsaw":
+				for i: int in s.parts.size():
+					var node: Node3D = s.parts[i]["node"]
+					while s.job.turns[i] % int(s.parts[i]["sym"]) != 0:
+						await touch(s.sp(node.position))
+						await wait(0.25)
+					if first and i == 2:
+						await shot(shot_name)
+					await swipe(s.sp(node.position), s.sp((s.parts[i]["target"] as Vector3) + Vector3(0, 0.3, 0)) + Vector2(0, 40), 6)
+		await wait(0.2)
 
 
 func play_loading(ls: LoadingScreen, shot_name: String = "") -> void:

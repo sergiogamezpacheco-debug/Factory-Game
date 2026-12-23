@@ -15,6 +15,8 @@ var type_id: String = "alimentacion"
 var time_left: float = 90.0
 ## Producto real de cada hueco del minijuego (Recepción y Empaquetado usan 4 huecos).
 var kinds: Array[int] = []
+## Producto elegido en Producción (-1 = lo que falte para los pedidos).
+var make_kind: int = -1
 var finished: bool = false
 ## Pausado mientras se pregunta si salir.
 var paused: bool = false
@@ -208,7 +210,7 @@ func end_game(reason: String) -> void:
 	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
 	again.name = "Again"
 	again.disabled = not can_retry()
-	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port or from_plant or from_rail else -1))
+	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port or from_plant or from_rail else -1, make_kind))
 	row.add_child(again)
 	col.add_child(row)
 
@@ -331,6 +333,22 @@ func model(kind: int) -> String:
 func liquid(kind: int) -> Color:
 	var p: Dictionary = product(kind)
 	return Color(str(p.get("liquid", p["color"])))
+
+
+## Medidor vertical: el nivel, la franja verde y la marca comparten el mismo carril redondeado.
+func draw_meter(c: Control, value: float, lo: float, hi: float, mark: float, col: Color) -> void:
+	c.draw_style_box(Kit.sb(Color("1b2a55"), 24, Color("0f1b3d"), 3, 0, 0), Rect2(Vector2.ZERO, c.size))
+	var r := Rect2(9, 9, c.size.x - 18, c.size.y - 18)
+	c.draw_style_box(Kit.sb(Color("31447a"), 16, Color.TRANSPARENT, 0, 0, 0), r)
+	var fh: float = clampf(value, 0.0, 1.0) * r.size.y
+	if fh >= 2.0:
+		c.draw_style_box(Kit.sb(col, int(minf(16.0, fh / 2.0)), Color.TRANSPARENT, 0, 0, 0), Rect2(r.position.x, r.end.y - fh, r.size.x, fh))
+	var y1: float = r.end.y - clampf(hi, 0.0, 1.0) * r.size.y
+	var y2: float = r.end.y - clampf(lo, 0.0, 1.0) * r.size.y
+	c.draw_rect(Rect2(r.position.x, y1, r.size.x, y2 - y1), Color(0.25, 1.0, 0.4, 0.5))
+	c.draw_rect(Rect2(r.position.x, y1, r.size.x, y2 - y1), Color("b8ffc4"), false, 2.0)
+	if mark >= 0.0:
+		c.draw_rect(Rect2(r.position.x, r.end.y - mark * r.size.y - 2.0, r.size.x, 4), Color.WHITE)
 
 
 func stars_text(n: int) -> String:

@@ -8,7 +8,7 @@ func section() -> String:
 
 
 func objective() -> String:
-	return "Carga el vagón: cada caja en la zona de su estación y el peso repartido"
+	return "Carga cada caja en la zona de su estación"
 
 
 func results() -> Dictionary:

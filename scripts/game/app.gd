@@ -133,7 +133,9 @@ func show_lab() -> void:
 
 
 ## uid < 0: modo práctica (sin efecto en la economía).
-func show_minigame(script: Script, uid: int = -1) -> void:
+## kind: producto elegido en Producción (-1 = lo que falte para los pedidos).
+func show_minigame(script: Script, uid: int = -1, kind: int = -1) -> void:
 	var s: MinigameScreen = script.new()
 	s.uid = uid
+	s.make_kind = kind
 	_open(s)

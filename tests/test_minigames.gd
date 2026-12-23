@@ -39,6 +39,56 @@ func _initialize() -> void:
 		f.finish("perfecto", "perfecto")
 	check(f.done() and f.good_total() == 3 and f.used == 4, "envasado completo")
 
+	# Pedidos que no caben en una caja
+	for total: int in [5, 16, 17, 25, 45, 70]:
+		var pl: Dictionary = PackingBox.plan(3, [total - total / 3, total / 3, 0, 0])
+		var sum: int = 0
+		var fit_ok: bool = true
+		for bx: PackingBox in pl["boxes"]:
+			sum += bx.area_needed()
+			fit_ok = fit_ok and bx.area_needed() > 0 and bx.area_needed() <= PackingBox.MAX_ROOM and bx.choose_box(bx.best_box())
+		check(fit_ok and sum * int(pl["unit"]) >= total and sum <= PackingBox.MAX_PIECES + 2, "pedido de %d: %d cajas de piezas de %d" % [total, (pl["boxes"] as Array).size(), int(pl["unit"])])
+	# Etiquetas: tres distintas y una sola correcta
+	var lr := RandomNumberGenerator.new()
+	for i: int in 30:
+		var ops: Array[Dictionary] = ParcelLabel.options(lr, {"client": "Bar Central", "city": "Madrid", "care": "frio", "box": 1, "boxes": 1 + i % 3}, ["Bar Central", "Tienda del barrio"])
+		var seen: Dictionary = {}
+		for l: Dictionary in ops:
+			seen["%s%s%s%d" % [l["client"], l["city"], l["care"], int(l["box"])]] = true
+		if ops.size() != 3 or seen.size() != 3 or ops.filter(func(l: Dictionary) -> bool: return bool(l["ok"])).size() != 1:
+			check(false, "etiquetas distintas con una correcta")
+	check(ParcelLabel.care("alimentacion", [0, 1]) == "frio" and ParcelLabel.care("alimentacion", [0]) == "fragil" and ParcelLabel.care("alimentacion", [2]) == "normal", "trato según el contenido")
+	# Producción especial
+	for tid: String in ["alimentacion", "golosinas", "jugueteria"]:
+		for pd: Dictionary in Catalog.products(tid):
+			if int(pd.get("level", 1)) > 1:
+				check(str(pd.get("game", "")) in SpecialJob.GAMES, "%s tiene minijuego propio" % pd["name"])
+	var sj := SpecialJob.new(1, "balance", 1)
+	while not sj.balance_done():
+		sj.balance_step(0.02, sj.v + sj.vel * 0.4 < sj.center)
+	check(sj.judge() != "mal", "templado: siguiendo la franja sale bien")
+	sj = SpecialJob.new(1, "balance", 1)
+	while not sj.balance_done():
+		sj.balance_step(0.02, true)
+	check(sj.finish() == "mal" and sj.done() and sj.rejects == 1 and sj.stars() == 1, "templado: sin soltar se quema")
+	sj = SpecialJob.new(1, "spin", 1)
+	while not sj.spin_done():
+		sj.spin_step(0.02, TAU * 1.2 * 0.02)
+	check(sj.judge() == "perfecto", "girar a buen ritmo")
+	sj = SpecialJob.new(1, "stack", 1)
+	check(sj.drop(0.05) == "perfecto" and sj.drop(0.3) == "bien" and not sj.stack_done() and sj.drop(0.9) == "mal" and sj.judge() == "mal", "soltar: si se cae, se pierde")
+	sj = SpecialJob.new(1, "recipe", 1, 6, 3)
+	for i: int in 6:
+		sj.put(i, sj.want[i])
+	check(sj.recipe_done() and sj.finish() == "perfecto" and sj.stars() == 3, "copiar la ficha")
+	sj = SpecialJob.new(1, "jigsaw", 1, 4)
+	sj.turns[0] = 1
+	check(sj.fit(0, true) == "gira" and sj.fit(1, false) == "sitio", "encajar: hay que girarla y acertar el sitio")
+	sj.turn(0)
+	sj.turn(0)
+	sj.turn(0)
+	check(sj.fit(0, true) == "ok", "encajar: girada entra")
+
 	# Empaquetado
 	var p := PackingBox.new(8)
 	var best: int = p.best_box()

@@ -128,7 +128,7 @@ func _section_card(s: String) -> Control:
 		col.add_child(Kit.text("Terminal nivel %d" % int(Railway.section_def(s)["level"]), 17, Color("5a648c")))
 	else:
 		col.add_child(Kit.text("%d/%d trabajadores" % [hired, (r["sections"][s] as Array).size()], 16, Color("5a648c")))
-		col.add_child(Kit.text("▶ JUGAR" if playable else ("Trabajando" if hired > 0 else "Contratar ▶"), 19, Color("d97a00") if playable else Color("2f74d8")))
+		col.add_child(Kit.text("▶ ENTRAR" if playable else ("Trabajando" if hired > 0 else "Contratar ▶"), 19, Color("d97a00") if playable else Color("2f74d8")))
 		Kit.tappable(card, open_section.bind(s))
 	card.add_child(col)
 	return card
@@ -224,7 +224,7 @@ func open_section(s: String) -> void:
 	if why != "":
 		col.add_child(_wrap("⛔ " + why, 19, Kit.RED))
 	var actions := Kit.hbox(12)
-	var play := Kit.button("JUGAR", Kit.ORANGE, 26, 200, 76)
+	var play := Kit.button("ENTRAR", Kit.ORANGE, 26, 200, 76)
 	play.name = "Play"
 	play.disabled = why != ""
 	play.pressed.connect(func() -> void: app.show_minigame(game_for(s), uid))

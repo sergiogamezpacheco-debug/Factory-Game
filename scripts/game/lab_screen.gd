@@ -53,12 +53,18 @@ func games(t: String) -> Array:
 			["Puerto seco", "Aduana", "Compara los papeles con el contenedor y sella o retén.", "paper", "customs"],
 		]
 	var prod: Array = PRODUCTION[t]
-	return [
+	var out: Array = [
 		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
 		["Producción", prod[0], prod[1], prod[2], prod[3]],
-		["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja los productos y precinta.", "open_box", "packing"],
+		["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja, cierra, precinta y pega la etiqueta correcta.", "open_box", "packing"],
 		["Expedición", "Cargar el camión", "Coloca cada caja en la zona de su parada y reparte el peso.", "truck", "loading"],
 	]
+	for k: int in Catalog.products(t).size():
+		if SpecialScreen.game_of(t, k) != "":
+			var p: Dictionary = Catalog.product(k, t)
+			var tx: Array = SpecialScreen.TEXTS[str(p["id"])]
+			out.append([p["name"], tx[0], tx[1], p["model"], "special_%d" % k, k])
+	return out
 
 
 func build() -> void:
@@ -81,6 +87,7 @@ func build() -> void:
 		tabs.add_child(tb)
 	col.add_child(tabs)
 	col.add_child(Kit.text("Práctica · %s" % ("puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
+	var list := Kit.vbox(12)
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)
@@ -99,9 +106,11 @@ func build() -> void:
 		var b := Kit.button("JUGAR", Kit.ORANGE, 24, 130, 70)
 		b.name = "Lab_" + str(g[4])
 		var id: String = g[4]
-		b.pressed.connect(func() -> void: app.show_minigame(script_for(id), -1))
+		var kind: int = int(g[5]) if g.size() > 5 else -1
+		b.pressed.connect(func() -> void: app.show_minigame(SpecialScreen if kind >= 0 else script_for(id), -1, kind))
 		row.add_child(b)
 		p.add_child(row)
-		col.add_child(p)
+		list.add_child(p)
+	col.add_child(Kit.scroll(list, screen_h() - 124.0 - 58.0 - 34.0 - 24.0 - 130.0))
 	Kit.place(ui, col, Vector2(20, 124), Vector2(680, 0))
 	nav(4)
