@@ -947,13 +947,21 @@ func finish_packing(stars: int) -> Dictionary:
 	return _reward(stars, [])
 
 
+## Prima por rapidez del último envío.
+var last_rush: int = 0
+
+
 ## Envía todos los pedidos preparados. Las estrellas de la carga reducen los daños.
 func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	var sent: int = 0
+	last_rush = 0
 	for i: int in range((f["orders"] as Array).size() - 1, -1, -1):
 		var o: Dictionary = f["orders"][i]
 		if bool(o["packed"]) and by_road(o):
-			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": order_value(f, o),
+			var value: int = order_value(f, o)
+			var prime: int = int(round(value * float(Catalog.data()["rush"]["bonus"]))) if rush_left(o) > 0.0 else 0
+			last_rush += prime
+			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": value + prime,
 					"eta": now() + float(logistics(f)["time"]), "xp": int(o["xp"]), "bonus": stars * 0.03})
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
@@ -963,14 +971,17 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 		Recycle.add_waste(self, f, "expedicion", sent)
 		stat("orders_" + str(f["type"]), sent)
 		Plant.add_wear(self, f, "expedicion", float(Plant.cfg()["wear"]["unit"]) * 2.0)
-		message.emit("%d pedido(s) en camino con %s" % [sent, logistics(f)["name"]])
+		message.emit("%d pedido(s) en camino con %s" % [sent, logistics(f)["name"]] + (" · prima por rapidez +%d" % last_rush if last_rush > 0 else ""))
 		changed.emit()
 	return sent
 
 
 func finish_loading(f: Dictionary, stars: int) -> Dictionary:
 	var sent: int = ship_packed(f, stars)
-	return _reward(stars, ["Pedidos enviados: %d" % sent])
+	var lines: Array = ["Pedidos enviados: %d" % sent]
+	if last_rush > 0:
+		lines.append("Prima por rapidez: +%d monedas" % last_rush)
+	return _reward(stars, lines)
 
 
 func _reward(stars: int, lines: Array) -> Dictionary:
@@ -1016,7 +1027,15 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 		o["export"] = true
 		o["unit_price"] = price * float(boat.get("export_bonus", 1.4))
 		o["xp"] = int(round((10 + total) * float(pc["export_xp"])))
+	else:
+		var ru: Dictionary = Catalog.data()["rush"]
+		o["rush"] = now() + float(ru["base"]) + float(ru["per_unit"]) * total
 	return o
+
+
+## Segundos que quedan para cobrar la prima por rapidez (0 = ya no hay; llegar tarde no se castiga).
+func rush_left(o: Dictionary) -> float:
+	return maxf(0.0, float(o.get("rush", 0.0)) - now()) if by_road(o) else 0.0
 
 
 func order_units(o: Dictionary) -> int:

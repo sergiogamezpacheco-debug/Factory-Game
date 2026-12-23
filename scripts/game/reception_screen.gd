@@ -38,8 +38,7 @@ func setup_world() -> void:
 		check = ReceptionCheck.new(randi(), today, 1, -1, 3, -1, with_expiry)
 	time_left = float(Catalog.data()["reception"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
-	Kit.m3("floor_tiles", self)
-	Kit.m3("back_wall", self, Vector3(0, 0, -10))
+	backdrop(-9.0)
 	Kit.m3("truck", self, Vector3(0, 0, -8.2), 1.0, PI / 2)
 	Kit.m3("conveyor", self, Vector3(0, 0, -2.4), 1.0, PI / 2)
 	Kit.box3(self, Vector3(1.6, 0.8, 1.4), Vector3(0, 0.4, 0.7), Color("8a94a8"))
@@ -51,7 +50,7 @@ func setup_world() -> void:
 	Kit.m3("worker_tablet", self, Vector3(2.1, 0, -2.3), 1.1, -0.6)
 	Kit.m3("forklift", self, Vector3(-5.6, 0, -4.5), 1.0, 0.8)
 	# Un poco más cerca que en v0.4 para distinguir bien el estado de cada caja.
-	cam = Kit.camera(self, Vector3(0, 9.8, 6.4), Vector3(0, 0, 0.55), 50.0)
+	cam = Kit.camera(self, Vector3(0, 9.8, 6.4), Vector3(0, 0, 0.55), 48.0)
 	for i: int in 3:
 		_spawn_box(i)
 
@@ -200,6 +199,7 @@ func _drop(p: Vector3) -> void:
 		tw.tween_callback(n.queue_free)
 	if good:
 		burst(n.position + Vector3(0, 0.6, 0), Color("fff26b"))
+		bounce(n)
 	_refresh()
 	tw.tween_callback(_advance)
 

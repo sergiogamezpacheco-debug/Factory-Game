@@ -2538,5 +2538,10 @@
    "golosinas": 10,
    "jugueteria": 2
   }
+ },
+ "rush": {
+  "bonus": 0.2,
+  "base": 240,
+  "per_unit": 10
  }
 }

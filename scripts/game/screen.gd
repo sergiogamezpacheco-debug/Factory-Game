@@ -193,12 +193,6 @@ func open_goals(tab: String = "diarias") -> void:
 							open_goals("logros")))
 			sc.add_child(list)
 			col.add_child(sc)
-	var close := Kit.button("CERRAR", Color("8d98b8"), 20, 200, 56)
-	close.name = "Close"
-	close.pressed.connect(func() -> void:
-		Kit.close_modals(ui)
-		refresh())
-	col.add_child(close)
 
 
 func _goal_row(text: String, prog: int, target: int, prize: String, done: bool, claimed: bool, claim: Callable) -> Control:
@@ -283,9 +277,6 @@ func open_settings() -> void:
 		Game.save()
 		toast("+50.000 monedas"))
 	col.add_child(mb)
-	var r := Kit.hbox(0)
-	r.add_child(_close_button())
-	col.add_child(r)
 
 
 func _chip(row: HBoxContainer, kind: String) -> Label:
@@ -306,7 +297,7 @@ func nav(active: int) -> void:
 	Kit.place(ui, bar, Vector2(0, screen_h() - 112), Vector2(720, 112))
 	var row := Kit.hbox(0)
 	bar.add_child(row)
-	var items: Array = [["tree", "MAPA"], ["station_red", "FÁBRICA"], ["box", "PEDIDOS"], ["rack", "CATÁLOGO"], ["drink_zumo", "MINIJUEGOS"]]
+	var items: Array = [["tree", "MAPA"], ["station_red", "FÁBRICA"], ["box", "PEDIDOS"], ["rack", "CONSTRUIR"], ["drink_zumo", "MINIJUEGOS"]]
 	for i: int in items.size():
 		var cell := Kit.panel(Color("5aa0ff") if i == active else Color(0, 0, 0, 0), 0, 0, 2)
 		(cell.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
@@ -328,7 +319,7 @@ func _nav_pressed(i: int) -> void:
 			if company.has_factory():
 				app.show_factory(app.factory_uid, "orders" if i == 2 else "")
 			else:
-				toast("Primero coloca una fábrica desde el CATÁLOGO del mapa")
+				toast("Primero coloca una fábrica con CONSTRUIR, en el mapa")
 		3:
 			app.show_map(true)
 		4:
@@ -389,10 +380,3 @@ func season_chip(group: String, pos: Vector2) -> Control:
 	p.add_child(Kit.text(label, 18, Kit.WHITE, 5))
 	Kit.place(ui, p, pos)
 	return p
-
-
-func _close_button() -> Button:
-	var b := Kit.button("CERRAR", Kit.BLUE, 24, 200, 64)
-	b.name = "Close"
-	b.pressed.connect(func() -> void: Kit.close_modals(ui))
-	return b

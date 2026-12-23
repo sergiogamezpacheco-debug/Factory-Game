@@ -99,8 +99,7 @@ func setup_world() -> void:
 	var slots: int = 4 if game == "jigsaw" or id == "muneca" else 6
 	job = SpecialJob.new(randi(), game, rounds, slots, (TOOLS[id] as Array).size() if TOOLS.has(id) else 3)
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
-	Kit.m3("floor_tiles", self)
-	Kit.m3("back_wall", self, Vector3(0, 0, -9))
+	backdrop()
 	for x: float in [-4.5, -1.5, 1.5, 4.5]:
 		Kit.m3("conveyor", self, Vector3(x, 0, -3.6))
 	var wide: bool = game in ["jigsaw", "recipe"]
@@ -109,9 +108,9 @@ func setup_world() -> void:
 	Kit.m3("worker_work", self, Vector3(-3.2, 0, -2.3), 1.2, 0.5)
 	Kit.m3("pallet", self, Vector3(3.9, 0, -1.2), 1.0)
 	if wide:
-		cam = Kit.camera(self, Vector3(0, 9.4, 6.6), Vector3(0, 0.6, 0.55), 46.0)
+		cam = Kit.camera(self, Vector3(0, 9.4, 6.6), Vector3(0, 0.6, 0.65), 41.0)
 	else:
-		cam = Kit.camera(self, Vector3(0, 5.6, 7.6), Vector3(0, 1.55, 0), 46.0)
+		cam = Kit.camera(self, Vector3(0, 5.6, 7.6), Vector3(0, 1.75, 0), 40.0)
 
 
 func setup_ui() -> void:
@@ -769,6 +768,7 @@ func _drop_part(i: int) -> void:
 		"ok":
 			n.create_tween().tween_property(n, "position", t, 0.12)
 			n.scale = Vector3.ONE
+			bounce(n)
 			Sfx.play("plop")
 			burst(t + Vector3(0, 0.4, 0), Color("fff26b"), 8)
 			_refresh()

@@ -19,6 +19,10 @@ const WATER_Y: float = MapScenery.WATER_Y
 
 var open_catalog_on_start: bool = false
 var world: Node3D
+var scenery: Node3D
+## Rótulos de interfaz sobre los edificios: siempre rectos y legibles; se esconden al alejar.
+var tags: Control
+const TAG_ZOOM: float = 46.0
 var buildings_node: Node3D
 var overlay_node: Node3D
 var highlight_node: Node3D
@@ -75,7 +79,8 @@ func build() -> void:
 	Kit.world(self, Color("a8dcff"), Color("c9d3e6"), Vector3(-55, -50, 0))
 	world = Node3D.new()
 	add_child(world)
-	world.add_child(MapScenery.instance())
+	scenery = MapScenery.instance()
+	world.add_child(scenery)
 	overlay_node = Node3D.new()
 	world.add_child(overlay_node)
 	highlight_node = Node3D.new()
@@ -91,13 +96,17 @@ func build() -> void:
 	rig.zmax = 70.0
 	rig.bounds = Rect2(-half(), -half(), half() * 2.0, half() * 2.0)
 	rig.on_tap = _tap
+	tags = Control.new()
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(tags)
+	rig.on_change = _layout_tags
 	rig.apply()
 	top_bar()
 	var t: float = company.now()
 	var chip := Kit.panel(Color("d9480f"), 16, 3, 6)
 	chip.add_child(Kit.text("%s · Alim. ×%.1f · Golos. ×%.1f · Jugu. ×%.1f" % [Seasons.name_at(t), Seasons.multiplier("food", t), Seasons.multiplier("candy", t), Seasons.multiplier("toys", t)], 18, Kit.WHITE, 5))
 	Kit.place(ui, chip, Vector2(14, 120))
-	catalog_b = Kit.button("CATÁLOGO", Kit.ORANGE, 30, 260, 88)
+	catalog_b = Kit.button("CONSTRUIR", Kit.ORANGE, 30, 260, 88)
 	catalog_b.name = "Catalog"
 	catalog_b.pressed.connect(open_catalog)
 	Kit.place(ui, catalog_b, Vector2(440, screen_h() - 220))
@@ -132,19 +141,24 @@ func refresh() -> void:
 	boat_node = null
 	for bd: Dictionary in company.buildings:
 		var n: Node3D = draw_building(buildings_node, bd)
+		for l: Node in n.find_children("*", "Label3D", true, false):
+			if (l as Label3D).billboard == BaseMaterial3D.BILLBOARD_ENABLED:
+				(l as Label3D).visible = false
 		if bd.has("quay"):
 			_draw_boat(bd, n)
 		if life != null:
 			life.decorate(bd, n)
 	if Railway.terminal(company).is_empty():
 		_draw_wasteland()
+	_draw_vacant()
 	_zone_overlays()
+	_build_tags()
 	if hint != null:
 		hint.queue_free()
 		hint = null
 	if not company.has_factory() and placing == "":
 		hint = Kit.panel(Kit.WHITE, 20, 5, 12)
-		var t := Kit.text("Tu polígono está vacío. Abre el CATÁLOGO o toca una parcela libre para construir tu primera fábrica.", 22, Kit.NAVY)
+		var t := Kit.text("Tu polígono está vacío. Pulsa CONSTRUIR o toca una parcela libre para construir tu primera fábrica.", 22, Kit.NAVY)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size = Vector2(600, 0)
 		hint.add_child(t)
@@ -169,6 +183,87 @@ func _draw_wasteland() -> void:
 	n.position = rect_center(company.plot_rect(pl))
 	n.rotation.y = MapScenery.face_rot(str(pl["face"]))
 	RailArt.wasteland(n, Vector2(company.plot_rect(pl).size) * cell_size())
+
+
+## Parcelas libres: hierba, matas y valla (dibujo pregenerado).
+func _draw_vacant() -> void:
+	for pl: Dictionary in _vacant():
+		if str(pl.get("kind", "")) in ["puerto", "tren"]:
+			continue
+		var n: Node3D = MapScenery.lot(_lot_size(pl))
+		buildings_node.add_child(n)
+		n.position = rect_center(company.plot_rect(pl))
+		n.rotation.y = MapScenery.face_rot(str(pl.get("face", "s")))
+
+
+func _lot_size(pl: Dictionary) -> Vector2i:
+	var s: Vector2i = company.plot_rect(pl).size
+	return Vector2i(s.y, s.x) if str(pl.get("face", "s")) in ["e", "w"] else s
+
+
+func _vacant() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for pl: Dictionary in company.plots():
+		if not company.buildings.any(func(b: Dictionary) -> bool: return str(b.get("plot", "")) == str(pl["id"])):
+			out.append(pl)
+	return out
+
+
+func _build_tags() -> void:
+	for c: Node in tags.get_children():
+		tags.remove_child(c)
+		c.queue_free()
+	var toward := Vector3(1, 0, 1)
+	for l: Node in scenery.find_children("*", "Label3D", true, false):
+		var lb := l as Label3D
+		if lb.text.length() > 3:
+			lb.visible = false
+			_add_tag(lb.text.left(1) + lb.text.substr(1).to_lower() if lb.text == lb.text.to_upper() else lb.text, lb.global_position, Color(1, 1, 1, 0.92), Kit.NAVY)
+	for b: Dictionary in company.buildings:
+		var t: String = str(Catalog.item(str(b["kind"]))["name"])
+		if b.has("factory"):
+			t += " · Nv %d" % int(b["factory"]["level"])
+		elif b.has("rail"):
+			t += " · Nv %d" % int(b["rail"]["level"])
+		_add_tag(t, rect_center(company.brect(b)) + toward * 3.6, Color(1, 1, 1, 0.92), Kit.NAVY)
+	for pl: Dictionary in _vacant():
+		if company.zone_open(str(pl["zone"])):
+			var from: int = _price_from(pl)
+			_add_tag("SE VENDE" + ("\ndesde %s" % fmt(from) if from > 0 else ""), rect_center(company.plot_rect(pl)), Color("d8432f"), Kit.WHITE)
+	for z: Dictionary in Catalog.data()["map"]["zones"]:
+		if not company.zone_open(str(z["id"])):
+			var lock := _add_tag("%s\nSe abre en el nivel %d" % [z["name"], int(z["level"])], rect_center(Company.rect_of(z["rects"][0])), Color("46507a"), Kit.WHITE)
+			lock.name = "ZoneLock_" + str(z["id"])
+			lock.set_meta("far", true)
+	_layout_tags()
+
+
+## Lo más barato que se puede levantar en una parcela.
+func _price_from(pl: Dictionary) -> int:
+	var best: int = 0
+	for it: Dictionary in Catalog.data()["factory_types"] + Catalog.data()["infra"]:
+		if company.unlocked(str(it["id"])) and company.fits(str(it["id"]), pl) and (best == 0 or int(it["cost"]) < best):
+			best = int(it["cost"])
+	return best
+
+
+func _add_tag(t: String, at: Vector3, bg: Color, ink: Color) -> Control:
+	var p := Kit.panel(bg, 12, 3, 5)
+	p.add_child(Kit.text(t, 18, ink))
+	p.set_meta("at", at)
+	tags.add_child(p)
+	return p
+
+
+func _layout_tags() -> void:
+	if tags == null:
+		return
+	for c: Node in tags.get_children():
+		var p := c as Control
+		p.visible = zoom <= TAG_ZOOM or p.has_meta("far")
+		var s: Vector2 = p.get_combined_minimum_size()
+		p.size = s
+		p.position = sp(p.get_meta("at")) - s / 2.0
 
 
 ## Dibuja un edificio en su parcela, mirando a la calle.
@@ -226,6 +321,7 @@ func _draw_factory(n: Node3D, bd: Dictionary, wd: Vector2) -> void:
 	body.position = Vector3(-1.7, 0.08, -1.2)
 	n.set_meta("body", body)
 	n.set_meta("wd", wd)
+	n.add_child(MapScenery.hedge(int(wd.x / cell_size()), wd.y))
 	var list: Array = Perks.annexes(id)
 	for i: int in list.size():
 		var slot := Node3D.new()
@@ -253,14 +349,7 @@ func _zone_overlays() -> void:
 		var rects: Array = z["rects"]
 		for r: Array in rects:
 			var rr := Company.rect_of(r)
-			Kit.box3(overlay_node, Vector3(rr.size.x * cell_size(), 0.06, rr.size.y * cell_size()), rect_center(rr) + Vector3(0, 0.12, 0), Color(0.25, 0.28, 0.38, 0.32), true)
-		var r0 := Company.rect_of(rects[0])
-		var l := Kit.label3(overlay_node, "%s\nSe abre en el nivel %d" % [z["name"], int(z["level"])], rect_center(r0) + Vector3(0, 5.0, 0), 130, Color("ffffff"))
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.outline_size = 26
-		l.outline_modulate = Color("1d2b5e")
-		l.no_depth_test = true
-		l.name = "ZoneLock_" + str(z["id"])
+			Kit.box3(overlay_node, Vector3(rr.size.x * cell_size(), 0.06, rr.size.y * cell_size()), rect_center(rr) + Vector3(0, 0.22, 0), Color(0.25, 0.28, 0.38, 0.32), true)
 
 
 func _process(delta: float) -> void:
@@ -340,7 +429,6 @@ func _open_plot(pl: Dictionary) -> void:
 	col.add_child(Kit.text("%s · %s" % [z["name"], _kind_name(str(pl.get("kind", "grande")))], 20, Color("5a648c")))
 	if not company.zone_open(str(pl["zone"])):
 		col.add_child(Kit.text("Distrito cerrado: se abre en el nivel %d" % int(z["level"]), 22, Kit.RED))
-		col.add_child(_close_button())
 		return
 	var list := Kit.vbox(8)
 	var any: bool = false
@@ -367,7 +455,6 @@ func _open_plot(pl: Dictionary) -> void:
 	if not any:
 		list.add_child(Kit.text("Aquí no cabe nada de lo que tienes disponible", 18, Color("5a648c")))
 	col.add_child(Kit.scroll(list, minf(minf(700.0, screen_h() - 460.0), list.get_child_count() * 82.0 + 4.0)))
-	col.add_child(_close_button())
 
 
 func _kind_name(kind: String) -> String:
@@ -386,7 +473,7 @@ func open_catalog(tab: String = "fabricas") -> void:
 	if placing != "":
 		_cancel()
 	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Catálogo")
+	var col := Kit.modal(ui, "Construir")
 	var tabs := Kit.hbox(8)
 	for tdef: Array in [["fabricas", "Fábricas"], ["infra", "Instalaciones"]]:
 		var tb := Kit.button(tdef[1], Kit.BLUE if tdef[0] == tab else Color("8d98b8"), 20, 290, 56)
@@ -407,9 +494,6 @@ func open_catalog(tab: String = "fabricas") -> void:
 	for it: Dictionary in items:
 		list.add_child(_catalog_card(it))
 	col.add_child(Kit.scroll(list, minf(820.0, screen_h() - 420.0)))
-	var r := Kit.hbox(0)
-	r.add_child(_close_button())
-	col.add_child(r)
 
 
 func _catalog_card(it: Dictionary) -> Control:
@@ -753,7 +837,6 @@ func _staff(f: Dictionary) -> Array[int]:
 ## Ventana con título, subtítulo y botones redondos de información y cerrar arriba a la derecha.
 func _sheet(title_t: String, sub: String, info_cb: Callable = Callable()) -> VBoxContainer:
 	var col := Kit.modal(ui, "")
-	(col.get_child(0) as Label).visible = false
 	var head := Kit.hbox(12)
 	var tv := Kit.vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -773,10 +856,7 @@ func _sheet(title_t: String, sub: String, info_cb: Callable = Callable()) -> VBo
 		ib.name = "Info"
 		ib.pressed.connect(info_cb)
 		head.add_child(ib)
-	var xb := Kit.button("✖", Kit.RED, 26, 64, 64)
-	xb.name = "Close"
-	xb.pressed.connect(func() -> void: Kit.close_modals(ui))
-	head.add_child(xb)
+	head.add_child(Kit.close_x(func() -> void: Kit.close_modals(ui)))
 	col.add_child(head)
 	return col
 

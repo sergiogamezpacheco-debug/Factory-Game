@@ -52,7 +52,7 @@ static func wasteland(n: Node3D, wd: Vector2) -> void:
 	for x: float in [-2.2, 2.2]:
 		box(n, Vector3(0.2, 1.6, 0.2), Vector3(x, 0, 0), Color("8b6b4a"))
 	box(n, Vector3(5.4, 1.7, 0.2), Vector3(0, 1.5, 0), Color("ffffff"))
-	_label(n, "EN VENTA", Vector3(0, 2.4, 0), 120)
+	_label(n, "EN VENTA", Vector3(0, 2.4, 0.12), 120)
 
 
 static func _containers(n: Node3D, x0: float, z0: float, cols: int, rows: int, h: int) -> void:

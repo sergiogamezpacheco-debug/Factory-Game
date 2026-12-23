@@ -85,7 +85,7 @@ func request_exit() -> void:
 	if paused:
 		return
 	paused = true
-	var col := Kit.modal(ui, "¿Salir del minijuego?")
+	var col := Kit.modal(ui, "¿Salir del minijuego?", 660.0, false)
 	var t := Kit.text(exit_note(), 22, Kit.NAVY)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(560, 0)
@@ -191,7 +191,7 @@ func end_game(reason: String) -> void:
 		Sfx.play("truck")
 	var r: Dictionary = results()
 	await get_tree().create_timer(0.7).timeout
-	var col := Kit.modal(ui, reason)
+	var col := Kit.modal(ui, reason, 660.0, false)
 	var stars := StarRow.new(56.0)
 	stars.filled = int(r["stars"])
 	col.add_child(stars)
@@ -257,7 +257,11 @@ func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
 		Sfx.play(themed_sfx())
 	Sfx.vibrate(25 if good else 70)
 	_streak = _streak + 1 if good else 0
+	if not good:
+		shake(0.09)
 	if _streak >= 3 and _streak % 3 == 0:
+		confetti(at)
+		shake(0.05)
 		Sfx.play("combo%d" % clampi(_streak / 3, 1, 3))
 	if perfect:
 		company.stat("perfects")
@@ -278,6 +282,77 @@ func float_text(t: String, good: bool, at: Vector2 = Vector2(360, 520)) -> void:
 	tw.parallel().tween_property(l, "position:y", l.position.y - 50, 0.9)
 	tw.tween_property(l, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(l.queue_free)
+
+
+## Pequeña sacudida de cámara.
+func shake(amount: float) -> void:
+	if cam == null:
+		return
+	var tw := cam.create_tween()
+	for i: int in 4:
+		var k: float = amount * (1.0 - i / 4.0)
+		tw.tween_property(cam, "h_offset", k if i % 2 == 0 else -k, 0.035)
+	tw.tween_property(cam, "h_offset", 0.0, 0.035)
+
+
+## La pieza se aplasta y rebota al encajar.
+func bounce(n: Node3D) -> void:
+	var s: Vector3 = n.scale
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector3(s.x * 1.18, s.y * 0.72, s.z * 1.18), 0.07)
+	tw.tween_property(n, "scale", s, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Confeti en las rachas de 3 aciertos.
+func confetti(at: Vector2) -> void:
+	for col: Color in [Color("ffd21f"), Color("ff5f8f"), Color("4aa8ff"), Color("3cdc6a")]:
+		var p := CPUParticles2D.new()
+		p.amount = 9
+		p.lifetime = 1.0
+		p.one_shot = true
+		p.explosiveness = 0.95
+		p.direction = Vector2(0, -1)
+		p.spread = 65.0
+		p.initial_velocity_min = 260.0
+		p.initial_velocity_max = 520.0
+		p.gravity = Vector2(0, 900)
+		p.angular_velocity_min = -400.0
+		p.angular_velocity_max = 400.0
+		p.scale_amount_min = 7.0
+		p.scale_amount_max = 13.0
+		p.color = col
+		p.position = at
+		ui.add_child(p)
+		p.emitting = true
+		get_tree().create_timer(1.4).timeout.connect(p.queue_free)
+
+
+## Fondo de cada fábrica: [suelo, juntas, pared, zócalo, balda].
+const BACKDROPS: Dictionary = {
+	"alimentacion": ["9db8c6", "7f9cac", "cfe3ea", "4f8fa6", "8a98ad"],
+	"golosinas": ["c98f63", "a8714a", "f3c6d8", "b86a92", "a8713c"],
+	"jugueteria": ["d9a866", "b98544", "ffe2a6", "5a86c9", "a8713c"],
+}
+
+
+## Suelo y pared con baldas de la fábrica. Con `wall_z` >= 0 solo pone el suelo.
+func backdrop(wall_z: float = -5.6) -> void:
+	var c: Array = BACKDROPS.get(type_id, ["9aa8c4", "8291b0", "d8dfec", "6f7f9f", "8a98ad"])
+	Build.slab(self, Vector3(34, 0.1, 30), Vector3(0, -0.1, 0), Color(str(c[0])))
+	for x: int in range(-13, 14):
+		Kit.box3(self, Vector3(0.05, 0.012, 30), Vector3(x * 1.25, 0.002, 0), Color(str(c[1])))
+	if type_id == "alimentacion":
+		for z: int in range(-6, 12):
+			Kit.box3(self, Vector3(34, 0.012, 0.05), Vector3(0, 0.002, z * 1.25), Color(str(c[1])))
+	if wall_z >= 0.0:
+		return
+	Build.slab(self, Vector3(34, 6.0, 0.3), Vector3(0, 0, wall_z), Color(str(c[2])))
+	Build.slab(self, Vector3(34, 1.5, 0.36), Vector3(0, 0, wall_z), Color(str(c[3])))
+	for i: int in 3:
+		var x: float = (i - 1) * 3.7
+		Build.slab(self, Vector3(3.1, 0.14, 0.9), Vector3(x, 2.5, wall_z + 0.55), Color(str(c[4])))
+		for j: int in 4:
+			Kit.m3(str(Catalog.product((i * 3 + j) % Catalog.products(type_id).size(), type_id)["model"]), self, Vector3(x - 1.1 + j * 0.73, 2.64, wall_z + 0.6), 1.25, 0.3 * j)
 
 
 

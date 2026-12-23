@@ -229,7 +229,6 @@ func open_section(s: String) -> void:
 	play.disabled = why != ""
 	play.pressed.connect(func() -> void: app.show_minigame(game_for(s), uid))
 	actions.add_child(play)
-	actions.add_child(_close_button())
 	col.add_child(actions)
 
 
@@ -257,7 +256,6 @@ func open_agency(s: String, i: int) -> void:
 		row.add_child(h)
 		pn.add_child(row)
 		col.add_child(pn)
-	col.add_child(_close_button())
 
 
 func open_bulk() -> void:
@@ -287,7 +285,6 @@ func open_bulk() -> void:
 		col.add_child(pn)
 	if company.factories().is_empty():
 		col.add_child(Kit.text("Todavía no tienes fábricas", 20, Kit.NAVY))
-	col.add_child(_close_button())
 
 
 func open_modules() -> void:
@@ -316,7 +313,6 @@ func open_modules() -> void:
 		row.add_child(h)
 		pn.add_child(row)
 		col.add_child(pn)
-	col.add_child(_close_button())
 
 
 func open_upgrade() -> void:
@@ -352,5 +348,4 @@ func open_upgrade() -> void:
 			Sfx.vibrate(40)
 			app.show_rail(uid))
 		row.add_child(up)
-	row.add_child(_close_button())
 	col.add_child(row)

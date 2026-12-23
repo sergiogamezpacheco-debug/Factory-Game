@@ -71,6 +71,18 @@ func _initialize() -> void:
 	c.tick(0.01)
 	check(c.coins > coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
 
+	# Prima por rapidez: +20 % antes de su hora, sin castigo después
+	var cru := Company.create()
+	var fru: Dictionary = cru.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
+	var got: Array[int] = []
+	for late: bool in [false, true]:
+		fru["shipments"] = []
+		fru["orders"] = [{"client": "Kiosco", "need": [6, 4, 0, 0], "unit_price": 7.0, "xp": 20, "packed": true, "rush": cru.now() + (-5.0 if late else 60.0)}]
+		cru.ship_packed(fru, 3)
+		got.append(int(fru["shipments"][0]["value"]))
+	check(got[0] == int(round(got[1] * 1.2)) and got[1] > 0, "prima por rapidez +20 %% y tarde sin castigo (%d / %d)" % got)
+	check(cru.new_order(fru).has("rush"), "los pedidos nuevos llevan hora de prima")
+
 	# Envío parcial: con parte de un pedido se puede empaquetar
 	var cpar := Company.create()
 	var bpar: Dictionary = cpar.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")

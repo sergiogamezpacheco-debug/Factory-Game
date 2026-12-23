@@ -10,6 +10,10 @@ extends RefCounted
 const BAKED: String = "res://assets/maps/mapa.scn"
 const MARGIN: int = 30
 const WATER_Y: float = -0.42
+const GRASS := Color("5a9a4b")
+## Parcelas vacías y setos ya horneados (tools/bake_map.tscn).
+const LOTS: String = "res://assets/maps/solar_%dx%d.scn"
+const HEDGE: String = "res://assets/maps/seto_%d.scn"
 
 var root: Node3D
 var m: Dictionary
@@ -51,7 +55,7 @@ func build() -> Node3D:
 	_ground()
 	for z: Dictionary in m["zones"]:
 		for r: Array in z["rects"]:
-			box(root, Vector3(float(r[2]) * cell, 0.04, float(r[3]) * cell), rcenter(r) + Vector3(0, -0.02, 0), Color(str(z["color"])))
+			box(root, Vector3(float(r[2]) * cell, 0.04, float(r[3]) * cell), rcenter(r) + Vector3(0, -0.02, 0), Color(str(z["color"])).lerp(GRASS, 0.6))
 	_roads()
 	_rails()
 	for pl: Dictionary in m["plots"]:
@@ -76,6 +80,7 @@ func build() -> Node3D:
 		trees(t, 1.6, 0.9)
 	for side: Array in [[-MARGIN, -MARGIN, MARGIN - 1, sea_y + MARGIN], [n + 1, -MARGIN, MARGIN - 1, sea_y + MARGIN], [-1, -MARGIN, n + 2, MARGIN - 5]]:
 		trees(side, 2.2, 1.15, 0.9)
+	_lamps()
 	_city()
 	_multi("tree", _trees)
 	_multi("bush", _bushes)
@@ -137,20 +142,7 @@ func trees(r: Array, step: float = 1.6, s: float = 0.9, jitter: float = 0.3) -> 
 func _multi(model: String, xf: Array[Transform3D]) -> void:
 	if xf.is_empty():
 		return
-	var src: Node3D = (load("res://assets/models/v2/%s.glb" % model) as PackedScene).instantiate()
-	var mesh: Mesh = MeshBaker.model_mesh(src)
-	src.free()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xf.size()
-	for i: int in xf.size():
-		mm.set_instance_transform(i, xf[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Multi_" + model
-	mi.multimesh = mm
-	mi.material_override = Kit.mat()
-	root.add_child(mi)
+	Kit.multi(root, model, xf).name = "Multi_" + model
 
 
 ## Rectángulos que tocan el borde se alargan fuera del mapa (autovía y vías que llegan de lejos).
@@ -173,7 +165,7 @@ func _extend(r: Array) -> Array:
 func _ground() -> void:
 	var span: float = (n + MARGIN * 2) * cell
 	var land_d: float = (sea_y + MARGIN) * cell
-	box(root, Vector3(span, 0.6, land_d), Vector3(0, -0.6, (sea_y - MARGIN) * cell / 2.0 - n / 2.0 * cell), Color("88cf62"))
+	box(root, Vector3(span, 0.6, land_d), Vector3(0, -0.6, (sea_y - MARGIN) * cell / 2.0 - n / 2.0 * cell), GRASS)
 	var sea_d: float = (n - sea_y + MARGIN) * cell
 	var sea := box(root, Vector3(span, 0.1, sea_d), Vector3(0, WATER_Y - 0.1, ((sea_y + n + MARGIN) / 2.0 - n / 2.0) * cell), Color("3aa0e6"))
 	sea.name = "Sea"
@@ -286,13 +278,110 @@ func _pad(pl: Dictionary) -> void:
 	for i: int in int(wd.y / 1.0):
 		for xx: float in [-wd.x / 2.0 + 0.35, wd.x / 2.0 - 0.35]:
 			box(nd, Vector3(0.1, 0.03, 0.5), Vector3(xx, 0.06, -wd.y / 2.0 + 0.6 + i * 1.0), Color("ffffff"))
-	var sign := Node3D.new()
-	nd.add_child(sign)
-	sign.position = Vector3(wd.x / 2.0 - 0.9, 0, wd.y / 2.0 - 0.6)
-	box(sign, Vector3(0.08, 1.2, 0.08), Vector3.ZERO, Color("8a5a2b"))
-	box(sign, Vector3(1.1, 0.7, 0.06), Vector3(0, 1.0, 0), Color("ffffff"))
-	var t := Kit.label3(sign, str(pl["id"]), Vector3(0, 1.35, 0.05), 60, Color("1d2b5e"))
-	t.outline_size = 0
+
+
+## Farolas en la acera de cada parcela; de noche se enciende la bombilla y su charco de luz.
+func _lamps() -> void:
+	var at: Array[Vector3] = []
+	for pl: Dictionary in m["plots"]:
+		if str(pl.get("kind", "")) in ["puerto", "tren"]:
+			continue
+		var r: Array = pl["r"]
+		var face: String = str(pl.get("face", "s"))
+		var s: Vector2 = rsize(r)
+		var wd: Vector2 = Vector2(s.y, s.x) if face in ["e", "w"] else s
+		for x: float in [-wd.x / 2.0, wd.x / 2.0]:
+			var p: Vector3 = rcenter(r) + Vector3(x, 0, wd.y / 2.0 + 0.2).rotated(Vector3.UP, face_rot(face))
+			if at.all(func(q: Vector3) -> bool: return q.distance_to(p) > 1.5):
+				at.append(p)
+	var bulbs: Array[Transform3D] = []
+	var pools: Array[Transform3D] = []
+	for p: Vector3 in at:
+		Build.cyl(root, 0.08, 2.6, p, Color("4b566e"), -1.0, 6)
+		box(root, Vector3(0.9, 0.1, 0.16), p + Vector3(0, 2.6, 0), Color("4b566e"))
+		for sx: float in [-0.35, 0.35]:
+			box(root, Vector3(0.3, 0.08, 0.2), p + Vector3(sx, 2.52, 0), Color("e9edf5"))
+			bulbs.append(Transform3D(Basis(), p + Vector3(sx, 2.54, 0)))
+		pools.append(Transform3D(Basis(), p + Vector3(0, 0.2, 0)))
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.34, 0.12, 0.24)
+	var on := StandardMaterial3D.new()
+	on.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	on.albedo_color = Color("ffe9a0")
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(5.0, 5.0)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var gt := GradientTexture2D.new()
+	gt.width = 64
+	gt.height = 64
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.gradient = Gradient.new()
+	gt.gradient.colors = PackedColorArray([Color(1.0, 0.82, 0.45, 0.55), Color(1.0, 0.82, 0.45, 0.0)])
+	glow.albedo_texture = gt
+	for e: Array in [[bm, bulbs, on], [pm, pools, glow]]:
+		var mi: MultiMeshInstance3D = Kit.multi_mesh(root, e[0], e[1], e[2])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		mi.add_to_group("night_light", true)
+
+
+## Parcela vacía ya dibujada (tamaño en casillas, con la calle delante).
+static func lot(s: Vector2i) -> Node3D:
+	var path: String = LOTS % [s.x, s.y]
+	return (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else build_lot(s)
+
+
+## Seto del fondo de una parcela ocupada.
+static func hedge(w: int, depth: float) -> Node3D:
+	var path: String = HEDGE % w
+	var n: Node3D = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else build_hedge(w)
+	n.position.z = -depth / 2.0 + 0.4
+	return n
+
+
+static func build_hedge(w: int) -> Node3D:
+	var n := Node3D.new()
+	var wd: float = w * float(Catalog.data()["map"]["cell"])
+	for i: int in int(wd / 1.1):
+		Kit.m3("bush", n, Vector3(-wd / 2.0 + 0.8 + i * 1.1, 0.05, 0), 0.6, i * 1.7)
+	return n
+
+
+static func build_lot(s: Vector2i) -> Node3D:
+	var n := Node3D.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = s.x * 31 + s.y
+	var wd := Vector2(s) * float(Catalog.data()["map"]["cell"])
+	Build.slab(n, Vector3(wd.x - 0.3, 0.05, wd.y - 0.3), Vector3(0, 0.06, 0), Color("6ea650"))
+	for i: int in int(wd.x * wd.y / 20.0):
+		var d: MeshInstance3D = Build.cyl(n, r.randf_range(0.5, 1.4), 0.02, Vector3(r.randf_range(-0.4, 0.4) * wd.x, 0.105 + (i % 6) * 0.002, r.randf_range(-0.36, 0.36) * wd.y), [Color("5f9742"), Color("7cb457"), Color("c4a566")][i % 3], -1.0, 14)
+		d.scale = Vector3(1, 1, 0.7)
+		d.rotation.y = r.randf() * TAU
+	for i: int in int(wd.x * wd.y / 16.0):
+		var p := Vector3(r.randf_range(-0.42, 0.42) * wd.x, 0.1, r.randf_range(-0.4, 0.4) * wd.y)
+		Kit.m3("bush" if i % 4 else "tree", n, p, r.randf_range(0.35, 0.6) if i % 4 else 0.7, i)
+	# Valla de madera con la entrada abierta hacia la calle
+	var step: float = 1.6
+	for side: Array in [[Vector3(0, 0, -wd.y / 2.0 + 0.35), wd.x, 0.0, false], [Vector3(0, 0, wd.y / 2.0 - 0.35), wd.x, 0.0, true], [Vector3(-wd.x / 2.0 + 0.35, 0, 0), wd.y, PI / 2.0, false], [Vector3(wd.x / 2.0 - 0.35, 0, 0), wd.y, PI / 2.0, false]]:
+		var f := Node3D.new()
+		n.add_child(f)
+		f.position = side[0]
+		f.rotation.y = side[2]
+		var length: float = float(side[1]) - 0.7
+		var k: int = int(length / step)
+		for i: int in k + 1:
+			var x: float = -length / 2.0 + i * length / k
+			var gate: bool = bool(side[3]) and absf(x + length / k / 2.0) < 1.3
+			Build.slab(f, Vector3(0.12, 0.65, 0.12), Vector3(x, 0.08, 0), Color("a8713c"))
+			if i < k and not gate:
+				for y: float in [0.3, 0.54]:
+					Build.slab(f, Vector3(length / k, 0.08, 0.05), Vector3(x + length / k / 2.0, y, 0), Color("c98b4e"))
+	return n
 
 
 func _park(nd: Node3D, wd: Vector2) -> void:

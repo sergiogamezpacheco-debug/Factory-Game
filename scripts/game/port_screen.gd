@@ -334,7 +334,6 @@ func open_section(s: String) -> void:
 			company.changed.emit()
 			open_section(s))
 		col.add_child(tb)
-	actions.add_child(_close_button())
 	col.add_child(actions)
 
 
@@ -364,9 +363,6 @@ func open_agency(s: String, i: int) -> void:
 		row.add_child(h)
 		pn.add_child(row)
 		col.add_child(pn)
-	var r := Kit.hbox(0)
-	r.add_child(_close_button())
-	col.add_child(r)
 
 
 func open_boats() -> void:
@@ -423,9 +419,6 @@ func open_boats() -> void:
 		pn.add_child(row)
 		list.add_child(pn)
 	col.add_child(Kit.scroll(list, minf(820.0, screen_h() - 420.0)))
-	var r := Kit.hbox(0)
-	r.add_child(_close_button())
-	col.add_child(r)
 
 
 func open_upgrade() -> void:
@@ -449,5 +442,4 @@ func open_upgrade() -> void:
 			Harbor.upgrade(company, p)
 			app.show_port(uid))
 		row.add_child(up)
-	row.add_child(_close_button())
 	col.add_child(row)

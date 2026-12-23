@@ -249,6 +249,7 @@ static func new_order(c: Company, f: Dictionary) -> Dictionary:
 	for k: int in (o["need"] as Array).size():
 		o["need"][k] = int(round(int(o["need"][k]) * size))
 	var intl: bool = int(r["level"]) >= 4 and c.rng.randf() < float(cfg()["intl_share"])
+	o.erase("rush")
 	o["rail"] = true
 	o["intl"] = intl
 	o["unit_price"] = float(o["unit_price"]) * float(cfg()["intl_price"] if intl else cfg()["order_price"])

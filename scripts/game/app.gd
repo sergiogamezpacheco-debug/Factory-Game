@@ -61,7 +61,7 @@ func back() -> void:
 
 
 func _ask_quit() -> void:
-	var col := Kit.modal(screen.ui, "¿Salir de Sort Factory?")
+	var col := Kit.modal(screen.ui, "¿Salir de Sort Factory?", 660.0, false)
 	col.add_child(Kit.text("Tu partida se guarda.", 22, Kit.NAVY))
 	var row := Kit.hbox(14)
 	var stay := Kit.button("SEGUIR", Kit.GREEN, 24, 220, 76)

@@ -22,7 +22,25 @@ func _ready() -> void:
 			verts += ((c as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0) if ((c as MeshInstance3D).mesh as ArrayMesh).get_surface_count() > 0 else 0
 	print("BAKE %s: %d nodos -> %d nodos, %d vértices, %d ms (error %d)" % [path, nodes, baked.get_child_count(), verts, Time.get_ticks_msec() - t0, err])
 	baked.free()
+	# Parcelas vacías y seto: una malla por tamaño
+	var sizes: Dictionary = {}
+	for pl: Dictionary in Catalog.data()["map"]["plots"]:
+		var r: Array = pl["r"]
+		sizes[Vector2i(int(r[3]), int(r[2])) if str(pl.get("face", "s")) in ["e", "w"] else Vector2i(int(r[2]), int(r[3]))] = true
+	for s: Vector2i in sizes:
+		_save(MapScenery.build_lot(s), MapScenery.LOTS % [s.x, s.y])
+	_save(MapScenery.build_hedge(8), MapScenery.HEDGE % 8)
 	get_tree().quit()
+
+
+func _save(src: Node3D, path: String) -> void:
+	add_child(src)
+	var n: Node3D = MeshBaker.bake(src)
+	src.queue_free()
+	_own(n, n)
+	var ps := PackedScene.new()
+	print("BAKE %s (error %d)" % [path, maxi(ps.pack(n), ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS))])
+	n.free()
 
 
 func _own(n: Node, owner_node: Node) -> void:

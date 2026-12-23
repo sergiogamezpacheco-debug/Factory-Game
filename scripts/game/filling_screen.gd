@@ -42,8 +42,7 @@ func setup_world() -> void:
 	line = FillingLine.new(randi(), maxi(bottles, 1), line_kinds())
 	time_left = float(Catalog.data()["filling"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
-	Kit.m3("floor_tiles", self)
-	Kit.m3("back_wall", self, Vector3(0, 0, -9))
+	backdrop()
 	for x: float in [-3.0, 0.0, 3.0]:
 		Kit.m3("conveyor", self, Vector3(x, 0, 0))
 	# Llenadora
@@ -62,7 +61,7 @@ func setup_world() -> void:
 	Kit.m3("wheelie_red", self, Vector3(3.6, 0, 2.6), 1.2)
 	Kit.m3("worker_work", self, Vector3(-4.6, 0, 1.6), 1.1, 0.6)
 	Kit.m3("pallet_stack", self, Vector3(-6.0, 0, -3.5), 1.0)
-	cam = Kit.camera(self, Vector3(0.4, 6.0, 7.4), Vector3(0.4, 1.4, 0.2), 52.0)
+	cam = Kit.camera(self, Vector3(0.4, 6.0, 7.4), Vector3(0.4, 1.6, 0.2), 47.0)
 	_new_bottle()
 
 

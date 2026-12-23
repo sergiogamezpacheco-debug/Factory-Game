@@ -616,7 +616,7 @@ func update_daytime() -> void:
 		var v: Array = {
 			"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
 			"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
-			"dia": [Color("a8dcff"), Color("c9d3e6"), 0.4, Color("fff4e0"), 0.74, 0.16],
+			"dia": [Color("a8dcff"), Color("b9c8ee"), 0.42, Color("ffe9c4"), 0.72, 0.1],
 		}[ph]
 		env.background_color = v[0]
 		env.ambient_light_color = v[1]

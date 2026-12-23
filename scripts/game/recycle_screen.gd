@@ -199,4 +199,3 @@ func open_external() -> void:
 		pn.add_child(row)
 		col.add_child(pn)
 	col.add_child(Kit.text("Residuos de jugadores: disponible con el modo online", 17, Color("5a648c")))
-	col.add_child(_close_button())

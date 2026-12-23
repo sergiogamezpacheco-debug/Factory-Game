@@ -30,7 +30,7 @@ func setup_world() -> void:
 	load = TruckLoad.new(randi())
 	time_left = float(Catalog.data()["loading"]["time"])
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
-	Kit.m3("floor_tiles", self)
+	backdrop(1.0)
 	var L: float = TruckLoad.ROWS * CD
 	var W: float = TruckLoad.COLS * CW
 	Kit.box3(self, Vector3(W + 0.4, 0.3, L + 0.4), Vector3(0, 0.15, 0), Color("5d6679"))
@@ -50,7 +50,7 @@ func setup_world() -> void:
 	Kit.box3(self, Vector3(6.0, 0.3, 2.0), Vector3(0, 0.15, QUEUE_Z), Color("8a94a8"))
 	Kit.m3("worker_cheer", self, Vector3(3.0, 0, 3.8), 1.1, -0.4)
 	Kit.m3("forklift", self, Vector3(-3.4, 0, 4.0), 1.0, 0.6)
-	cam = Kit.camera(self, Vector3(0, 13.0, 7.5), Vector3(0, 0, 0.9), 46.0)
+	cam = Kit.camera(self, Vector3(0, 13.0, 7.5), Vector3(0, 0, 0.9), 43.0)
 	for i: int in 3:
 		_spawn(i)
 

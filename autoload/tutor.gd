@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const DONE: int = 99
 const STEPS: Array = [
-	["¡Bienvenido a SORT FACTORY! Vamos a montar tu primera fábrica. Abre el CATÁLOGO.", ["Catalog"]],
+	["¡Bienvenido a SORT FACTORY! Vamos a montar tu primera fábrica. Pulsa CONSTRUIR.", ["Catalog"]],
 	["Elige ALIMENTACIÓN: es la más rápida para empezar. Pulsa CONSTRUIR.", ["Place_alimentacion"]],
 	["Las parcelas libres brillan en verde. Toca la que quieras (ya hay una elegida) y pulsa CONSTRUIR.", ["Confirm"]],
 	["Elige proveedor y después empresa de logística: más barato o más fiable, tú decides.", []],

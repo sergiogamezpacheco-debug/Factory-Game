@@ -7,7 +7,7 @@ const CELL: float = 0.95
 const ORIGIN := Vector3(0, 0.95, -0.3)
 const SLOTS: Array[float] = [-2.5, -0.85, 0.85, 2.5]
 const BELT_Z: float = 3.3
-const BIN := Vector3(4.4, 0, 2.0)
+const BIN := Vector3(3.7, 0, 1.9)
 const WALL: float = 0.7
 const KRAFT := Color("b98a5e")
 
@@ -84,8 +84,7 @@ func setup_world() -> void:
 	else:
 		boxes_total = orders_target
 	Kit.world(self, Color("9fb4d6"), Color("d4dcf0"))
-	Kit.m3("floor_tiles", self)
-	Kit.m3("back_wall", self, Vector3(0, 0, -9))
+	backdrop()
 	Kit.box3(self, Vector3(5.4, 0.85, 4.6), Vector3(0, 0.42, -0.3), Color("8a94a8"))
 	Kit.box3(self, Vector3(5.5, 0.08, 4.7), Vector3(0, 0.88, -0.3), Color("d3d9e4"))
 	for x: float in [-3.0, 0.0, 3.0]:
@@ -94,7 +93,7 @@ func setup_world() -> void:
 	roll = Kit.m3("tape_roll", self, Vector3(-3.4, 0.92, -1.8), 1.0)
 	Kit.m3("arm_yellow", self, Vector3(-4.6, 0, -1.0), 1.0, 0.4)
 	Kit.m3("pallet_stack", self, Vector3(4.8, 0, -3.0), 1.0)
-	cam = Kit.camera(self, Vector3(0, 10.5, 8.4), Vector3(0, 0.4, 0.6), 50.0)
+	cam = Kit.camera(self, Vector3(0, 10.5, 8.4), Vector3(0, 0.4, 0.75), 46.0)
 	ghosts = Node3D.new()
 	add_child(ghosts)
 	_new_order()
@@ -399,6 +398,9 @@ func _drop(i: int, p: Vector3) -> void:
 		n.reparent(carton)
 		n.set_meta("piece", k)
 		n.create_tween().tween_property(n, "global_position", _cell_center(cell, s), 0.12)
+		get_tree().create_timer(0.13).timeout.connect(func() -> void:
+			if is_instance_valid(n):
+				bounce(n))
 		burst(_cell_center(cell, s) + Vector3(0, 0.5, 0), Color("fff26b"), 6)
 		slots[i] = null
 		_fill_slots()

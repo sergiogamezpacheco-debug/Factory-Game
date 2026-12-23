@@ -11,6 +11,9 @@ const CREAM := Color("fff8ec")
 const WHITE := Color("ffffff")
 const RED := Color("ef3b4a")
 
+## Tamaño mínimo de letra: por debajo no se lee bien en un móvil.
+const MIN_TEXT: int = 18
+
 static var _font: Font
 static var _mat: StandardMaterial3D
 static var _glow: StandardMaterial3D
@@ -85,36 +88,88 @@ static func label3(parent: Node, text: String, pos: Vector3, size: int = 64, col
 	return l
 
 
-static func world(parent: Node, bg: Color, ambient: Color, sun_dir: Vector3 = Vector3(-52, -35, 0)) -> void:
+static func world(parent: Node, bg: Color, ambient: Color, sun_dir: Vector3 = Vector3(-46, -28, 0)) -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = bg
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = ambient
-	env.ambient_light_energy = 0.5
+	# La suma de luces se queda en 1 para que los claros no se quemen; las sombras tiran a azul
+	env.ambient_light_color = ambient.lerp(Color("b9c8ee"), 0.8)
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.9
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.04
 	we.environment = env
 	parent.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = sun_dir
-	sun.light_color = Color("fff4e0")
-	sun.light_energy = 0.88
+	sun.light_color = Color("ffe9c4")
+	sun.light_energy = 0.8
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.5
-	sun.shadow_blur = 1.5
+	sun.shadow_opacity = 0.75
+	sun.shadow_blur = 2.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 45.0
 	parent.add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-30, 150, 0)
 	fill.light_color = Color("cfe0ff")
-	fill.light_energy = 0.3
+	fill.light_energy = 0.1
 	parent.add_child(fill)
+
+
+static var _mesh_cache: Dictionary = {}
+
+
+## Muchas copias de un modelo en una sola llamada de dibujo (matas, árboles, farolas…).
+static func multi(parent: Node, model: String, xf: Array[Transform3D]) -> MultiMeshInstance3D:
+	if not _mesh_cache.has(model):
+		var src: Node3D = (load("res://assets/models/v2/%s.glb" % model) as PackedScene).instantiate()
+		_mesh_cache[model] = MeshBaker.model_mesh(src)
+		src.free()
+	return multi_mesh(parent, _mesh_cache[model], xf, mat())
+
+
+static func multi_mesh(parent: Node, mesh: Mesh, xf: Array[Transform3D], material: Material) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xf.size()
+	for i: int in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = material
+	parent.add_child(mi)
+	return mi
+
+
+static var _shadow_mat: StandardMaterial3D
+
+
+## Sombra de contacto: mancha suave en el suelo, bajo máquinas y muebles.
+static func shadow(parent: Node, pos: Vector3, size: Vector2) -> void:
+	if _shadow_mat == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y: int in 64:
+			for x: int in 64:
+				var q := Vector2(absf(x - 31.5), absf(y - 31.5)) / 32.0
+				var d: float = maxf(q.x, q.y) * 0.6 + q.length() * 0.4
+				img.set_pixel(x, y, Color(0.05, 0.08, 0.2, 0.42 * (1.0 - smoothstep(0.55, 1.0, d))))
+		_shadow_mat = StandardMaterial3D.new()
+		_shadow_mat.albedo_texture = ImageTexture.create_from_image(img)
+		_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size * 1.35
+	pm.material = _shadow_mat
+	mi.mesh = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	parent.add_child(mi)
 
 
 static func camera(parent: Node, pos: Vector3, target: Vector3, fov: float = 40.0) -> Camera3D:
@@ -218,12 +273,12 @@ static func thumb_build(builder: Callable, px: float, yaw: float = 0.6, pitch: f
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("dfe6ff")
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.55
 	we.environment = env
 	vp.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_energy = 0.95
+	sun.light_energy = 0.75
 	vp.add_child(sun)
 	var root := Node3D.new()
 	vp.add_child(root)
@@ -292,7 +347,7 @@ static func text(t: String, size: int, color: Color = WHITE, outline: int = 0, o
 	l.text = t
 	var ls := LabelSettings.new()
 	ls.font = font()
-	ls.font_size = size
+	ls.font_size = maxi(size, MIN_TEXT)
 	ls.font_color = color
 	ls.outline_size = outline
 	ls.outline_color = outline_color
@@ -651,6 +706,14 @@ static func button(t: String, bg: Color, size: int = 28, min_w: float = 0.0, min
 	return b
 
 
+## Botón redondo de cerrar.
+static func close_x(callback: Callable) -> Button:
+	var b := button("✖", RED, 26, 64, 64)
+	b.name = "Close"
+	b.pressed.connect(callback)
+	return b
+
+
 ## Hace pulsable un panel: llama a callback al soltar el dedo encima.
 static func tappable(c: Control, callback: Callable) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -668,7 +731,24 @@ static func tappable(c: Control, callback: Callable) -> Control:
 	return c
 
 
-static func modal(root: Control, title: String, width: float = 660.0) -> VBoxContainer:
+## Dibujo que acompaña al título de cada ventana.
+const TITLE_ICONS: Dictionary = {
+	"Recepción": "box", "Producción": "gear", "Empaquetado": "open_box", "Expedición": "truck", "Pedidos": "box",
+	"Mejorar": "station_green", "Agencia": "worker_idle", "Proveedor": "pallet_stack", "Paso 1": "pallet_stack", "Paso 2": "truck",
+	"Logística": "truck", "Construir": "crate", "Parcela": "tree", "Descampado": "bush", "Barcos": "ferry", "Equipo": "worker_tablet",
+	"Equipar": "container_blue", "Comprar": "pallet_stack", "Llevar": "forklift", "Patio": "rack", "Residuos": "wheelie_green", "Ajustes": "gear",
+}
+
+
+static func title_icon(title: String) -> String:
+	for k: String in TITLE_ICONS:
+		if title.begins_with(k):
+			return TITLE_ICONS[k]
+	return ""
+
+
+## Ventana. Con `closable` lleva ✖ arriba y se cierra también tocando fuera.
+static func modal(root: Control, title: String, width: float = 660.0, closable: bool = true) -> VBoxContainer:
 	Sfx.play("whoosh")
 	var shade := ColorRect.new()
 	shade.color = Color(0.06, 0.09, 0.2, 0.62)
@@ -687,7 +767,26 @@ static func modal(root: Control, title: String, width: float = 660.0) -> VBoxCon
 	center.add_child(card)
 	var col := vbox(14)
 	card.add_child(col)
-	col.add_child(text(title, 36, NAVY))
+	if closable:
+		shade.gui_input.connect(func(e: InputEvent) -> void:
+			var mb := e as InputEventMouseButton
+			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				close_modals.call_deferred(root))
+	if title != "":
+		var head := hbox(12)
+		var pic: String = title_icon(title)
+		if pic != "" and icon_texture("m_" + pic) != null:
+			head.add_child(thumb(pic, 58))
+		var tl := text(title, 34, NAVY)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.custom_minimum_size = Vector2(300, 0)
+		if closable:
+			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		head.add_child(tl)
+		if closable:
+			head.add_child(close_x(func() -> void: close_modals(root)))
+		col.add_child(head)
 	card.pivot_offset = Vector2(width / 2.0, 200)
 	card.scale = Vector2.ONE * 0.6
 	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -719,6 +818,8 @@ static func toast(root: Control, t: String) -> void:
 		root.add_child(stack)
 		stack.position = Vector2(60, 230)
 		stack.size = Vector2(600, 0)
+	# Con una ventana abierta el aviso va abajo, para no tapar el título ni la ✖
+	stack.position.y = root.get_viewport_rect().size.y - 92.0 if root.get_node_or_null("Modal") != null else 230.0
 	stack.move_to_front()
 	var p := panel(NAVY, 22, 4, 12)
 	var l := text(t, 22, WHITE)
