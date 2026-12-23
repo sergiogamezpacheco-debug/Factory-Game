@@ -246,3 +246,12 @@ Decisiones del usuario: lo que añade cada nivel depende de la fábrica y su tem
 - **Traslados** (`Transfer`): mercancía revisada o productos entre fábricas propias de la misma actividad, en camión y con coste. Desde Expedición → LLEVAR A OTRA FÁBRICA.
 ### Pendiente
 - Comercio, residuos y trabajo entre jugadores: necesita el plan Blaze y Cloud Functions.
+
+## 2026-12-23 — v0.17: empaquetado completo y un minijuego por producto nuevo
+- **Pedidos grandes:** nueva caja de 4×4 y `PackingBox.plan`, que reparte el pedido en varias cajas (máximo 16 piezas por caja). A partir de 32 unidades cada pieza vale 2 o más. El tiempo de la partida depende de las piezas y las cajas.
+- **Cierre de la caja:** llenar → plegar solapas (primero las cortas) → cinta por la junta → etiqueta. `ParcelLabel` da tres etiquetas y solo una coincide en cliente, destino, trato (normal, frágil o frío: campo `care` del producto) y número de caja.
+- **Producción:** `SpecialJob` (lógica) y `SpecialScreen` (pantalla) con seis mecánicas: templar/presión, girar, soltar centrado, dos capas, copiar la ficha y encajar piezas. El campo `game` de cada producto en `data/economy.json` dice cuál usa. Los básicos siguen en su línea.
+- En la ventana de Producción se elige qué fabricar tocando el producto; ENTRAR hace lo que más falta para los pedidos.
+- **Medidor** (`MinigameScreen.draw_meter`): el nivel, la franja verde y la marca comparten carril.
+- «JUGAR» pasa a «ENTRAR» en fábrica, puerto y terminal. En MINIJUEGOS (práctica) sigue JUGAR.
+- Prueba nueva `tests/test_make.tscn`. `mockups/look_study.tscn` genera las imágenes del estudio visual.

@@ -694,7 +694,7 @@ func _stage_puzle() -> void:
 		var x: float = -1.0 if i % 2 == 0 else 1.0
 		var z: float = -1.0 if i < 2 else 1.0
 		var target: Vector3 = C + Vector3(x * 0.61, 0.07, -0.35 + z * 0.61)
-		Kit.box3(stage, Vector3(1.18, 0.03, 1.18), target, col.lerp(Color.WHITE, 0.4))
+		Kit.box3(stage, Vector3(1.18, 0.03, 1.18), target, col.darkened(0.4))
 		_part(func(n: Node3D) -> void:
 			Kit.box3(n, Vector3(1.16, 0.16, 1.16), Vector3(0, 0.08, 0), col)
 			# Cuarto de círculo con el centro en la esquina interior del puzle
@@ -875,6 +875,10 @@ func _prism(parent: Node, pts: Array, h: float, pos: Vector3, col: Color) -> Mes
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n: int = pts.size()
+	# Las caras tienen que quedar hacia arriba: orden de los puntos siempre igual
+	if ((pts[1] as Vector2) - (pts[0] as Vector2)).cross((pts[2] as Vector2) - (pts[0] as Vector2)) < 0.0:
+		pts = pts.duplicate()
+		pts.reverse()
 	for i: int in range(1, n - 1):
 		for p: Vector2 in [pts[0], pts[i], pts[i + 1]]:
 			st.set_normal(Vector3.UP)
