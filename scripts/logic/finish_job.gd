@@ -1,7 +1,7 @@
 class_name FinishJob
 extends RefCounted
 ## Puesto ACABADO: cubrir una pieza frotando con el dedo (azucarar, pintar) o alisar su etiqueta.
-## Coordenadas de la silueta del producto (ver Molds): cabe en 0,56 × 0,84 y su centro es (0, 0).
+## Coordenadas de la silueta del producto (ver Shapes): cabe en 0,56 × 0,84 y su centro es (0, 0).
 
 const CELL: float = 0.03
 const BRUSH: float = 0.1
