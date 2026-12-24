@@ -33,9 +33,10 @@ func build() -> void:
 	b = company.factory_by_uid(uid)
 	p = b["port"]
 	Kit.world(self, Color("9fd3f5"), Color("e3ecff"), Vector3(-55, -40, 0))
+	MapLife.follow_clock(self)
 	root = Node3D.new()
 	add_child(root)
-	root.rotation.y = MapScreen.face(b["quay"])
+	root.rotation.y = MapWorld.face(b["quay"])
 	Build.slab(root, Vector3(120, 0.1, 60), Vector3(0, -0.12, -30), Color("1f6f8b"))
 	Build.slab(root, Vector3(120, 0.3, 60), Vector3(0, -0.02, 30), Color("74bf55"))
 	Build.slab(root, Vector3(30, 0.6, 16), Vector3(0, -0.3, 8), Color("b9bfcc"))

@@ -38,6 +38,8 @@ var forklift: Node3D
 var _fork_t: float = 0.0
 ## Nave entera: se gira para que los muelles miren a la carretera real del mapa.
 var root: Node3D
+var world: MapWorld
+var lamps: Array[OmniLight3D] = []
 var road_side := Vector2i.ZERO
 ## Trabajadores animados: {node, carry, idle, a, b, t, dir, section}.
 var walkers: Array[Dictionary] = []
@@ -59,13 +61,12 @@ func build() -> void:
 	b = company.factory_by_uid(uid)
 	f = b["factory"]
 	var col := Color(str(company.ftype(f)["color"]))
-	Kit.world(self, Color("9fc8ef"), Color("dfe7fb"), Vector3(-44, -68, 0))
+	Kit.world(self, Color("9fc8ef"), Color("dfe7fb"), MapLife.SUN_DIR)
 	root = Node3D.new()
 	add_child(root)
 	road_side = company.road_side(b)
 	if road_side != Vector2i.ZERO:
 		root.rotation.y = atan2(-float(road_side.x), -float(road_side.y))
-	Build.slab(root, Vector3(120, 0.3, 120), Vector3(0, -0.34, 0), MapScenery.GRASS)
 	_outside()
 	Build.slab(root, Vector3(24.0, 0.1, 18.2), Vector3(0, -0.1, -1.1), Color("8f9cb8"))
 	for x: int in range(-11, 12, 2):
@@ -92,7 +93,7 @@ func build() -> void:
 	cam.v_offset = 1.6
 	rig.zmin = 12.0
 	rig.zmax = 36.0
-	rig.bounds = Rect2(-11, -11, 22, 22)
+	rig.bounds = Rect2(-18, -18, 36, 36)
 	rig.on_change = _layout_cards
 	rig.on_tap = _tap
 	cards = Control.new()
@@ -143,38 +144,42 @@ func _wall_h(normal: Vector3, tall: float) -> float:
 	return 0.8 if n.dot(Vector3(1, 0, 1)) > 0.1 else tall
 
 
-## Exterior: la carretera del mapa pasa por delante de los muelles.
+## Exterior: el mismo polígono del mapa (patio propio, calle, vecinos, vehículos y hora), a escala de la nave.
+const OUTSIDE: float = 3.0
+## Centro de la nave en el mapa (dentro de su parcela) y en esta pantalla.
+const BODY_MAP := Vector3(-1.7, 0, -1.2)
+const BODY_HERE := Vector3(0, 0, -1.1)
+
+
 func _outside() -> void:
-	# Explanada, seto, aparcamiento y árboles
-	Build.slab(root, Vector3(30, 0.05, 25.0), Vector3(0, -0.16, -0.5), Color("b3bac8"))
-	var hedges: Array[Transform3D] = []
-	for x: float in [-15.6, 15.6]:
-		for i: int in 18:
-			hedges.append(Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3.ONE * 1.05), Vector3(x, -0.05, -10.0 + i * 1.3)))
-	for i: int in 24:
-		hedges.append(Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3.ONE * 1.05), Vector3(-15.0 + i * 1.3, -0.05, 12.4)))
-	Kit.multi(root, "bush", hedges)
-	var trees: Array[Transform3D] = []
-	for i: int in 9:
-		for s: float in [-1.0, 1.0]:
-			trees.append(Transform3D(Basis(Vector3.UP, i).scaled(Vector3.ONE * (1.5 + (i % 2) * 0.5)), Vector3(s * (19.0 + (i % 3) * 3.0), 0, -9.0 + i * 3.1)))
-			trees.append(Transform3D(Basis(Vector3.UP, i).scaled(Vector3.ONE * 1.6), Vector3(s * (3.0 + i * 4.2), 0, -20.5 - (i % 3) * 2.2)))
-		trees.append(Transform3D(Basis(Vector3.UP, i).scaled(Vector3.ONE * 1.7), Vector3(-14.0 + i * 3.6, 0, 16.0 + (i % 3) * 2.5)))
-	Kit.multi(root, "tree", trees)
-	for i: int in 6:
-		Build.slab(root, Vector3(0.1, 0.02, 2.4), Vector3(-10.0 + i * 1.9, -0.1, 10.2), Color.WHITE)
-	for i: int in 4:
-		Kit.m3("toy_car_" + ["red", "blue", "green", "yellow"][i], root, Vector3(-9.05 + (i + int(i == 3)) * 1.9, -0.1, 10.2), 1.6, PI / 2.0)
-	if road_side == Vector2i.ZERO:
-		var warn := Kit.label3(root, "SIN CARRETERA\nConéctala desde el mapa", Vector3(0, 2.5, -13.5), 110, Color("ff6b6b"))
-		warn.name = "NoRoad"
-		return
-	Build.slab(root, Vector3(10, 0.06, 3.6), Vector3(0, -0.04, -12.0), Color("9aa1b2"))
-	Build.slab(root, Vector3(120, 0.08, 4.2), Vector3(0, -0.03, -15.6), Color("6b7186"))
-	for x: int in range(-58, 60, 4):
-		Build.slab(root, Vector3(1.6, 0.03, 0.18), Vector3(x, 0.03, -15.6), Color("ffffff"))
-	var road := Kit.box3(root, Vector3(0.1, 0.1, 0.1), Vector3(0, -1, -15.6), Color.BLACK)
-	road.name = "OutsideRoad"
+	world = MapWorld.new()
+	add_child(world)
+	world.setup(company, self, uid)
+	world.scale = Vector3.ONE * OUTSIDE
+	var r: Rect2i = company.brect(b)
+	var face: String = str(company.plot(str(b.get("plot", ""))).get("face", "s"))
+	var center: Vector3 = world.rect_center(r) + BODY_MAP.rotated(Vector3.UP, MapScenery.face_rot(face))
+	world.position = root.basis * BODY_HERE - center * OUTSIDE + Vector3(0, -0.36, 0)
+	for l: Node in world.scenery.find_children("*", "Label3D", true, false):
+		(l as Label3D).visible = false
+	for x: float in [-6.0, 6.0]:
+		for z: float in [-5.5, 3.5]:
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(x, 4.4, z)
+			lamp.omni_range = 11.0
+			lamp.light_color = Color("ffe2b0")
+			lamp.shadow_enabled = false
+			root.add_child(lamp)
+			lamps.append(lamp)
+	_indoor_light()
+
+
+## De noche se encienden los focos de la nave.
+func _indoor_light() -> void:
+	var e: float = {"dia": 0.0, "atardecer": 0.7, "noche": 2.4}[MapLife.phase()]
+	for l: OmniLight3D in lamps:
+		l.visible = e > 0.0
+		l.light_energy = e
 
 
 func _walls(col: Color) -> void:
@@ -230,10 +235,6 @@ func _belts() -> void:
 
 
 func _props() -> void:
-	# Camiones en los muelles
-	if road_side != Vector2i.ZERO:
-		Kit.m3("truck", root, Vector3(-7.0, 0, -13.2), 1.0, PI / 2)
-		Kit.m3("truck", root, Vector3(7.0, 0, -13.2), 1.0, PI / 2)
 	# Oficina acristalada
 	Build.slab(root, Vector3(4.4, 0.1, 3.2), Vector3(0, 0, -8.2), Color("dfe6f0"))
 	var glass := Kit.box3(root, Vector3(4.4, 2.2, 3.2), Vector3(0, 1.15, -8.2), Color(0.66, 0.89, 1.0, 0.35), true)
@@ -288,7 +289,7 @@ func _machines() -> void:
 			Kit.m3("station_yellow", root, Vector3(-6.6, 0, 1.6), 1.0, 0.0)
 			Kit.box3(root, Vector3(2.6, 1.2, 1.3), Vector3(-3.0, 1.15, 1.6), Color(0.6, 0.9, 1.0, 0.6), true)
 			Kit.box3(root, Vector3(2.4, 0.85, 1.0), Vector3(-6.0, 0.42, 3.4), Color("8a94a8"))
-			Kit.m3("mold_tray", root, Vector3(-6.0, 0.85, 3.4), 0.6, 0.0)
+			Molds.tray(root, "golosinas", 1, Vector3(-6.0, 0.85, 3.4), 0.6)
 		"jugueteria":
 			for x: float in [-8.2, -4.6]:
 				Kit.box3(root, Vector3(2.8, 0.85, 1.3), Vector3(x, 0.42, 5.2), Color("d98f45"))
@@ -342,6 +343,7 @@ func refresh() -> void:
 		for c: Node in holder.get_children():
 			holder.remove_child(c)
 			c.queue_free()
+	world.redraw()
 	_build_dynamic()
 	_build_cards()
 
@@ -425,9 +427,6 @@ func _build_dynamic() -> void:
 	var e: Rect2 = ZONES["expedicion"]
 	for i: int in company.packed_orders(f).size():
 		Kit.m3("pallet_stack", dyn, Vector3(e.position.x + 1.4 + (i % 3) * 1.6, 0, e.position.y + 1.4 + (i / 3) * 1.6), 0.75, 0.2 * i)
-	if not (f["shipments"] as Array).is_empty() and road_side != Vector2i.ZERO:
-		var l := Kit.label3(dyn, "En ruta: %d" % (f["shipments"] as Array).size(), Vector3(7.0, 3.4, -13.2), 80, Color("fff3c4"))
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	for s: String in Company.SECTIONS:
 		var list: Array = f["sections"][s]
 		for i: int in list.size():
@@ -628,6 +627,7 @@ func _process(delta: float) -> void:
 	if _chip_t > 0.5:
 		_chip_t = 0.0
 		_update_chips()
+		_indoor_light()
 	# Carretilla de expedición en ruta
 	_fork_t += delta * (1.0 if _hired("expedicion") > 0 else 0.25)
 	var k: float = (sin(_fork_t * 0.6) + 1.0) / 2.0

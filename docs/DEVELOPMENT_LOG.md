@@ -265,3 +265,12 @@ Decisiones del usuario: hacer la v0.18 como en las imágenes del estudio, prima 
 - **Minijuegos:** cámara más cerca, fondo propio por fábrica (`MinigameScreen.backdrop`), rebote de la pieza, sacudida y confeti cada 3 aciertos.
 - **Ventanas** (`Kit.modal`): icono en el título, ✖ arriba y cierre tocando fuera; las de fin y salida no se cierran así. Letra mínima 18 (`Kit.MIN_TEXT`). Con una ventana abierta, los avisos salen abajo.
 - **Prima por rapidez** (`rush` en `data/economy.json`): +20 % si el pedido por carretera sale antes de su hora (240 s + 10 s por unidad). Llegar tarde no quita nada. No se aplica a barco ni tren.
+
+## 2026-12-24 — v0.18.1: dentro y fuera se ve lo mismo, y moldes con forma
+Petición del usuario: la fábrica por dentro no coincidía con el mapa (hora, furgonetas) y los moldes no tenían la forma del producto.
+- **Un solo polígono** (`scripts/game/map_world.gd`): el mapa y el interior de la fábrica usan el mismo decorado (`MapWorld`). Por dentro se ve a escala ×3 alrededor de la nave: tu patio con sus instalaciones, la calle, los vecinos, los vehículos y las farolas.
+- **Hora:** la luz sale de `MapLife.daylight` en las dos pantallas y también en puerto, terminal y reciclaje (`MapLife.follow_clock`). De noche se encienden los focos de la nave.
+- **Vehículos:** se quitan los camiones fijos (los dos muelles de dentro y los que traía el dibujo del edificio). Solo hay camión si hay un viaje, y es el mismo en las dos vistas; ahora entra al patio y para un rato (`DWELL`) antes de irse.
+- **Coches aparcados:** uno por trabajador contratado, hasta 3 (2 desde el nivel 9), iguales dentro y fuera.
+- **Moldes** (`scripts/game/molds.gd`): caramelo envuelto, osito, piruleta con palo y chicle; los bloques se inyectan en un molde con su silueta; pelota, peluche y coche llevan base a medida; la botella que se llena tiene el perfil del modelo final.
+- Prueba nueva `tests/test_world.tscn`. Imágenes del estudio del puesto ACABADO en `mockups/finish_study.tscn` (no está en el juego).

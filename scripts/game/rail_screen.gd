@@ -30,6 +30,7 @@ func build() -> void:
 	b = company.factory_by_uid(uid)
 	r = b["rail"]
 	Kit.world(self, Color("bfe3f7"), Color("e3ecff"), Vector3(-55, -40, 0))
+	MapLife.follow_clock(self)
 	root = Node3D.new()
 	add_child(root)
 	root.rotation.y = PI

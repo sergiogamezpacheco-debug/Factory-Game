@@ -5,6 +5,8 @@ extends MinigameScreen
 const FILL_X: float = -1.4
 const CAP_X: float = 1.8
 const H: float = 1.5
+## Perfil de la botella [altura, radio], el mismo de los modelos drink_*.
+const BOTTLE: Array = [[0.0, 0.33], [0.06, 0.365], [0.9, 0.365], [1.08, 0.3], [1.29, 0.165], [1.5, 0.146]]
 
 var line: FillingLine
 var phase: String = "move"
@@ -137,27 +139,13 @@ func _new_bottle() -> void:
 	bottle = Node3D.new()
 	add_child(bottle)
 	bottle.position = Vector3(-5.5, 0.78, 0)
-	var r: float = 0.34
-	var glass := _cyl(r, H, Color("dff4ff"), 0.32)
-	remove_child(glass)
-	bottle.add_child(glass)
-	glass.position.y = H / 2.0
-	var neck := _cyl(0.16, 0.3, Color("dff4ff"), 0.32)
-	remove_child(neck)
-	bottle.add_child(neck)
-	neck.position.y = H + 0.15
-	liquid_mesh = _cyl(r - 0.04, 1.0, liquid(line.kind))
-	remove_child(liquid_mesh)
-	bottle.add_child(liquid_mesh)
-	liquid_mesh.scale.y = 0.001
-	band = _cyl(r + 0.03, (FillingLine.GOOD * 2.0) * H, Color(0.3, 1.0, 0.4), 0.45)
-	(band.mesh.surface_get_material(0) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	remove_child(band)
-	bottle.add_child(band)
-	band.position.y = line.target_level * H
-	var mark := _cyl(r + 0.04, 0.03, Color(1, 1, 1), 0.9)
-	remove_child(mark)
-	band.add_child(mark)
+	# Envase con la misma forma que el producto terminado
+	_part(Molds.lathe(BOTTLE, 0.0, 1.5, 0.0), Color("dff4ff"), 0.32)
+	liquid_mesh = _part(null, liquid(line.kind), 1.0)
+	band = _part(Molds.lathe(BOTTLE, (line.target_level - FillingLine.GOOD) * H, minf((line.target_level + FillingLine.GOOD) * H, 1.5), 0.03), Color(0.3, 1.0, 0.4), 0.45)
+	(band.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mark := _part(Molds.lathe(BOTTLE, line.target_level * H - 0.015, line.target_level * H + 0.015, 0.04), Color.WHITE, 0.9)
+	mark.reparent(band)
 	phase = "move"
 	var tw := bottle.create_tween()
 	tw.tween_property(bottle, "position:x", FILL_X, 0.45).set_trans(Tween.TRANS_QUAD)
@@ -169,9 +157,22 @@ func _new_bottle() -> void:
 		gauge.queue_redraw()
 
 
+func _part(mesh: Mesh, color: Color, alpha: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color, alpha)
+	m.roughness = 0.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mi.material_override = m
+	bottle.add_child(mi)
+	return mi
+
+
 func _set_level(v: float) -> void:
-	liquid_mesh.scale.y = maxf(v * H, 0.001)
-	liquid_mesh.position.y = v * H / 2.0
+	liquid_mesh.mesh = Molds.lathe(BOTTLE, 0.02, maxf(v * H, 0.03), -0.04) if v > 0.01 else null
 	gauge.queue_redraw()
 
 
@@ -219,7 +220,7 @@ func _cap() -> void:
 	bottle.add_child(cap)
 	cap.position = Vector3(offset, 2.2, 0)
 	var tw := cap.create_tween()
-	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), H + 0.38, 0), 0.15)
+	tw.tween_property(cap, "position", Vector3(offset * (0.0 if res != "torcido" else 0.6), H + 0.06, 0), 0.15)
 	if res == "torcido":
 		cap.rotation.z = 0.7
 	var ok: bool = line.finish(fill_result, res)

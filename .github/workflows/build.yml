@@ -67,6 +67,8 @@ jobs:
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_rail.tscn 2>&1 | tee test_output/rail.log
           grep -q "TREN: 0 fallos" test_output/rail.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_make.tscn 2>&1 | tee test_output/make.log
+          timeout 600 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_world.tscn 2>&1 | tee test_output/world.log
+          grep -q "MUNDO: 0 fallos" test_output/world.log
           grep -q "FABRICAR: 0 fallos" test_output/make.log
           grep -q "JUEGO: 0 fallos" test_output/game.log
           grep -q "MINIJUEGOS: 0 fallos" test_output/minigames.log

@@ -58,7 +58,7 @@ static func _lean_to(n: Node3D, w: float, d: float, acc: Color) -> void:
 		Kit.box3(n, Vector3(0.1, 0.1, 0.05), Vector3(w / 2.0 - 2.4 + k * 0.45, 1.62, d / 2.0 - 0.44), Color("fff3a0"), true)
 
 
-## Nv 4: segundo muelle con marquesina amarilla, camión, rejillas en el tejado y franja pintada.
+## Nv 4: segundo muelle con marquesina amarilla, rejillas en el tejado y franja pintada.
 static func _second_dock(n: Node3D, w: float, d: float, acc: Color) -> void:
 	var hx: float = -0.9
 	var hw: float = w - 2.4
@@ -85,7 +85,7 @@ static func _silos(n: Node3D, w: float, d: float, acc: Color) -> void:
 		slab(n, Vector3(0.08, 3.3 - k * 0.35, 0.08), Vector3(x0 + 0.5 + k * 0.6, 0.0, -d / 2.0 + 1.22), Color("8a94a8"))
 
 
-## Nv 7: torre de oficinas acristalada de 4 plantas en la esquina delantera izquierda y aparcamiento.
+## Nv 7: torre de oficinas acristalada de 4 plantas en la esquina delantera izquierda.
 static func _tower(n: Node3D, w: float, d: float, th: Dictionary) -> void:
 	var p := Vector3(-w / 2.0 - 0.15, 0.0, d / 2.0 + 0.5)
 	slab(n, Vector3(1.6, 5.6, 1.5), p, Color("eaf2ff"))
@@ -93,16 +93,6 @@ static func _tower(n: Node3D, w: float, d: float, th: Dictionary) -> void:
 		slab(n, Vector3(1.74, 0.55, 1.64), p + Vector3(0, 0.6 + y * 1.0, 0), th["glass"])
 	slab(n, Vector3(1.9, 0.3, 1.8), p + Vector3(0, 5.6, 0), (th["acc"] as Color).darkened(0.2))
 	cyl(n, 0.04, 1.0, p + Vector3(0.5, 5.9, 0.4), Color("dfe6f0"), -1.0, 6)
-	for i: int in 3:
-		slab(n, Vector3(0.06, 0.02, 1.0), Vector3(w / 2.0 - 2.9 + i * 0.85, 0.12, d / 2.0 + 0.55), Color("ffffff"))
-	var cols: Array[Color] = [Color("2f74d8"), Color("ffffff"), Color("e8494f")]
-	for i: int in 2:
-		var car := Node3D.new()
-		n.add_child(car)
-		car.position = Vector3(w / 2.0 - 2.5 + i * 0.85, 0.12, d / 2.0 + 0.55)
-		car.rotation.y = PI / 2.0
-		slab(car, Vector3(1.2, 0.3, 0.6), Vector3.ZERO, cols[i])
-		slab(car, Vector3(0.65, 0.26, 0.54), Vector3(-0.08, 0.3, 0), Color("a8e4ff"))
 
 
 ## Nv 8: placas solares en la nave, cubierta vegetal con arbustos y cargador de coches eléctricos.
@@ -162,9 +152,6 @@ static func _themed(n: Node3D, id: String, w: float, d: float, level: int) -> vo
 				slab(n, Vector3(1.5, 1.1, 1.2), Vector3(0.3, 0.1, front), Color("b9f0e6"))
 				slab(n, Vector3(1.6, 0.12, 1.3), Vector3(0.3, 1.2, front), Color("ffffff"))
 				_tag(n, "LAB", Vector3(0.3, 0.8, front + 0.65), Color("1f8f7e"))
-			if level >= 7:
-				var t: Node3D = Kit.m3("truck", n, Vector3(0.6, 0.1, d / 2.0 + 2.1), 0.42, 0.0)
-				slab(t, Vector3(3.4, 0.3, 1.9), Vector3(-0.8, 2.6, 0), Color("55b7f0"))
 			if level >= 8:
 				slab(n, Vector3(2.4, 0.8, 1.0), Vector3(-1.2, 4.75, -1.4), Color("c9f5d2"))
 				for i: int in 3:
@@ -279,7 +266,6 @@ static func annex(n: Node3D, look: String, level: int, acc: Color) -> void:
 				slab(n, Vector3(0.12, 1.7, 0.12), Vector3(x, 0.06, 0.1), Color("6b748c"))
 			for i: int in level:
 				Kit.m3("box", n, Vector3(-0.9 + i * 0.8, 0.62, -0.4), 0.8, 0.2 * i)
-			Kit.m3("truck", n, Vector3(0, 0.06, 0.95), 0.32, 0.0)
 		"cold":
 			slab(n, Vector3(2.8, h, 1.9), Vector3(0, 0.06, -0.2), Color("f4fbff"))
 			slab(n, Vector3(2.84, 0.3, 1.94), Vector3(0, h * 0.55, -0.2), Color("55b7f0"))
@@ -305,7 +291,7 @@ static func annex(n: Node3D, look: String, level: int, acc: Color) -> void:
 			slab(n, Vector3(3.0, 0.16, 2.1), Vector3(0, h + 0.06, -0.2), acc)
 			for i: int in level:
 				cyl(n, 0.28, 0.35, Vector3(-0.9 + i * 0.9, h + 0.2, -0.2), Color("c3c9d4"), -1.0, 12)
-				Kit.m3("mold_tray", n, Vector3(-0.8 + i * 0.8, 0.1, 0.95), 0.35)
+				Molds.tray(n, "golosinas", i % 4, Vector3(-0.8 + i * 0.8, 0.1, 0.95), 0.2)
 		_:
 			slab(n, Vector3(2.8, h, 1.9), Vector3(0, 0.06, -0.2), Color("b9f0e6"))
 			for i: int in 4:

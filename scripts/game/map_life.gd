@@ -7,7 +7,10 @@ extends Node3D
 const NIGHT_BG := Color("1b2550")
 const DUSK_BG := Color("f3b27a")
 
-var ms: MapScreen
+## Sol del polígono: el mismo en el mapa y en el interior de las fábricas.
+const SUN_DIR := Vector3(-44, -68, 0)
+
+var ms: MapWorld
 var company: Company
 var vehicles: Array[Dictionary] = []
 var smokes: Array[Dictionary] = []
@@ -39,11 +42,11 @@ var _phase: String = ""
 var rng := RandomNumberGenerator.new()
 
 
-func setup(map: MapScreen) -> void:
+func setup(map: MapWorld, host: Node) -> void:
 	ms = map
 	company = map.company
 	rng.seed = 2026
-	for c: Node in ms.get_children():
+	for c: Node in host.get_children():
 		if c is WorldEnvironment and env == null:
 			env = (c as WorldEnvironment).environment
 		elif c is DirectionalLight3D:
@@ -74,7 +77,7 @@ func _sea_life() -> void:
 		var b: Node3D = Kit.m3("boat_small", self, Vector3.ZERO, 0.8)
 		b.set_meta("ph", i * 3.0)
 		fishers.append(b)
-	beam = Kit.box3(self, Vector3(1.4, 1.1, 1.4), cw(Vector2(2.5, 42.5)) + Vector3(0, MapScreen.WATER_Y + 6.3, 0), Color(1.0, 0.95, 0.55), true)
+	beam = Kit.box3(self, Vector3(1.4, 1.1, 1.4), cw(Vector2(2.5, 42.5)) + Vector3(0, MapWorld.WATER_Y + 6.3, 0), Color(1.0, 0.95, 0.55), true)
 	beam.visible = false
 
 
@@ -120,11 +123,13 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		body.add_child(sm)
 		sm.name = "Smoke"
 		smokes.append({"node": sm, "uid": int(bd["uid"])})
-	if bd.has("factory"):
+	if ms.inside < 0 and bd.has("factory"):
 		icons[int(bd["uid"])] = {"node": n, "holder": null, "key": "", "panel": "", "label": null}
 		_update_icon(int(bd["uid"]))
 		if Plant.building(bd["factory"]):
 			_scaffold(n.get_meta("body", n), bd)
+	if ms.inside >= 0:
+		return
 	var uid: int = int(bd["uid"])
 	if uid == company.last_built and not animated.has(uid) and str(bd["kind"]) not in ["carretera", "arbol", "seto"]:
 		animated[uid] = true
@@ -380,9 +385,29 @@ func _sync_trips() -> void:
 		var total: float = 0.0
 		for i: int in pts.size() - 1:
 			total += pts[i].distance_to(pts[i + 1])
-		trucks[id] = {"node": _vehicle(str(tr["kind"]), int(tr["level"])), "pts": pts, "len": total, "trip": tr}
+		var yard: Array[Vector3] = _yard_path(tr, pts[-1] if bool(tr["in"]) else pts[0])
+		var yl: float = 0.0
+		if not yard.is_empty():
+			var road_end: Vector3 = pts[-1] if bool(tr["in"]) else pts[0]
+			var prev: Vector3 = road_end
+			for p: Vector3 in yard:
+				yl += prev.distance_to(p)
+				prev = p
+			if bool(tr["in"]):
+				pts.append_array(yard)
+			else:
+				yard.reverse()
+				yard.append_array(pts)
+				pts = yard
+			total += yl
+		var bt: String = str(company.factory_by_uid(int(tr["uid"])).get("kind", ""))
+		trucks[id] = {"node": _vehicle(str(tr["kind"]), int(tr["level"]), bt), "pts": pts, "len": total, "yard": yl, "trip": tr}
 		if str(tr["kind"]) == "compra" and t - float(tr["t0"]) < 2.0 and rng.randf() < 0.35:
 			Sfx.play("horn")
+
+
+## Parte del viaje que el camión pasa parado en el muelle.
+const DWELL: float = 0.3
 
 
 func _trip_path(tr: Dictionary) -> Array[Vector3]:
@@ -418,12 +443,44 @@ func _trip_path(tr: Dictionary) -> Array[Vector3]:
 	return pts
 
 
+## Sitio del patio donde para cada viaje (x en la parcela, con la calle en +z).
+const DOCK_IN: float = 0.63
+const DOCK_OUT: float = -4.03
+const APRON_Z: float = 4.9
+
+
+## Tramo final dentro de la parcela de una fábrica: explanada y, si se ve por dentro, el muelle.
+func _yard_path(tr: Dictionary, road_end: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var b: Dictionary = company.factory_by_uid(int(tr["uid"]))
+	if not b.has("factory"):
+		return out
+	var kind: String = str(tr["kind"])
+	var x: float = DOCK_IN if bool(tr["in"]) else DOCK_OUT
+	if kind in ["residuos", "reciclaje"]:
+		x = -4.9
+	elif kind == "obra":
+		x = -1.6
+	var face: String = str(company.plot(str(b.get("plot", ""))).get("face", "s"))
+	var rot: float = MapScenery.face_rot(face)
+	var gate: Vector3 = (road_end - ms.rect_center(company.brect(b))).rotated(Vector3.UP, -rot)
+	# Los tráileres son más largos: maniobran y paran más cerca de la calle
+	var long: bool = ms.inside >= 0 and int(tr["level"]) >= 6 and not kind in CONTAINER
+	var az: float = 6.6 if long else APRON_Z
+	var local: Array[Vector3] = [Vector3(gate.x, 0, az), Vector3(x, 0, az)]
+	if int(b["uid"]) == ms.inside and x in [DOCK_IN, DOCK_OUT]:
+		local.append(Vector3(x, 0, 5.2 if long else 3.15))
+	for p: Vector3 in local:
+		out.append(ms.rect_center(company.brect(b)) + p.rotated(Vector3.UP, rot) + Vector3(0, 0.1, 0))
+	return out
+
+
 ## Contenedor que lleva encima cada tipo de viaje.
 const CONTAINER: Dictionary = {"puerto": "container_red", "tren": "container_blue", "al_tren": "container_yellow", "puerto_tren": "container_green", "traslado": "container_purple"}
 
 
 ## Furgoneta, camión o tráiler según el nivel de la fábrica; camión de basura y de obra aparte.
-func _vehicle(kind: String, lv: int) -> Node3D:
+func _vehicle(kind: String, lv: int, type: String = "") -> Node3D:
 	var v := Node3D.new()
 	add_child(v)
 	match kind:
@@ -444,8 +501,14 @@ func _vehicle(kind: String, lv: int) -> Node3D:
 				Kit.box3(v, Vector3(0.45, 0.45, 0.78), Vector3(0.82, 0.47, 0), Color("ffffff"))
 				Kit.box3(v, Vector3(1.52, 0.16, 0.82), Vector3(-0.1, 0.5, 0), Color("ff9f1c") if kind == "compra" else Color("2f74d8"))
 				Kit.box3(v, Vector3(0.3, 0.3, 0.7), Vector3(0.68, 0.82, 0), Color("a8e4ff"))
+				for wx: float in [-0.55, 0.65]:
+					var axle := Build.cyl(v, 0.19, 0.84, Vector3(wx, 0.19, -0.42), Color("2b2e3b"), -1.0, 10)
+					axle.rotation.x = PI / 2.0
+					axle.position = Vector3(wx, 0.19, 0)
 			else:
 				Kit.m3("truck", v, Vector3.ZERO, 0.42)
+				if type == "alimentacion" and lv >= 7 and not kind in CONTAINER:
+					Kit.box3(v, Vector3(1.45, 0.14, 0.82), Vector3(-0.34, 1.12, 0), Color("55b7f0"))
 				if kind in CONTAINER:
 					Kit.m3(CONTAINER[kind], v, Vector3(-0.35, 0.36, 0), 1.25)
 				elif lv >= 6:
@@ -471,10 +534,24 @@ func _move_trucks() -> void:
 			trucks.erase(id)
 			continue
 		var returning: bool = k > 1.0
-		_place_on(node, e["pts"], float(e["len"]) * clampf(2.0 - k if returning else k, 0.0, 1.0), returning)
+		# Parada en la fábrica: al llegar descarga un rato y al salir carga antes de arrancar
+		if returning:
+			var gone: float = clampf((k - 1.0 - DWELL) / (1.0 - DWELL), 0.0, 1.0)
+			returning = gone > 0.0
+			k = 1.0 - gone
+		elif not bool(tr["in"]) and float(e["yard"]) > 0.0:
+			k = clampf((k - DWELL) / (1.0 - DWELL), 0.0, 1.0)
+		_place_on(node, e, float(e["len"]) * clampf(k, 0.0, 1.0), returning)
 
 
-func _place_on(node: Node3D, pts: Array[Vector3], dist: float, reverse: bool) -> void:
+func _place_on(node: Node3D, e: Dictionary, dist: float, reverse: bool) -> void:
+	var pts: Array[Vector3] = e["pts"]
+	var yard: float = float(e["yard"])
+	var inward: bool = bool(e["trip"]["in"])
+	# En la calle va por su carril; en el patio, centrado
+	var lane: float = 0.55
+	if yard > 0.0:
+		lane *= clampf(((float(e["len"]) - yard - dist) if inward else (dist - yard)) / 1.5, 0.0, 1.0)
 	for i: int in pts.size() - 1:
 		var seg: float = pts[i].distance_to(pts[i + 1])
 		if dist > seg and i < pts.size() - 2:
@@ -482,9 +559,13 @@ func _place_on(node: Node3D, pts: Array[Vector3], dist: float, reverse: bool) ->
 			continue
 		var dir: Vector3 = (pts[i + 1] - pts[i]).normalized()
 		var pos: Vector3 = pts[i] + dir * minf(dist, seg)
-		if reverse:
+		# Al muelle se entra marcha atrás: el morro siempre mira a la calle
+		var docking: bool = int(e["trip"]["uid"]) == ms.inside and yard > 0.0 and i == (pts.size() - 2 if inward else 0) and str(e["trip"]["kind"]) not in ["residuos", "reciclaje", "obra"]
+		if docking:
+			dir = dir * (-1.0 if inward else 1.0)
+		elif reverse:
 			dir = -dir
-		node.position = pos + Vector3(-dir.z, 0, dir.x) * 0.55
+		node.position = pos + Vector3(-dir.z, 0, dir.x) * lane
 		var want: float = atan2(-dir.z, dir.x)
 		node.rotation.y = want if absf(angle_difference(node.rotation.y, want)) > 2.0 else lerp_angle(node.rotation.y, want, 0.25)
 		return
@@ -594,7 +675,7 @@ func _move_train(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- día y noche (reloj real)
-func hour() -> float:
+static func hour() -> float:
 	var forced: String = OS.get_environment("SF_HOUR")
 	if forced != "":
 		return float(forced)
@@ -602,33 +683,62 @@ func hour() -> float:
 	return float(t["hour"]) + float(t["minute"]) / 60.0
 
 
-func update_daytime() -> void:
+## "dia", "atardecer" o "noche" según la hora real.
+static func phase() -> String:
 	var h: float = hour()
-	var ph: String = "dia"
 	if h >= 21.0 or h < 6.5:
-		ph = "noche"
-	elif h >= 19.0 or h < 8.0:
-		ph = "atardecer"
-	if ph == _phase:
-		return
+		return "noche"
+	return "atardecer" if h >= 19.0 or h < 8.0 else "dia"
+
+
+## Pone la luz de la hora en cualquier pantalla al aire libre (mapa, fábrica, puerto, terminal…).
+static func daylight(e: Environment, s: DirectionalLight3D, f: DirectionalLight3D, ph: String) -> void:
+	var v: Array = {
+		"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
+		"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
+		"dia": [Color("a8dcff"), Color("b9c8ee"), 0.42, Color("ffe9c4"), 0.72, 0.1],
+	}[ph]
+	e.background_color = v[0]
+	e.ambient_light_color = v[1]
+	e.ambient_light_energy = v[2]
+	s.light_color = v[3]
+	s.light_energy = v[4]
+	f.light_energy = v[5]
+
+
+## Luz de la hora en una pantalla sin MapLife; se repasa cada pocos segundos.
+static func follow_clock(host: Node) -> void:
+	var e: Environment
+	var suns: Array[DirectionalLight3D] = []
+	for c: Node in host.get_children():
+		if c is WorldEnvironment:
+			e = (c as WorldEnvironment).environment
+		elif c is DirectionalLight3D:
+			suns.append(c)
+	var set_light := func() -> void: daylight(e, suns[0], suns[1], phase())
+	set_light.call()
+	var tm := Timer.new()
+	tm.wait_time = 5.0
+	tm.autostart = true
+	tm.timeout.connect(set_light)
+	host.add_child(tm)
+
+
+func update_daytime() -> void:
+	if phase() != _phase:
+		apply_daytime()
+
+
+## También al redibujar edificios: las ventanas y luces nuevas nacen apagadas.
+func apply_daytime() -> void:
+	var ph: String = phase()
 	_phase = ph
-	if env != null and sun != null:
-		var v: Array = {
-			"noche": [NIGHT_BG, Color("6a7cc4"), 0.32, Color("a9bcff"), 0.22, 0.08],
-			"atardecer": [DUSK_BG, Color("ffd2b8"), 0.42, Color("ffad66"), 0.62, 0.22],
-			"dia": [Color("a8dcff"), Color("b9c8ee"), 0.42, Color("ffe9c4"), 0.72, 0.1],
-		}[ph]
-		env.background_color = v[0]
-		env.ambient_light_color = v[1]
-		env.ambient_light_energy = v[2]
-		sun.light_color = v[3]
-		sun.light_energy = v[4]
-		if fill != null:
-			fill.light_energy = v[5]
+	daylight(env, sun, fill, ph)
 	for nd: Node3D in night_nodes:
 		if is_instance_valid(nd):
 			nd.visible = ph == "noche"
-	Sfx.ambient("amb_night" if ph == "noche" else "amb_day")
+	if ms.inside < 0:
+		Sfx.ambient("amb_night" if ph == "noche" else "amb_day")
 	for nd: Node in get_tree().get_nodes_in_group("night_window"):
 		(nd as Node3D).visible = ph == "noche"
 	for nd: Node in get_tree().get_nodes_in_group("night_light"):
@@ -680,7 +790,7 @@ func _port_boat() -> void:
 	travel_boat.visible = true
 	var pos: Vector3 = far.lerp(near, k)
 	var dir: Vector3 = (near - far).normalized() * (1.0 if arriving else -1.0)
-	travel_boat.position = pos + Vector3(0, MapScreen.WATER_Y - 0.25 + sin(_t * 1.4) * 0.05, 0)
+	travel_boat.position = pos + Vector3(0, MapWorld.WATER_Y - 0.25 + sin(_t * 1.4) * 0.05, 0)
 	travel_boat.rotation.y = atan2(-dir.x, -dir.z)
 
 
@@ -726,7 +836,7 @@ func _process(delta: float) -> void:
 	for i: int in fishers.size():
 		var b2: Node3D = fishers[i]
 		var a2: float = _t * 0.03 + float(b2.get_meta("ph"))
-		b2.position = cw(Vector2(10.0 + i * 22.0 + sin(a2) * 6.0, 47.0 + cos(a2) * 2.5)) + Vector3(0, MapScreen.WATER_Y - 0.15, 0)
+		b2.position = cw(Vector2(10.0 + i * 22.0 + sin(a2) * 6.0, 47.0 + cos(a2) * 2.5)) + Vector3(0, MapWorld.WATER_Y - 0.15, 0)
 		b2.rotation.y = -a2 + (PI if i == 1 else 0.0)
 	if beam != null and _phase != "dia":
 		beam.visible = fmod(_t, 2.0) < 1.2

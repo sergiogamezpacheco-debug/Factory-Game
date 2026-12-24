@@ -31,6 +31,7 @@ const TAP_MSG: Dictionary = {
 }
 
 var item: Node3D
+var mold_fill: MeshInstance3D
 var pot_fill: MeshInstance3D
 var steam: CPUParticles3D
 # Vertido en molde (caramelos, gominolas y piruletas)
@@ -182,6 +183,7 @@ func _draw_molds() -> void:
 	var h: float = molds_ui.size.y
 	molds_ui.draw_style_box(Kit.sb(Color(1, 1, 1, 0.94), 18, Color.TRANSPARENT, 0, 0, 0), Rect2(0, 0, w, h))
 	molds_ui.draw_string(Kit.font(), Vector2(14, 30), "MOLDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Kit.NAVY)
+	molds_ui.draw_colored_polygon(Transform2D(0.0, Vector2(84, 84), 0.0, Vector2(48, 74)) * Molds.shape(type_id, line.kind), liquid(line.kind).darkened(0.1))
 	var n: int = DepositTray.CAVITIES
 	var bw: float = 52.0
 	var gap: float = (w - 110.0 - n * bw) / float(n - 1)
@@ -234,8 +236,18 @@ func _new_bottle() -> void:
 		if pot_fill != null:
 			(pot_fill.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = liquid(line.kind)
 	else:
-		Kit.box3(bottle, Vector3(1.1, 0.08, 1.1), Vector3(0, 0.04, 0), Color("8a94a8"))
-		item = Kit.m3(model(line.kind), bottle, Vector3(0, 0.08, 0), 0.6)
+		# Base con la silueta del juguete; los bloques se inyectan dentro de su molde
+		Kit.box3(bottle, Vector3(1.5, 0.12, 1.3), Vector3(0, 0.06, 0), Color("8a94a8"))
+		var plan: PackedVector2Array = Molds.scaled(Molds.shape(type_id, line.kind), 1.7)
+		Molds.well(bottle, plan, Vector3(0, 0.12, 0))
+		mold_fill = null
+		if line.kind == 2:
+			mold_fill = Molds.prism(bottle, Molds.grown(plan, -0.02), 1.0, Vector3(0, 0.13, 0), liquid(2))
+			mold_fill.scale.y = 0.001
+		item = Kit.m3(model(line.kind), bottle, Vector3(0, 0.13, 0), 0.6)
+		item.visible = mold_fill == null
+		# El molde de inyección se inclina para ver bien cómo se llena
+		bottle.rotation.x = 0.5 if mold_fill != null else 0.0
 	# Pieza fantasma para que el envasado comparta las mismas utilidades.
 	liquid_mesh = MeshInstance3D.new()
 	band = MeshInstance3D.new()
@@ -247,7 +259,7 @@ func _new_bottle() -> void:
 	tw.tween_property(bottle, "position:x", stop, 0.45).set_trans(Tween.TRANS_QUAD)
 	if theme() == "jugueteria":
 		tw.tween_property(bottle, "position:z", -1.9, 0.25)
-		tw.tween_property(bottle, "position:y", 0.92, 0.1)
+		tw.tween_property(bottle, "position:y", 1.2 if mold_fill != null else 0.92, 0.1)
 	tw.tween_callback(func() -> void:
 		phase = "fill"
 		_refresh_buttons())
@@ -263,6 +275,8 @@ func _set_level(v: float) -> void:
 		pot_fill.position.y = 1.1 + pot_fill.scale.y / 2.0
 		steam.emitting = v > 0.35
 		steam.amount = 14
+	elif mold_fill != null:
+		mold_fill.scale.y = 0.001 + v * 0.34
 	elif item != null:
 		var s: float = 0.6 + v * 1.1
 		item.scale = Vector3(s, s, s)
@@ -320,6 +334,11 @@ func _cap() -> void:
 	var drop := cap_node.create_tween()
 	drop.tween_property(cap_node, "position:y", 2.2, 0.08)
 	drop.tween_property(cap_node, "position:y", 2.9, 0.15)
+	if mold_fill != null:
+		mold_fill.visible = false
+		bottle.rotation.x = 0.0
+		item.visible = true
+		bounce(item)
 	if item != null:
 		if ok:
 			item.scale = Vector3.ONE * 1.3
@@ -382,18 +401,18 @@ func _build_tray() -> void:
 	cav_fill.clear()
 	cav_well.clear()
 	var length: float = DepositTray.CAVITIES * DepositTray.SPACING + 0.4
-	Kit.box3(bottle, Vector3(length, 0.1, 1.0), Vector3(0, 0.05, 0), Color("dfe6f0"))
-	Kit.box3(bottle, Vector3(length, 0.12, 0.06), Vector3(0, 0.06, 0.5), Color("b9c2d3"))
-	Kit.box3(bottle, Vector3(length, 0.12, 0.06), Vector3(0, 0.06, -0.5), Color("b9c2d3"))
+	Kit.box3(bottle, Vector3(length, 0.1, 1.12), Vector3(0, 0.05, 0), Color("dfe6f0"))
+	Kit.box3(bottle, Vector3(length, 0.12, 0.06), Vector3(0, 0.06, 0.56), Color("b9c2d3"))
+	Kit.box3(bottle, Vector3(length, 0.12, 0.06), Vector3(0, 0.06, -0.56), Color("b9c2d3"))
 	for i: int in DepositTray.CAVITIES:
 		var x: float = DepositTray.cavity_offset(i)
-		var well: MeshInstance3D = Kit.box3(bottle, Vector3(DepositTray.WIDTH, 0.02, 0.66), Vector3(x, 0.105, 0), Color("4a3a5e"))
-		cav_well.append(well)
-		var fl: MeshInstance3D = Kit.box3(bottle, Vector3(DepositTray.WIDTH * 0.9, 1.0, 0.6), Vector3(x, 0.11, 0), liquid(line.kind))
+		# Cada hueco tiene la silueta de la golosina que se fabrica
+		cav_well.append(Molds.well(bottle, Molds.shape(type_id, line.kind), Vector3(x, 0.1, 0)))
+		var fl: MeshInstance3D = Molds.prism(bottle, Molds.grown(Molds.shape(type_id, line.kind), -0.015), 1.0, Vector3(x, 0.115, 0), liquid(line.kind))
 		fl.scale.y = 0.001
 		cav_fill.append(fl)
 		if line.kind == 2:
-			Kit.box3(bottle, Vector3(0.05, 0.05, 0.6), Vector3(x, 0.14, 0.55), Color("ffffff"))
+			Kit.box3(bottle, Vector3(0.05, 0.05, 0.42), Vector3(x, 0.15, 0.32), Color("ffffff"))
 
 
 func process_game(delta: float) -> void:
@@ -407,7 +426,6 @@ func process_game(delta: float) -> void:
 		var fv: float = tray.fill[i]
 		var hgt: float = minf(fv, 1.4) * 0.2
 		cav_fill[i].scale.y = maxf(hgt, 0.001)
-		cav_fill[i].position.y = 0.11 + hgt / 2.0
 		cav_fill[i].scale.x = 1.0 + maxf(0.0, fv - DepositTray.GOOD_MAX) * 0.6
 		var lit: bool = i == tray.cavity_under()
 		(cav_well[i].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color("ffd21f") if lit else Color("4a3a5e")
@@ -457,8 +475,37 @@ func _finish_tray() -> void:
 	for i: int in DepositTray.CAVITIES:
 		if ok and tray.cavity_result(i) in ["perfecto", "bien"]:
 			cav_fill[i].visible = false
-			Kit.m3(model(line.kind), bottle, Vector3(DepositTray.cavity_offset(i), 0.12, 0), 0.5)
+			_lay_candy(Vector3(DepositTray.cavity_offset(i), 0.12, 0))
 	_exit_piece(ok)
+
+
+## La golosina sale tumbada, encajada en su silueta.
+func _lay_candy(at: Vector3) -> void:
+	var n := Node3D.new()
+	bottle.add_child(n)
+	n.position = at
+	match line.kind:
+		0:
+			Kit.m3(model(0), n, Vector3(0, -0.02, 0), 1.2, PI / 2.0)
+		3:
+			Kit.m3(model(3), n, Vector3.ZERO, 1.3, PI / 2.0)
+		_:
+			var lie := Node3D.new()
+			n.add_child(lie)
+			lie.rotation.x = -PI / 2.0
+			var m: Node3D = Kit.m3(model(line.kind), lie, Vector3.ZERO, 1.0)
+			var box: AABB = _bounds(m)
+			var k: float = 0.8 / box.size.y
+			m.scale = Vector3.ONE * k
+			m.position = Vector3(0, -0.4 - box.position.y * k, -box.position.z * k)
+
+
+func _bounds(n: Node3D) -> AABB:
+	var out := AABB()
+	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (c as MeshInstance3D).get_aabb()
+		out = b if out.size == Vector3.ZERO else out.merge(b)
+	return out
 
 
 func abandon() -> void:

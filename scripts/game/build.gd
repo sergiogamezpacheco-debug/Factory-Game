@@ -283,7 +283,6 @@ static func _industry_upgrade(n: Node3D, id: String, w: float, d: float, robots:
 	slab(n, Vector3(0.08, 1.2, 1.1), Vector3(hx + hw / 2.0 + 0.01, 0.12, hz + 0.6), Color("4b5468"))
 	slab(n, Vector3(0.6, 0.12, 1.3), Vector3(hx + hw / 2.0 + 0.3, 1.3, hz + 0.6), Color("ffc928"))
 	if not robots:
-		Kit.m3("truck", n, Vector3(hx + hw / 2.0 + 1.25, 0.12, hz + 0.6), 0.42, PI / 2.0)
 		Kit.m3("worker_tablet", n, Vector3(hx + 0.8, 0.12, d / 2.0 - 0.9), 0.7, 0.2)
 		return
 	# --- Automatizada: placas solares, banda LED, robots, subestación y mantenimiento ---
@@ -296,7 +295,6 @@ static func _industry_upgrade(n: Node3D, id: String, w: float, d: float, robots:
 	Kit.m3("arm_blue", n, Vector3(hx + hw / 2.0 + 1.2, 0.12, d / 2.0 - 0.3), 0.42, -0.8)
 	Kit.m3("arm_red", n, Vector3(hx - 0.8, 0.12, d / 2.0 - 0.6), 0.42, 0.2)
 	Kit.m3("box", n, Vector3(hx + hw / 2.0 + 0.6, 0.55, d / 2.0 - 0.75), 0.3)
-	Kit.m3("truck", n, Vector3(hx + hw / 2.0 + 1.25, 0.12, hz + 0.3), 0.42, PI / 2.0)
 	# Subestación vallada con mástil de alta tensión (delante a la derecha)
 	var sx0: float = w / 2.0 - 0.6
 	var sz0: float = d / 2.0 - 0.6

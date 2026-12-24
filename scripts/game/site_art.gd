@@ -28,9 +28,16 @@ static func _car(b: Node3D, at: Vector3, rot: float, col: Color) -> void:
 	b.add_child(c)
 	c.position = at
 	c.rotation.y = rot
-	box(c, Vector3(1.5, 0.35, 0.72), Vector3(0, 0.12, 0), col)
-	box(c, Vector3(0.8, 0.3, 0.64), Vector3(-0.1, 0.47, 0), col.lightened(0.2))
-	box(c, Vector3(0.82, 0.18, 0.66), Vector3(-0.1, 0.55, 0), Color("a8e4ff"))
+	box(c, Vector3(1.5, 0.3, 0.72), Vector3(0, 0.13, 0), col)
+	box(c, Vector3(0.84, 0.24, 0.64), Vector3(-0.1, 0.43, 0), Color("4d6f9c"))
+	box(c, Vector3(0.7, 0.05, 0.62), Vector3(-0.1, 0.67, 0), col.lightened(0.12))
+	for x: float in [-0.45, 0.45]:
+		var w := cyl(c, 0.15, 0.78, Vector3(x, 0.15, 0), Color("2b2e3b"), -1.0, 10)
+		w.rotation.x = PI / 2.0
+		w.position.y = 0.15
+	for z: float in [-0.24, 0.24]:
+		box(c, Vector3(0.03, 0.1, 0.14), Vector3(0.75, 0.27, z), Color("fff3a0"))
+		box(c, Vector3(0.03, 0.08, 0.14), Vector3(-0.75, 0.29, z), Color("e8494f"))
 
 
 static func _containers(n: Node3D, origin: Vector3, cols: int, rows: int, max_h: int) -> void:

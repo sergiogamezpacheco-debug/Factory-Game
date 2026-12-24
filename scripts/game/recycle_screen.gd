@@ -22,6 +22,7 @@ func build() -> void:
 	b = company.factory_by_uid(uid)
 	p = b["recycle"]
 	Kit.world(self, Color("bfe8c9"), Color("e3f2e6"), Vector3(-55, -40, 0))
+	MapLife.follow_clock(self)
 	root = Node3D.new()
 	add_child(root)
 	Build.slab(root, Vector3(60, 0.3, 60), Vector3(0, -0.3, 0), Color("9fd17f"))
