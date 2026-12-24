@@ -71,6 +71,38 @@ func _initialize() -> void:
 	c.tick(0.01)
 	check(c.coins > coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
 
+	# Acabado: opcional, desde el nivel 3 y con extra en el precio
+	var ca := Company.create()
+	var fa: Dictionary = ca.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
+	fa["products"] = [10, 4, 0, 0, 0, 0, 0, 0]
+	check((fa["sections"]["acabado"] as Array).is_empty() and ca.play_block(fa, "acabado").contains("nivel 3"), "acabado cerrado antes del nivel 3")
+	check(not Plant.factory_reqs(ca, fa).any(func(r: Dictionary) -> bool: return str(r["text"]).contains("Acabado")), "acabado no cuenta para subir de nivel")
+	fa["level"] = 3
+	Plant.ensure(fa)
+	check(ca.can_play(fa, "acabado") and (fa["sections"]["acabado"] as Array).size() == 1, "acabado abierto en el nivel 3")
+	fa["orders"] = [{"client": "Kiosco", "need": [6, 0, 0, 0, 0, 0, 0, 0], "unit_price": 10.0, "xp": 20, "packed": false}]
+	check(int(ca.finish_queue(fa)[0][0]) == 0, "primero lo que piden los pedidos")
+	var plain: int = ca.order_value(fa, fa["orders"][0])
+	ca.finish_finishing(fa, [4, 9, 0, 0, 0, 0, 0, 0] as Array[int], 3)
+	check(int(fa["finished"][0]) == 4 and int(fa["finished"][1]) == 4, "nunca hay más acabados que productos")
+	check(ca.pack_order(fa, 0) and int(fa["orders"][0]["finished"]) == 4 and int(fa["finished"][0]) == 0 and int(fa["products"][0]) == 4, "se empaquetan antes los acabados")
+	check(ca.order_value(fa, fa["orders"][0]) == plain + ca.finish_extra(fa, fa["orders"][0]) and ca.finish_extra(fa, fa["orders"][0]) == int(round(plain * 0.15 * 4.0 / 6.0)), "extra del 15 %% por unidad acabada (%d + %d)" % [plain, ca.finish_extra(fa, fa["orders"][0])])
+	fa["orders"] = []
+	fa["order_timer"] = -9999.0
+	fa["sections"]["acabado"][0]["worker"] = {"name": "Ana", "speed": 1.0, "precision": 1.0, "salary": 1.0}
+	for i: int in 28:
+		ca.tick(1.0)
+	check(int(fa["finished"][0]) == 4 and ca.work_block(fa, "acabado") != "", "el trabajador acaba lo que queda y para (%s)" % str(fa["finished"]))
+	var sa: Dictionary = JSON.parse_string(JSON.stringify(ca.to_dict()))
+	check(int(Company.from_dict(sa).factories()[0]["factory"]["finished"][1]) == 4, "los acabados se guardan")
+	var olda: Dictionary = sa["buildings"][0]["factory"]
+	olda.erase("finished")
+	olda["sections"].erase("acabado")
+	olda["slevel"].erase("acabado")
+	olda["wear"].erase("acabado")
+	var gained: Dictionary = Company.from_dict(sa).factories()[0]["factory"]
+	check((gained["sections"]["acabado"] as Array).size() == 1 and int(gained["slevel"]["acabado"]) == 1 and (gained["finished"] as Array).size() == 8, "partida antigua: gana el puesto de Acabado")
+
 	# Prima por rapidez: +20 % antes de su hora, sin castigo después
 	var cru := Company.create()
 	var fru: Dictionary = cru.place("golosinas", Vector2i(5, 5), 0, "dulcemix", "expres")["factory"]
@@ -236,7 +268,7 @@ func _initialize() -> void:
 	check(not cl.place("reciclaje", Vector2i(3, 22), 0).is_empty(), "planta de reciclaje en su parcela")
 	for lv: int in range(1, 10):
 		for s: String in Company.SECTIONS:
-			while Plant.section_level(fl, s) < lv:
+			while Plant.is_open(fl, s) and Plant.section_level(fl, s) < lv:
 				Plant.upgrade_section(cl, fl, s)
 		check(cl.upgrade(fl), "obra al nivel %d" % (lv + 1))
 		if Plant.building(fl):
@@ -246,7 +278,7 @@ func _initialize() -> void:
 	check(cl.factory_level(fl) == 10 and Plant.robots(fl) == 0, "fábrica a nivel 10 (automatizable)")
 	for s: String in Company.SECTIONS:
 		Plant.upgrade_section(cl, fl, s)
-	check(Plant.robots(fl) == 4 and cl.puestos_for(fl, "produccion") == 1, "nivel 10: 4 robots y un solo puesto humano")
+	check(Plant.robots(fl) == 5 and cl.puestos_for(fl, "produccion") == 1, "nivel 10: 5 robots y un solo puesto humano")
 	check(Plant.costs_per_min(fl) > 0.0, "los robots gastan electricidad")
 	fl["incoming"] = 20
 	fl["fault"] = {}

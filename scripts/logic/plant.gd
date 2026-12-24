@@ -20,11 +20,21 @@ static func ensure(f: Dictionary) -> void:
 		var lv: int = int(f.get("level", 1))
 		f["slevel"] = {}
 		for s: String in Company.SECTIONS:
-			f["slevel"][s] = lv
+			f["slevel"][s] = lv if s != "acabado" else 1
 	if not f.has("wear"):
 		f["wear"] = {}
 		for s: String in Company.SECTIONS:
 			f["wear"][s] = 0.0
+	# El puesto de Acabado llegó en la v0.19 y se abre con el nivel de la fábrica
+	if not f["slevel"].has("acabado"):
+		f["slevel"]["acabado"] = 1
+	if not f["wear"].has("acabado"):
+		f["wear"]["acabado"] = 0.0
+	if f.has("sections"):
+		if not f["sections"].has("acabado"):
+			f["sections"]["acabado"] = []
+		if is_open(f, "acabado") and (f["sections"]["acabado"] as Array).is_empty():
+			f["sections"]["acabado"].append({"worker": {}, "carry": 0.0})
 	if not f.has("fault"):
 		f["fault"] = {}
 	if not f.has("mechanic"):
@@ -39,9 +49,14 @@ static func ensure(f: Dictionary) -> void:
 		f["transit"] = []
 
 
+## Todas las secciones están abiertas desde el principio menos Acabado.
+static func is_open(f: Dictionary, s: String) -> bool:
+	return s != "acabado" or int(f.get("level", 1)) >= int(Catalog.data()["finish"]["level"])
+
+
 ## Partidas con el máximo antiguo (6): lo que ya estaba automatizado pasa al nivel 10.
 static func migrate_levels(f: Dictionary) -> void:
-	for s: String in Company.SECTIONS:
+	for s: String in Company.CHAIN:
 		if int(f["slevel"][s]) >= 6:
 			f["slevel"][s] = MAX_LEVEL
 	if int(f["level"]) >= 6:
@@ -92,6 +107,8 @@ static func section_cost(c: Company, f: Dictionary, s: String) -> int:
 ## Por qué no se puede mejorar la sección ("" si se puede).
 static func section_block(c: Company, f: Dictionary, s: String) -> String:
 	var lv: int = section_level(f, s)
+	if not is_open(f, s):
+		return "Se abre con la fábrica en nivel %d" % int(Catalog.data()["finish"]["level"])
 	if lv >= MAX_LEVEL:
 		return "Sección al máximo (automatizada)"
 	if lv >= c.factory_level(f):
@@ -150,10 +167,10 @@ static func factory_reqs(c: Company, f: Dictionary) -> Array[Dictionary]:
 	if lv >= MAX_LEVEL:
 		return out
 	var low: Array[String] = []
-	for s: String in Company.SECTIONS:
+	for s: String in Company.CHAIN:
 		if section_level(f, s) < lv:
 			low.append(Company.SECTION_NAMES[s])
-	out.append({"text": "Todas las secciones a nivel %d" % lv + (" (faltan: %s)" % ", ".join(low) if not low.is_empty() else ""), "ok": low.is_empty()})
+	out.append({"text": "Las cuatro secciones de la cadena a nivel %d" % lv + (" (faltan: %s)" % ", ".join(low) if not low.is_empty() else ""), "ok": low.is_empty()})
 	var pl: int = int(cfg()["factory_req_player_level"][lv - 1])
 	if pl > 1:
 		out.append({"text": "Tu nivel de empresa: %d" % pl, "ok": c.level >= pl or c.unlock_all})
@@ -196,7 +213,8 @@ static func _finish_build(c: Company, f: Dictionary) -> void:
 	f["build_until"] = 0.0
 	f["level"] = c.factory_level(f) + 1
 	c.stat("upgrades")
-	c.message.emit("¡Fábrica mejorada a nivel %d · %s!" % [c.factory_level(f), Perks.level_name(f)])
+	ensure(f)
+	c.message.emit("¡Fábrica mejorada a nivel %d · %s!%s" % [c.factory_level(f), Perks.level_name(f), " Ya puedes usar el puesto de Acabado" if c.factory_level(f) == int(Catalog.data()["finish"]["level"]) else ""])
 
 
 static func build_left(c: Company, f: Dictionary) -> float:
@@ -412,12 +430,12 @@ static func map_icon(c: Company, f: Dictionary) -> Dictionary:
 		return {"icon": "🚚", "color": Color("2f8cff"), "panel": "section:expedicion", "text": "Listo para enviar"}
 	if int(f["incoming"]) > 0 and not bool(busy["recepcion"]):
 		return {"icon": "📦", "color": Color("c98a2c"), "panel": "section:recepcion", "text": "Mercancía esperando"}
-	for s: String in Company.SECTIONS:
+	for s: String in Company.CHAIN:
 		if not bool(busy[s]) and c.work_block(f, s) == "":
 			return {"icon": "👷", "color": Color("ffc928"), "panel": "section:" + s, "text": "Sin trabajador"}
 	if factory_block(c, f) == "":
 		return {"icon": "⬆", "color": Color("3fcf5e"), "panel": "upgrade", "text": "Mejora disponible"}
-	for s: String in Company.SECTIONS:
+	for s: String in Company.CHAIN:
 		if section_block(c, f, s) == "":
 			return {"icon": "⬆", "color": Color("3fcf5e"), "panel": "section:" + s, "text": "Mejora disponible"}
 	var products: int = 0

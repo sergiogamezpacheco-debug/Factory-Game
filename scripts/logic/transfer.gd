@@ -64,15 +64,19 @@ static func send(c: Company, from_uid: int, to_uid: int, what: int, qty: int) ->
 		return {"ok": false, "reason": why}
 	var price: int = cost(qty)
 	c.coins -= price
+	var nice: int = 0
 	if what == GOODS:
 		f["stock"] = int(f["stock"]) - qty
 	else:
 		Company.fit_products(f)
 		f["products"][what] = int(f["products"][what]) - qty
+		# Viajan antes las que no tienen acabado; si no bastan, las acabadas lo conservan
+		nice = maxi(0, int(f["finished"][what]) - int(f["products"][what]))
+		f["finished"][what] = int(f["finished"][what]) - nice
 	var secs: float = float(Catalog.data()["delivery"]["internal_seconds"]) * Railway.access_mult(c)
 	if not g.has("inbound"):
 		g["inbound"] = []
-	(g["inbound"] as Array).append({"what": what, "qty": qty, "eta": c.now() + secs})
+	(g["inbound"] as Array).append({"what": what, "qty": qty, "nice": nice, "eta": c.now() + secs})
 	c.add_trip("traslado", to_uid, secs, true, c.factory_level(f), true, from_uid)
 	c.stat("transfers")
 	c.changed.emit()
@@ -103,6 +107,7 @@ static func tick(c: Company, f: Dictionary, t: float) -> bool:
 		else:
 			Company.fit_products(f)
 			f["products"][what] = int(f["products"][what]) + int(tr["qty"])
+			f["finished"][what] = int(f["finished"][what]) + int(tr.get("nice", 0))
 		c.message.emit("Traslado recibido en %s: %d de %s" % [c.ftype(f)["name"], int(tr["qty"]), what_name(str(f["type"]), what).to_lower()])
 		dirty = true
 	return dirty

@@ -5,6 +5,39 @@ var failures: int = 0
 
 
 func _initialize() -> void:
+	# Acabado: cubrir frotando
+	var fj := FinishJob.new(4, "cover", 2, 3, true)
+	fj.begin(Molds.shape("golosinas", 1))
+	for y: int in range(-9, 10):
+		fj.rub(Vector2(-0.3, y * 0.05), Vector2(0.3, y * 0.05), 0.1)
+	check(fj.complete() and fj.finish() == "perfecto", "acabado: cubierto entero = perfecto (%.2f)" % fj.progress())
+	fj.begin(Molds.shape("jugueteria", 3))
+	fj.rub(Vector2(-0.3, 0), Vector2(0.0, 0), 0.1)
+	check(fj.progress() > 0.1 and fj.judge() == "mal", "acabado: a medias no vale (%.2f)" % fj.progress())
+	var why: String = ""
+	for i: int in 12:
+		why += fj.rub(Vector2.ZERO, Vector2.ZERO, 0.1)
+	check(why == "pegote", "acabado: parado se amontona")
+	why = ""
+	for i: int in 4:
+		why += fj.rub(Vector2(0.5, 0.5), Vector2(0.9, 0.5), 0.1)
+	check(why.contains("fuera"), "acabado: pintar fuera mancha")
+	var fs := FinishJob.new(4, "smooth", 1)
+	fs.begin(Molds.shape("alimentacion", 0))
+	check(fs.bubbles.size() == 6, "etiqueta con 6 burbujas")
+	var bub: Vector2 = fs.bubbles[0]["p"]
+	check(fs.rub(bub, bub + Vector2(0.05, 0), 0.005) == "arruga", "etiqueta: deprisa se arruga")
+	var tries: int = 0
+	while not fs.bubbles.is_empty() and tries < 200:
+		tries += 1
+		var bp: Vector2 = fs.bubbles[0]["p"]
+		fs.rub(bp, bp + Vector2(0.03 if bp.x >= 0.0 else -0.03, 0), 0.05)
+	check(fs.complete() and fs.finish() == "bien", "etiqueta: sin burbujas pero con una arruga = bien")
+	for t: String in ["golosinas", "jugueteria", "alimentacion"]:
+		for k: int in 8:
+			var pts: PackedVector2Array = Molds.shape(t, k)
+			check(not Geometry2D.triangulate_polygon(pts).is_empty() and pts.size() >= 8, "silueta %s %d" % [t, k])
+
 	# Recepción
 	var r := ReceptionCheck.new(3, 20000)
 	var n: int = r.boxes.size()

@@ -399,6 +399,13 @@ static func _draw_icon(c: Control, kind: String, s: float, col: Color) -> void:
 	var m := Vector2(s, s) / 2.0
 	var w: float = s * 0.11
 	match kind:
+		"finish":
+			# Brocha con un destello: puesto de Acabado
+			c.draw_line(Vector2(s * 0.86, s * 0.12), Vector2(s * 0.56, s * 0.44), Color("c98b4e"), s * 0.13)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(s * 0.44, s * 0.36), Vector2(s * 0.66, s * 0.58), Vector2(s * 0.56, s * 0.68), Vector2(s * 0.34, s * 0.46)]), Color("8d98b8"))
+			c.draw_colored_polygon(PackedVector2Array([Vector2(s * 0.34, s * 0.46), Vector2(s * 0.56, s * 0.68), Vector2(s * 0.36, s * 0.9), Vector2(s * 0.08, s * 0.92), Vector2(s * 0.12, s * 0.64)]), Color("e0559f"))
+			var q := Vector2(s * 0.24, s * 0.22)
+			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -s * 0.2), q + Vector2(s * 0.05, -s * 0.05), q + Vector2(s * 0.2, 0), q + Vector2(s * 0.05, s * 0.05), q + Vector2(0, s * 0.2), q + Vector2(-s * 0.05, s * 0.05), q + Vector2(-s * 0.2, 0), q + Vector2(-s * 0.05, -s * 0.05)]), Color("ffc21f"))
 		"coin":
 			c.draw_circle(m, s * 0.46, Color("b7790b"))
 			c.draw_circle(m - Vector2(0, s * 0.03), s * 0.42, Color("ffcf2e"))
@@ -733,7 +740,7 @@ static func tappable(c: Control, callback: Callable) -> Control:
 
 ## Dibujo que acompaña al título de cada ventana.
 const TITLE_ICONS: Dictionary = {
-	"Recepción": "box", "Producción": "gear", "Empaquetado": "open_box", "Expedición": "truck", "Pedidos": "box",
+	"Recepción": "box", "Producción": "gear", "Empaquetado": "open_box", "Acabado": "gummy", "Expedición": "truck", "Pedidos": "box",
 	"Mejorar": "station_green", "Agencia": "worker_idle", "Proveedor": "pallet_stack", "Paso 1": "pallet_stack", "Paso 2": "truck",
 	"Logística": "truck", "Construir": "crate", "Parcela": "tree", "Descampado": "bush", "Barcos": "ferry", "Equipo": "worker_tablet",
 	"Equipar": "container_blue", "Comprar": "pallet_stack", "Llevar": "forklift", "Patio": "rack", "Residuos": "wheelie_green", "Ajustes": "gear",

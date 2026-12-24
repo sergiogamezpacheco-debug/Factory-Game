@@ -1,21 +1,23 @@
 class_name FactoryScreen
 extends Screen
-## Interior de una fábrica: Recepción → Producción → Empaquetado → Expedición.
+## Interior de una fábrica: Recepción → Producción → Acabado (opcional) → Empaquetado → Expedición.
 ## Empieza sin trabajadores; cada sección tiene sus puestos según el nivel de la fábrica.
 
 const SPOTS: Dictionary = {
 	"recepcion": Vector3(-7.0, 0, -6.2),
 	"produccion": Vector3(-6.0, 0, 4.2),
-	"empaquetado": Vector3(6.0, 0, 4.2),
+	"acabado": Vector3(0, 0, 3.4),
+	"empaquetado": Vector3(6.4, 0, 4.2),
 	"expedicion": Vector3(7.0, 0, -6.2),
 }
 const ZONES: Dictionary = {
 	"recepcion": Rect2(-11.5, -9.6, 8.5, 6.8),
-	"produccion": Rect2(-11.5, -0.6, 10.5, 8.0),
-	"empaquetado": Rect2(1.0, -0.6, 10.5, 8.0),
+	"produccion": Rect2(-11.5, -0.6, 9.4, 8.0),
+	"acabado": Rect2(-1.9, -0.6, 3.8, 8.0),
+	"empaquetado": Rect2(2.1, -0.6, 9.4, 8.0),
 	"expedicion": Rect2(3.0, -9.6, 8.5, 6.8),
 }
-const ZONE_COLORS: Dictionary = {"recepcion": Color("5f86c4"), "produccion": Color("e3a04a"), "empaquetado": Color("c9804a"), "expedicion": Color("5fa58c")}
+const ZONE_COLORS: Dictionary = {"recepcion": Color("5f86c4"), "produccion": Color("e3a04a"), "acabado": Color("cf6aa6"), "empaquetado": Color("c9804a"), "expedicion": Color("5fa58c")}
 ## Red de cintas: recepción baja por la izquierda, cruza por producción y empaquetado y sube a expedición.
 const LINES: Dictionary = {
 	"recepcion": [Vector3(-9.0, 0, -7.6), Vector3(-9.0, 0, 1.6)],
@@ -76,7 +78,7 @@ func build() -> void:
 	for s: String in ZONES:
 		var r: Rect2 = ZONES[s]
 		var c := Vector3(r.get_center().x, 0.01, r.get_center().y)
-		Kit.box3(root, Vector3(r.size.x, 0.02, r.size.y), c, ZONE_COLORS[s])
+		Kit.box3(root, Vector3(r.size.x, 0.02, r.size.y), c, ZONE_COLORS[s] if Plant.is_open(f, s) else Color("9aa3b8"))
 		for e: Array in [[Vector3(r.size.x, 0.03, 0.14), Vector3(0, 0.02, -r.size.y / 2.0)], [Vector3(r.size.x, 0.03, 0.14), Vector3(0, 0.02, r.size.y / 2.0)], [Vector3(0.14, 0.03, r.size.y), Vector3(-r.size.x / 2.0, 0.02, 0)], [Vector3(0.14, 0.03, r.size.y), Vector3(r.size.x / 2.0, 0.02, 0)]]:
 			Kit.box3(root, e[0], c + e[1], Color("ffc928"))
 	_walls(col)
@@ -257,7 +259,7 @@ func _props() -> void:
 	for z: float in [-2.0, 4.6]:
 		Kit.m3("rack", root, Vector3(-11.0, 0, z), 0.95, PI / 2)
 	Kit.m3("rack", root, Vector3(11.0, 0, -1.8), 0.95, -PI / 2)
-	for p: Vector3 in [Vector3(-11.4, 0, -9.4), Vector3(11.4, 0, 7.2), Vector3(-0.8, 0, 7.4)]:
+	for p: Vector3 in [Vector3(-11.4, 0, -9.4), Vector3(11.4, 0, 7.2)]:
 		Build.cyl(root, 0.15, 0.55, p, Color("e8494f"))
 	for x: float in [-11.4, -10.9, -10.4]:
 		Build.slab(root, Vector3(0.45, 1.7, 0.45), Vector3(x, 0, 7.2), Color("6f8fb8"))
@@ -303,7 +305,7 @@ func _machines() -> void:
 				Kit.m3(["wheelie_red", "wheelie_blue", "wheelie_yellow"][i], root, Vector3(-10.8, 0, 0.0 + i * 0.9), 0.8, PI / 2)
 	# Empaquetado
 	Kit.m3("station_yellow", root, Vector3(5.0, 0, 1.6), 1.0, 0.0)
-	for x: float in [3.2, 7.6]:
+	for x: float in [3.8, 7.6]:
 		Kit.box3(root, Vector3(3.0, 0.85, 1.6), Vector3(x, 0.42, 4.8), Color("8a94a8"))
 		Kit.box3(root, Vector3(3.1, 0.08, 1.7), Vector3(x, 0.88, 4.8), Color("d3d9e4"))
 		Kit.m3("open_box", root, Vector3(x, 0.9, 4.8), 0.4)
@@ -328,7 +330,7 @@ func _contact_shadows() -> void:
 		Kit.box3(root, Vector3(24, 0.004, k), Vector3(0, 0.05 + i * 0.004, -10.0 + k / 2.0), a, true)
 		Kit.box3(root, Vector3(k, 0.004, 18), Vector3(-11.8 + k / 2.0, 0.05 + i * 0.004, -1.1), a, true)
 	for e: Array in [[Vector2(-6.6, 1.6), Vector2(2.4, 2.4)], [Vector2(-3.0, 1.6), Vector2(2.9, 2.0)], [Vector2(5.0, 1.6), Vector2(2.4, 2.4)],
-			[Vector2(3.2, 4.8), Vector2(3.2, 1.9)], [Vector2(7.6, 4.8), Vector2(3.2, 1.9)], [Vector2(-6.6, -4.8), Vector2(2.5, 1.7)],
+			[Vector2(3.8, 4.8), Vector2(3.2, 1.9)], [Vector2(7.6, 4.8), Vector2(3.2, 1.9)], [Vector2(-6.6, -4.8), Vector2(2.5, 1.7)],
 			[Vector2(-11.0, -2.0), Vector2(1.5, 3.2)], [Vector2(-11.0, 4.6), Vector2(1.5, 3.2)], [Vector2(11.0, -1.8), Vector2(1.5, 3.2)],
 			[Vector2(-8.4, 5.4), Vector2(2.0, 2.0)], [Vector2(-5.0, 5.4), Vector2(2.6, 2.0)], [Vector2(0, -8.2), Vector2(4.8, 3.6)],
 			[Vector2(2.9, -2.4), Vector2(1.2, 1.0)], [Vector2(-2.9, -2.4), Vector2(0.9, 0.9)]]:
@@ -356,7 +358,7 @@ func _plant_visuals() -> void:
 		var s: String = Company.SECTIONS[i]
 		var spot: Vector3 = SPOTS[s]
 		if Plant.automated(f, s):
-			var arm: Node3D = Kit.m3(arms[i], dyn, spot + Vector3(1.4, 0, 0.9), 1.1, 0.6 + i)
+			var arm: Node3D = Kit.m3(arms[i % arms.size()], dyn, spot + Vector3(1.4, 0, 0.9), 1.1, 0.6 + i)
 			var tw := arm.create_tween().set_loops()
 			tw.tween_property(arm, "rotation:y", arm.rotation.y + 1.2, 1.1).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(arm, "rotation:y", arm.rotation.y, 1.1).set_trans(Tween.TRANS_SINE)
@@ -415,14 +417,15 @@ func _build_dynamic() -> void:
 		var n: int = mini(int(f["products"][k]), 6)
 		if n <= 0:
 			continue
-		var base := Vector3(pz.end.x - 1.0, 0, pz.position.y + 3.2 + i * 1.05)
+		var base := Vector3(pz.end.x - 0.45, 0, pz.position.y + 3.4 + i * 1.05)
 		Kit.m3("pallet", dyn, base, 0.85)
 		for j: int in n:
 			Kit.m3(product_model(k), dyn, base + Vector3(-0.3 + (j % 3) * 0.3, 0.2, -0.2 + (j / 3) * 0.4), 0.8)
+	_finish_station()
 	# Empaquetado: una caja abierta por pedido que ya se puede preparar.
 	var ez: Rect2 = ZONES["empaquetado"]
 	for i: int in mini(company.packable_orders(f).size(), 2):
-		Kit.m3("box", dyn, Vector3([3.2, 7.6][i] + 0.6, 0.92, 4.6), 0.55)
+		Kit.m3("box", dyn, Vector3([3.8, 7.6][i] + 0.6, 0.92, 4.6), 0.55)
 	# Expedición: palés de pedidos precintados listos para cargar.
 	var e: Rect2 = ZONES["expedicion"]
 	for i: int in company.packed_orders(f).size():
@@ -439,6 +442,52 @@ func _build_dynamic() -> void:
 				_add_walker(s, i)
 
 
+## Puesto de Acabado: mesa y máquina de cada actividad sobre la cinta; cerrado, solo el sitio reservado.
+func _finish_station() -> void:
+	if not Plant.is_open(f, "acabado"):
+		for x: float in [-1.2, 1.2]:
+			Build.cyl(dyn, 0.28, 0.06, Vector3(x, 0.03, 4.6), Color("ff8c1f"), -1.0, 12)
+			Build.cyl(dyn, 0.2, 0.6, Vector3(x, 0.09, 4.6), Color("ff8c1f"), 0.04, 12)
+		return
+	Kit.box3(dyn, Vector3(3.0, 0.85, 1.5), Vector3(0, 0.42, 5.2), Color("8a94a8"))
+	Kit.box3(dyn, Vector3(3.1, 0.08, 1.6), Vector3(0, 0.88, 5.2), Color("d3d9e4"))
+	Kit.shadow(dyn, Vector3(0, 0.045, 5.2), Vector2(3.2, 1.8))
+	Kit.shadow(dyn, Vector3(0, 0.045, 1.6), Vector2(2.2, 2.2))
+	var tools: Array = company.finish_cfg()["tools"][ptype()]
+	match ptype():
+		"golosinas":
+			# Bombo de grageado sobre la cinta y botes de cobertura
+			var drum := Build.cyl(dyn, 0.95, 1.5, Vector3(0, 1.75, 1.6), Color("ff8fc4"), 0.7, 18)
+			drum.rotation.z = PI / 2.0
+			drum.position = Vector3(0, 1.85, 1.6)
+			if _active("acabado"):
+				drum.create_tween().set_loops().tween_property(drum, "rotation:x", TAU, 2.5).from(0.0)
+			for x: float in [-0.85, 0.85]:
+				Build.slab(dyn, Vector3(0.16, 1.9, 1.5), Vector3(x, 0, 1.6), Color("8b3f73"))
+		"jugueteria":
+			# Cabina de pintura
+			for x: float in [-1.0, 1.0]:
+				Build.slab(dyn, Vector3(0.14, 2.2, 1.8), Vector3(x, 0, 1.6), Color("3f8cf0"))
+			Build.slab(dyn, Vector3(2.2, 0.2, 1.9), Vector3(0, 2.2, 1.6), Color("ffc928"))
+			for i: int in 3:
+				Build.cyl(dyn, 0.12, 0.5, Vector3(-0.5 + i * 0.5, 1.7, 1.6), Color(str(tools[i][1])), 0.05, 10)
+		_:
+			# Etiquetadora con su bobina
+			Kit.m3("station_green", dyn, Vector3(0, 0, 1.6), 1.0)
+			var reel := Build.cyl(dyn, 0.55, 0.3, Vector3(0, 0, 0), Color("fff3d6"), -1.0, 18)
+			reel.rotation.x = PI / 2.0
+			reel.position = Vector3(0, 2.3, 1.6)
+	for i: int in 3:
+		var c: Color = Color(str(tools[i][1])) if i < tools.size() else [Color("fff3d6"), Color("ff9f1c"), Color("8fd3ff")][i]
+		Build.cyl(dyn, 0.2, 0.42, Vector3(-1.1 + i * 0.5, 0.92, 5.5), c, -1.0, 12)
+	var left: int = 0
+	for k: int in (f["finished"] as Array).size():
+		for j: int in mini(int(f["finished"][k]), 3):
+			if left < 6:
+				Kit.m3(product_model(k), dyn, Vector3(0.35 + (left % 3) * 0.42, 0.92, 4.9 + (left / 3) * 0.5), 0.8)
+				left += 1
+
+
 ## Descanso cuando su sección no tiene trabajo: asientos (cajas) y corrillo para charlar.
 const REST_SEATS: Array[Vector3] = [Vector3(-1.9, 0, -1.6), Vector3(1.9, 0, -1.6)]
 const REST_CHAT: Vector3 = Vector3(0, 0, -1.9)
@@ -448,7 +497,8 @@ const REST_CHAT: Vector3 = Vector3(0, 0, -1.9)
 const ROUTES: Dictionary = {
 	"recepcion": [Vector3(-7.4, 0, -7.0), Vector3(-6.6, 0, -4.0)],
 	"produccion": [Vector3(-9.6, 0, 2.8), Vector3(-5.0, 0, 2.8)],
-	"empaquetado": [Vector3(2.0, 0, 3.6), Vector3(5.6, 0, 3.6)],
+	"acabado": [Vector3(-1.2, 0, 3.0), Vector3(1.2, 0, 3.0)],
+	"empaquetado": [Vector3(3.0, 0, 3.6), Vector3(6.2, 0, 3.6)],
 	"expedicion": [Vector3(9.6, 0, -3.6), Vector3(6.0, 0, -6.6)],
 }
 
@@ -588,6 +638,8 @@ func _active(s: String) -> bool:
 			return int(f["incoming"]) > 0
 		"produccion":
 			return int(f["stock"]) > 0
+		"acabado":
+			return company.work_block(f, s) == ""
 		"empaquetado":
 			return not company.packable_orders(f).is_empty()
 		_:
@@ -657,6 +709,13 @@ func _status(s: String) -> String:
 			return "Por revisar: %d cajas" % int(f["incoming"]) + (" · camión +%d" % coming if coming > 0 else "") + (" · traslado" if Transfer.inbound(f) > 0 else "")
 		"produccion":
 			return "Mercancía: %d uds" % int(f["stock"])
+		"acabado":
+			var q: int = 0
+			var ok: int = 0
+			for k: int in (f["products"] as Array).size():
+				q += company.unfinished(f, k)
+				ok += int(f["finished"][k])
+			return "Sin acabar: %d · con acabado: %d" % [q, ok]
 		"empaquetado":
 			return "Pedidos listos: %d" % company.packable_orders(f).size()
 		_:
@@ -686,6 +745,13 @@ func _chip_data(s: String) -> Array:
 			for n: int in company.shortage(f):
 				short += n
 			return [1.0 - short / maxf(1.0, float(need)) if need > 0 else 1.0, str(int(f["stock"]))]
+		"acabado":
+			var all: int = 0
+			var fin: int = 0
+			for k: int in (f["products"] as Array).size():
+				all += int(f["products"][k])
+				fin += int(f["finished"][k])
+			return [fin / maxf(1.0, float(all)), str(fin)]
 		"empaquetado":
 			var total: int = (f["orders"] as Array).size()
 			var ready: int = company.packable_orders(f).size()
@@ -720,21 +786,25 @@ func _build_cards() -> void:
 			card.draw_arc(c, 44.5, 0, TAU, 48, Color("dfe5f2"), 9.0, true)
 			if float(e["v"]) > 0.01:
 				card.draw_arc(c, 44.5, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(e["v"]), 0.0, 1.0), 48, ring, 9.0, true))
-		Kit.place(card, Kit.thumb(_chip_icon(s), 62), Vector2(39, 27), Vector2(62, 62))
+		Kit.place(card, Kit.icon("finish", 58) if s == "acabado" else Kit.thumb(_chip_icon(s), 62), Vector2(39, 27), Vector2(62, 62))
+		var shut: bool = not Plant.is_open(f, s)
+		if shut:
+			card.modulate = Color(0.78, 0.82, 0.92, 0.9)
 		var badge := Kit.panel(Kit.NAVY, 14, 0, 4)
+		badge.visible = not shut
 		var bl := Kit.text("", 20, Kit.WHITE)
 		bl.custom_minimum_size = Vector2(24, 0)
 		badge.add_child(bl)
 		Kit.place(card, badge, Vector2(98, 0))
 		e["label"] = bl
-		if not robot:
+		if not robot and not shut:
 			var crew := Kit.panel(Color("35b96b") if hired > 0 else Color("8d98b8"), 13, 0, 3)
 			var cr := Kit.hbox(1)
 			cr.add_child(Kit.icon("person" if hired > 0 else "person_empty", 20))
 			cr.add_child(Kit.text("%d/%d" % [hired, list.size()], 18, Kit.WHITE))
 			crew.add_child(cr)
 			Kit.place(card, crew, Vector2(0, 0))
-		var act: Array = ["AVERÍA", Kit.RED] if fault else (["ENTRAR", Kit.ORANGE] if playable else (["ROBOT", Color("2fa84f")] if robot else (["CONTRATAR", Kit.BLUE] if hired == 0 else ["EN MARCHA" if _active(s) else "EN ESPERA", Color("2fa84f") if _active(s) else Color("8d98b8")])))
+		var act: Array = ["NIVEL %d" % int(company.finish_cfg()["level"]), Color("6f7fa3")] if shut else ["AVERÍA", Kit.RED] if fault else (["ENTRAR", Kit.ORANGE] if playable else (["ROBOT", Color("2fa84f")] if robot else (["CONTRATAR", Kit.BLUE] if hired == 0 else ["EN MARCHA" if _active(s) else "EN ESPERA", Color("2fa84f") if _active(s) else Color("8d98b8")])))
 		var pill := Kit.panel(act[1], 14, 4, 4, (act[1] as Color).darkened(0.35), 2)
 		var pt := Kit.text(act[0], 18, Kit.WHITE, 5, (act[1] as Color).darkened(0.5))
 		pt.custom_minimum_size = Vector2(92, 0)
@@ -778,6 +848,8 @@ func _minigame_for(s: String) -> Script:
 			return ReceptionScreen
 		"produccion":
 			return FillingScreen if str(company.ftype(f)["production"]) == "filling" else CraftScreen
+		"acabado":
+			return FinishScreen
 		"empaquetado":
 			return PackingScreen
 		_:
@@ -803,6 +875,7 @@ func open_section(s: String) -> void:
 	var explain: Dictionary = {
 		"recepcion": "Revisa las cajas que llegan del proveedor con el albarán y rechaza las defectuosas.",
 		"produccion": "Convierte la mercancía revisada en productos.",
+		"acabado": "Opcional: %s. Cada unidad con acabado se paga un %d %% más; las demás se venden igual." % [{"golosinas": "reboza las golosinas", "jugueteria": "pinta los juguetes", "alimentacion": "etiqueta los envases"}.get(ptype(), "remata los productos"), int(round(float(company.finish_cfg()["bonus"]) * 100.0))],
 		"empaquetado": "Prepara los pedidos de los clientes con los productos fabricados.",
 		"expedicion": "Carga el camión con los pedidos preparados y envíalos.",
 	}
@@ -810,8 +883,13 @@ func open_section(s: String) -> void:
 	e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	e.custom_minimum_size = Vector2(600, 0)
 	col.add_child(e)
+	if not Plant.is_open(f, s):
+		var shut := Kit.text("⛔ " + company.work_block(f, s), 21, Kit.RED)
+		shut.name = "Block"
+		col.add_child(shut)
+		return
 	_section_extras(col, s)
-	if s in ["produccion", "empaquetado"]:
+	if s in ["produccion", "acabado", "empaquetado"]:
 		if s == "produccion" and company.can_play(f, s):
 			col.add_child(Kit.text("Toca un producto para fabricarlo", 18, Color("c25b00")))
 		col.add_child(_product_strip(s == "produccion" and company.can_play(f, s)))
@@ -928,6 +1006,8 @@ func _product_strip(pick: bool = false) -> Control:
 		v.add_child(Kit.text(str(Company.at(f["products"], k)) if open else "Nivel %d" % need, 20 if open else 15, Kit.NAVY if open else Color("a4552a")))
 		if open and short[k] > 0:
 			v.add_child(Kit.text("Faltan %d" % short[k], 14, Kit.RED))
+		if open and Company.at(f["finished"], k) > 0:
+			v.add_child(Kit.text("★ %d" % Company.at(f["finished"], k), 14, Color("b8337f")))
 		cell.add_child(v)
 		if not (pick and open):
 			g.add_child(cell)
@@ -1073,6 +1153,10 @@ func open_orders() -> void:
 		c.add_child(needs)
 		if company.rush_left(o) > 0.0:
 			c.add_child(_rush_label(o))
+		if int(o.get("finished", 0)) > 0:
+			var fl := Kit.text("★ %d con acabado · +%d monedas" % [int(o["finished"]), company.finish_extra(f, o)], 18, Color("b8337f"))
+			fl.name = "Finished"
+			c.add_child(fl)
 		if bool(o.get("export", false)):
 			c.add_child(Kit.text("EXPORTACIÓN · sale en barco desde el puerto", 17, Color("1d6fb8")))
 		elif bool(o.get("rail", false)):

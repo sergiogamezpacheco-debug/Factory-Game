@@ -12,8 +12,10 @@ signal breakdown(section: String)
 signal goal_done(text: String)
 
 const SAVE_VERSION: int = 2
-const SECTIONS: Array[String] = ["recepcion", "produccion", "empaquetado", "expedicion"]
-const SECTION_NAMES: Dictionary = {"recepcion": "Recepción", "produccion": "Producción", "empaquetado": "Empaquetado", "expedicion": "Expedición",
+const SECTIONS: Array[String] = ["recepcion", "produccion", "acabado", "empaquetado", "expedicion"]
+## Cadena obligatoria. ACABADO es opcional: no frena a nadie ni cuenta para subir la fábrica de nivel.
+const CHAIN: Array[String] = ["recepcion", "produccion", "empaquetado", "expedicion"]
+const SECTION_NAMES: Dictionary = {"recepcion": "Recepción", "produccion": "Producción", "acabado": "Acabado", "empaquetado": "Empaquetado", "expedicion": "Expedición",
 		"atraque": "Atraque", "grua": "Grúa",
 		"agujas": "Cambio de agujas", "portico": "Descarga", "vagones": "Carga de vagones", "aduana": "Aduana"}
 
@@ -451,7 +453,7 @@ func _new_factory(type_id: String, sup: String, logi: String) -> Dictionary:
 			"stock": 0, "products": [], "orders": [], "shipments": [], "order_timer": 0.0, "price_now": 0.0, "sections": {}, "annex": {}, "transit": [], "inbound": []}
 	fit_products(f)
 	for s: String in SECTIONS:
-		f["sections"][s] = [_puesto()]
+		f["sections"][s] = [_puesto()] if s != "acabado" else []
 	Plant.ensure(f)
 	_roll_price(f)
 	f["incoming"] = 10
@@ -478,8 +480,12 @@ static func add_at(list: Array, k: int, n: int) -> void:
 static func fit_products(f: Dictionary) -> void:
 	if not f.has("products"):
 		f["products"] = []
+	if not f.has("finished"):
+		f["finished"] = []
 	while (f["products"] as Array).size() < Catalog.products(str(f["type"])).size():
 		(f["products"] as Array).append(0)
+	while (f["finished"] as Array).size() < (f["products"] as Array).size():
+		(f["finished"] as Array).append(0)
 
 
 func _puesto() -> Dictionary:
@@ -769,6 +775,13 @@ func work_block(f: Dictionary, section: String) -> String:
 			return "No hay cajas por revisar: compra un lote al proveedor"
 		"produccion":
 			return "" if int(f["stock"]) > 0 else "Sin mercancía en el almacén: primero revisa cajas en Recepción"
+		"acabado":
+			if not Plant.is_open(f, section):
+				return "Se abre con la fábrica en nivel %d" % int(finish_cfg()["level"])
+			for k: int in (f["products"] as Array).size():
+				if unfinished(f, k) > 0:
+					return ""
+			return "No hay productos sin acabar: fabrica más en Producción"
 		"empaquetado":
 			if not packable_orders(f).is_empty() or not partial_take(f).is_empty():
 				return ""
@@ -935,12 +948,71 @@ func pack_order(f: Dictionary, i: int) -> bool:
 		if at(f["products"], k) < int(o["need"][k]):
 			return false
 	for k: int in (o["need"] as Array).size():
+		# Primero salen las unidades con acabado
+		var nice: int = mini(int(o["need"][k]), at(f.get("finished", []), k))
+		if nice > 0:
+			add_at(f["finished"], k, -nice)
+			o["finished"] = int(o.get("finished", 0)) + nice
 		add_at(f["products"], k, -int(o["need"][k]))
 	o["packed"] = true
 	Recycle.add_waste(self, f, "empaquetado")
 	Plant.add_wear(self, f, "empaquetado", float(Plant.cfg()["wear"]["unit"]) * 2.0)
 	changed.emit()
 	return true
+
+
+# ---------------------------------------------------------------- acabado
+func finish_cfg() -> Dictionary:
+	return Catalog.data()["finish"]
+
+
+## Unidades fabricadas de ese producto que aún no llevan acabado.
+func unfinished(f: Dictionary, k: int) -> int:
+	return maxi(0, at(f["products"], k) - at(f.get("finished", []), k))
+
+
+## Productos sin acabar, primero los que piden los pedidos abiertos: [[producto, unidades], …].
+func finish_queue(f: Dictionary) -> Array:
+	var asked: Array[int] = []
+	for o: Dictionary in f["orders"]:
+		if not bool(o["packed"]):
+			for k: int in (o["need"] as Array).size():
+				add_at(asked, k, int(o["need"][k]))
+	var out: Array = []
+	for k: int in (f["products"] as Array).size():
+		if unfinished(f, k) > 0:
+			out.append([k, unfinished(f, k), mini(unfinished(f, k), maxi(0, at(asked, k) - at(f.get("finished", []), k)))])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2] if a[2] != b[2] else a[1] > b[1])
+	return out
+
+
+## Apunta unidades con acabado (nunca más de las que hay). Devuelve cuántas.
+func add_finished(f: Dictionary, k: int, n: int) -> int:
+	var real: int = mini(n, unfinished(f, k))
+	if real > 0:
+		add_at(f["finished"], k, real)
+		stat("products_finished", real)
+	return maxi(0, real)
+
+
+func finish_finishing(f: Dictionary, made: Array[int], stars: int) -> Dictionary:
+	var n: int = apply_finishing(f, made)
+	Plant.add_wear(self, f, "acabado", float(Plant.cfg()["wear"]["play"]))
+	return _reward(stars, ["Con acabado: %d unidades, se pagan un %d %% más" % [n, int(round(float(finish_cfg()["bonus"]) * 100.0))]])
+
+
+func apply_finishing(f: Dictionary, made: Array[int]) -> int:
+	var n: int = 0
+	for k: int in made.size():
+		n += add_finished(f, k, made[k])
+	Recycle.add_waste(self, f, "acabado", n)
+	changed.emit()
+	return n
+
+
+## Monedas de más que trae el acabado en un pedido ya empaquetado.
+func finish_extra(f: Dictionary, o: Dictionary) -> int:
+	return int(round(int(o.get("finished", 0)) * float(finish_cfg()["bonus"]) * float(o["unit_price"]) * float(supplier(f)["quality_mult"])))
 
 
 func finish_packing(stars: int) -> Dictionary:
@@ -1046,7 +1118,7 @@ func order_units(o: Dictionary) -> int:
 
 
 func order_value(f: Dictionary, o: Dictionary) -> int:
-	return int(round(order_units(o) * float(o["unit_price"]) * float(supplier(f)["quality_mult"])))
+	return int(round(order_units(o) * float(o["unit_price"]) * float(supplier(f)["quality_mult"]))) + finish_extra(f, o)
 
 
 func export_orders(f: Dictionary) -> int:
@@ -1158,6 +1230,8 @@ func section_seconds(f: Dictionary, s: String) -> float:
 			return float(w["recepcion_seconds"])
 		"produccion":
 			return float(ftype(f)["process_seconds"]) * Perks.mult(f, "process_mult")
+		"acabado":
+			return float(w["acabado_seconds"])
 		"empaquetado":
 			return float(w["empaquetado_seconds"])
 	return float(w["expedicion_seconds"])
@@ -1212,6 +1286,14 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 			f["stock"] = int(f["stock"]) - 1
 			if rng.randf() < float(wk["precision"]) + 0.05:
 				add_at(f["products"], _most_needed(f), 1)
+			return true
+		"acabado":
+			var q: Array = finish_queue(f)
+			if q.is_empty() or not Plant.is_open(f, section):
+				return false
+			# Si le sale mal, la unidad se queda sin el extra y vuelve a la cola
+			if rng.randf() < float(wk["precision"]):
+				add_finished(f, int(q[0][0]), 1)
 			return true
 		"empaquetado":
 			split_partial(f)
@@ -1296,6 +1378,8 @@ static func from_dict(d: Dictionary) -> Company:
 				prods.append(int(v))
 			f["products"] = prods
 			fit_products(f)
+			for fk: int in (f["finished"] as Array).size():
+				f["finished"][fk] = clampi(int(f["finished"][fk]), 0, int(f["products"][fk]))
 			Transfer.load_inbound(f)
 			for o: Dictionary in f["orders"]:
 				var need: Array = []

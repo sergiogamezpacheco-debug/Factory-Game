@@ -787,7 +787,8 @@
   "salary_base": 1.5,
   "recepcion_seconds": 4.0,
   "empaquetado_seconds": 20.0,
-  "expedicion_seconds": 12.0
+  "expedicion_seconds": 12.0,
+  "acabado_seconds": 5.0
  },
  "upgrade_costs": [
   500,
@@ -1773,7 +1774,8 @@
    "recepcion": 0.4,
    "produccion": 0.45,
    "empaquetado": 0.4,
-   "expedicion": 0.1
+   "expedicion": 0.1,
+   "acabado": 0.1
   },
   "levels": [
    {
@@ -1984,7 +1986,7 @@
    {
     "name": "Embotelladora",
     "adds": "Botella gigante en el tejado",
-    "text": "Segundo puesto en todas las secciones",
+    "text": "Abre el puesto de Acabado. Segundo puesto en todas las secciones",
     "fx": {}
    },
    {
@@ -2062,7 +2064,7 @@
    {
     "name": "Fábrica de caramelo",
     "adds": "Torres de caramelo y piruletas gigantes",
-    "text": "Segundo puesto en todas las secciones",
+    "text": "Abre el puesto de Acabado. Segundo puesto en todas las secciones",
     "fx": {}
    },
    {
@@ -2140,7 +2142,7 @@
    {
     "name": "Fábrica de bloques",
     "adds": "Torre de piezas y peluche gigante",
-    "text": "Segundo puesto en todas las secciones",
+    "text": "Abre el puesto de Acabado. Segundo puesto en todas las secciones",
     "fx": {}
    },
    {
@@ -2543,5 +2545,49 @@
   "bonus": 0.2,
   "base": 240,
   "per_unit": 10
+ },
+ "finish": {
+  "level": 3,
+  "bonus": 0.15,
+  "pieces": 4,
+  "per_piece": 3,
+  "seconds": 70,
+  "tools": {
+   "golosinas": [
+    [
+     "AZÚCAR",
+     "f3f0fa",
+     "grano"
+    ],
+    [
+     "ÁCIDO",
+     "a9e23c",
+     "grano"
+    ],
+    [
+     "CHOCOLATE",
+     "6f3d1f",
+     "liso"
+    ]
+   ],
+   "jugueteria": [
+    [
+     "AZUL",
+     "2f74d8",
+     "liso"
+    ],
+    [
+     "ROJO",
+     "e2383f",
+     "liso"
+    ],
+    [
+     "VERDE",
+     "2fa84f",
+     "liso"
+    ]
+   ],
+   "alimentacion": []
+  }
  }
 }

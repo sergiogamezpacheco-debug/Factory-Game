@@ -274,3 +274,13 @@ Petición del usuario: la fábrica por dentro no coincidía con el mapa (hora, f
 - **Coches aparcados:** uno por trabajador contratado, hasta 3 (2 desde el nivel 9), iguales dentro y fuera.
 - **Moldes** (`scripts/game/molds.gd`): caramelo envuelto, osito, piruleta con palo y chicle; los bloques se inyectan en un molde con su silueta; pelota, peluche y coche llevan base a medida; la botella que se llena tiene el perfil del modelo final.
 - Prueba nueva `tests/test_world.tscn`. Imágenes del estudio del puesto ACABADO en `mockups/finish_study.tscn` (no está en el juego).
+
+## 2026-12-24 — v0.19: puesto ACABADO
+El usuario aprueba el estudio del 24-12 («mételo todo»): frotar con el dedo, opcional, +15 % y desde el nivel 3 de la fábrica.
+- **Sección nueva** `acabado` entre Producción y Empaquetado. `Company.SECTIONS` tiene cinco; `Company.CHAIN`, las cuatro obligatorias: Acabado no cuenta para subir la fábrica ni avisa en el mapa si está sin trabajador.
+- **Datos** (`finish` en `data/economy.json`): nivel, extra, piezas por partida, unidades por pieza, tiempo y coberturas de cada actividad.
+- **Unidades con acabado:** `f["finished"]` cuenta, por producto, cuántas de las fabricadas lo llevan. Al empaquetar salen primero; el pedido guarda cuántas (`o["finished"]`) y `order_value` suma el extra (también en barco y tren). En los traslados entre fábricas viajan antes las que no lo tienen.
+- **Minijuego** (`scripts/logic/finish_job.gd`, `scripts/game/finish_screen.gd`): rebozar golosinas, pintar juguetes o alisar etiquetas. La pieza sale de `Molds.shape`, ahora con silueta para los 24 productos.
+- **Como las demás secciones:** trabajadores, mejoras, desgaste, averías y robot en el nivel 10.
+- **Partidas antiguas:** `Plant.ensure` añade la sección (nivel 1) y el contador.
+- Pruebas: `tests/test_finish.tscn` y casos nuevos en `test_economy` y `test_minigames`.

@@ -55,6 +55,36 @@ static func shape(type: String, kind: int) -> PackedVector2Array:
 			p = _join([_box(Vector2(0, 0.17), Vector2(0.56, 0.28), 0.03), _box(Vector2(0, -0.1), Vector2(0.28, 0.32), 0.03), _box(Vector2(0, -0.29), Vector2(0.12, 0.1), 0.02)])
 		"jugueteria3":
 			p = _join([_box(Vector2.ZERO, Vector2(0.62, 0.3), 0.08), _box(Vector2(-0.18, 0), Vector2(0.13, 0.4), 0.03), _box(Vector2(0.18, 0), Vector2(0.13, 0.4), 0.03)])
+		"golosinas4":
+			p = _box(Vector2.ZERO, Vector2(0.44, 0.74), 0.05)
+		"golosinas5":
+			p = _join([_oval(Vector2(0, -0.08), Vector2(0.27, 0.27), 28), _box(Vector2(0.21, 0.17), Vector2(0.12, 0.48), 0.05)])
+		"golosinas6":
+			p = _box(Vector2.ZERO, Vector2(0.5, 0.5), 0.14)
+		"golosinas7":
+			for i: int in 32:
+				var a: float = TAU * i / 32.0
+				p.append(Vector2(cos(a) * 0.27 * (1.0 + 0.16 * sin(a)), sin(a) * 0.36))
+		"jugueteria4":
+			p = _join([_oval(Vector2(0, -0.25), Vector2(0.16, 0.16)), PackedVector2Array([Vector2(-0.08, -0.12), Vector2(0.08, -0.12), Vector2(0.25, 0.24), Vector2(-0.25, 0.24)]),
+				_box(Vector2(0, -0.02), Vector2(0.48, 0.1), 0.04), _box(Vector2(-0.09, 0.3), Vector2(0.11, 0.24), 0.04), _box(Vector2(0.09, 0.3), Vector2(0.11, 0.24), 0.04)])
+		"jugueteria5":
+			p = _join([_box(Vector2(0, 0.05), Vector2(0.46, 0.46), 0.03), _oval(Vector2(0, -0.24), Vector2(0.1, 0.1))])
+			p = Geometry2D.clip_polygons(p, _oval(Vector2(0, 0.24), Vector2(0.09, 0.09)))[0]
+		"jugueteria6":
+			p = _join([_box(Vector2(0, 0.0), Vector2(0.15, 0.8), 0.07), _box(Vector2(0, -0.08), Vector2(0.62, 0.17), 0.06), _box(Vector2(0, 0.32), Vector2(0.32, 0.11), 0.04)])
+		"jugueteria7":
+			p = _join([_oval(Vector2(0, -0.22), Vector2(0.15, 0.15)), PackedVector2Array([Vector2(-0.07, -0.12), Vector2(0.07, -0.12), Vector2(0.2, 0.26), Vector2(-0.2, 0.26)]), _box(Vector2(0, 0.31), Vector2(0.5, 0.14), 0.05)])
+		"alimentacion0", "alimentacion1", "alimentacion2", "alimentacion3":
+			p = _join([_box(Vector2(0, 0.1), Vector2(0.52, 0.64), 0.09), _box(Vector2(0, -0.27), Vector2(0.2, 0.3), 0.04)])
+		"alimentacion4":
+			p = _join([PackedVector2Array([Vector2(-0.29, -0.24), Vector2(0.29, -0.24), Vector2(0.23, 0.42), Vector2(-0.23, 0.42)]), _box(Vector2(0, -0.26), Vector2(0.62, 0.08), 0.03), _box(Vector2(0.09, -0.36), Vector2(0.06, 0.2), 0.02)])
+		"alimentacion5":
+			p = _box(Vector2(0, 0.05), Vector2(0.56, 0.7), 0.05)
+		"alimentacion6":
+			p = _join([PackedVector2Array([Vector2(-0.29, -0.16), Vector2(0.29, -0.16), Vector2(0.24, 0.4), Vector2(-0.24, 0.4)]), _oval(Vector2(-0.12, -0.2), Vector2(0.16, 0.16)), _oval(Vector2(0.12, -0.2), Vector2(0.16, 0.16)), _oval(Vector2(0, -0.29), Vector2(0.15, 0.13))])
+		"alimentacion7":
+			p = _join([PackedVector2Array([Vector2(-0.29, -0.22), Vector2(0.29, -0.22), Vector2(0.24, 0.38), Vector2(-0.24, 0.38)]), _box(Vector2(0, -0.24), Vector2(0.64, 0.09), 0.03)])
 		_:
 			p = _oval(Vector2.ZERO, Vector2(0.24, 0.3))
 	if Geometry2D.is_polygon_clockwise(p):
@@ -95,6 +125,17 @@ static func prism(parent: Node, pts: PackedVector2Array, h: float, pos: Vector3,
 	mi.position = pos
 	parent.add_child(mi)
 	return mi
+
+
+## Solo la cara de arriba, con la textura repartida sobre un rectángulo `span` centrado en la pieza.
+static func face(pts: PackedVector2Array, span: Vector2) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for i: int in Geometry2D.triangulate_polygon(pts):
+		st.set_uv(pts[i] / span + Vector2(0.5, 0.5))
+		st.add_vertex(Vector3(pts[i].x, 0, pts[i].y))
+	return st.commit()
 
 
 ## Hueco vacío: borde claro y fondo oscuro. Devuelve el fondo (cambia de color al pasar bajo la boquilla).

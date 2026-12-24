@@ -9,6 +9,12 @@ const PRODUCTION: Dictionary = {
 	"jugueteria": ["Montaje", "Infla, rellena o atornilla sin pasarte y remata en el momento justo.", "toy_teddy", "craft"],
 }
 
+const FINISH: Dictionary = {
+	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
+	"golosinas": ["Rebozado", "Frota para cubrir cada golosina de azúcar, ácido o chocolate.", "gummy"],
+	"jugueteria": ["Pintura", "Pinta cada juguete con el aerosol sin que chorree.", "toy_car_blue"],
+}
+
 
 func title() -> String:
 	return "MINIJUEGOS"
@@ -20,6 +26,8 @@ static func script_for(id: String) -> Script:
 			return ReceptionScreen
 		"filling":
 			return FillingScreen
+		"finish":
+			return FinishScreen
 		"craft":
 			return CraftScreen
 		"docking":
@@ -53,9 +61,11 @@ func games(t: String) -> Array:
 			["Puerto seco", "Aduana", "Compara los papeles con el contenedor y sella o retén.", "paper", "customs"],
 		]
 	var prod: Array = PRODUCTION[t]
+	var fin: Array = FINISH[t]
 	var out: Array = [
 		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
 		["Producción", prod[0], prod[1], prod[2], prod[3]],
+		["Acabado", fin[0], fin[1], fin[2], "finish"],
 		["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja, cierra, precinta y pega la etiqueta correcta.", "open_box", "packing"],
 		["Expedición", "Cargar el camión", "Coloca cada caja en la zona de su parada y reparte el peso.", "truck", "loading"],
 	]
