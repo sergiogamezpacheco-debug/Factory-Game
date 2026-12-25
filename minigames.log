@@ -1,0 +1,102 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    acabado: cubierto entero = perfecto (1.00)
+OK    acabado: a medias no vale (0.38)
+OK    acabado: parado se amontona
+OK    acabado: pintar fuera mancha
+OK    etiqueta con 6 burbujas
+OK    etiqueta: deprisa se arruga
+OK    etiqueta: sin burbujas pero con una arruga = bien
+OK    silueta golosinas 0
+OK    silueta golosinas 1
+OK    silueta golosinas 2
+OK    silueta golosinas 3
+OK    silueta golosinas 4
+OK    silueta golosinas 5
+OK    silueta golosinas 6
+OK    silueta golosinas 7
+OK    silueta jugueteria 0
+OK    silueta jugueteria 1
+OK    silueta jugueteria 2
+OK    silueta jugueteria 3
+OK    silueta jugueteria 4
+OK    silueta jugueteria 5
+OK    silueta jugueteria 6
+OK    silueta jugueteria 7
+OK    silueta alimentacion 0
+OK    silueta alimentacion 1
+OK    silueta alimentacion 2
+OK    silueta alimentacion 3
+OK    silueta alimentacion 4
+OK    silueta alimentacion 5
+OK    silueta alimentacion 6
+OK    silueta alimentacion 7
+OK    recepción genera 14 cajas
+OK    recepción perfecta = albarán completo
+OK    aceptar una caja mala avisa
+OK    un fallo = 2 estrellas
+OK    llenado justo en la marca
+OK    llenado corto
+OK    desbordar es derrame
+OK    tapado
+OK    envase corto se rechaza
+OK    envasado completo
+OK    pedido de 5: 1 cajas de piezas de 1
+OK    pedido de 16: 1 cajas de piezas de 1
+OK    pedido de 17: 2 cajas de piezas de 1
+OK    pedido de 25: 2 cajas de piezas de 1
+OK    pedido de 45: 2 cajas de piezas de 2
+OK    pedido de 70: 2 cajas de piezas de 3
+OK    trato según el contenido
+OK    Batido tiene minijuego propio
+OK    Conserva tiene minijuego propio
+OK    Helado tiene minijuego propio
+OK    Yogur premium tiene minijuego propio
+OK    Chocolatina tiene minijuego propio
+OK    Regaliz tiene minijuego propio
+OK    Bombones tiene minijuego propio
+OK    Huevo de Pascua tiene minijuego propio
+OK    Muñeca tiene minijuego propio
+OK    Puzle tiene minijuego propio
+OK    Maqueta tiene minijuego propio
+OK    Juego de mesa tiene minijuego propio
+OK    templado: siguiendo la franja sale bien
+OK    templado: sin soltar se quema
+OK    girar a buen ritmo
+OK    soltar: si se cae, se pierde
+OK    copiar la ficha
+OK    encajar: hay que girarla y acertar el sitio
+OK    encajar: girada entra
+OK    elige la caja óptima
+OK    pedido encajado
+OK    pieza que sobra cuenta fallo
+OK    12 cajas a cargar
+OK    zona equivocada no se coloca
+OK    carga equilibrada por paradas
+OK    atraque: llega despacio y dentro del atraque (v=0.70, desvío=0.08)
+OK    amarras: perfecta y fallida
+OK    sin frenar golpea el muelle
+OK    grúa: enganchar desalineado es fallo
+OK    grúa: engancha alineado
+OK    grúa: fila de otro color no vale
+OK    grúa: importación en la fila de golosinas
+OK    grúa: exportación al barco
+OK    grúa: el contenedor de paso no va a la fila de una fábrica
+OK    grúa: el contenedor de paso va a la fila del tren
+OK    envasado: solo productos abiertos
+OK    grúa: el carro se mueve
+OK    vertido: huecos llenos, sin derrame, salen en orden (perfecto)
+OK    vertido: mantener todo el rato derrama y rebosa
+OK    vertido: sin verter, huecos vacíos
+OK    agujas: 8 vagones en su vía
+OK    agujas: vía equivocada cuenta como fallo
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: el fallo se ve en los papeles
+OK    aduana: 3 contenedores retenidos
+MINIJUEGOS: 0 fallos

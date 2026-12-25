@@ -1,0 +1,365 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK    tablero tres en raya guardado sigue válido
+OK    Navidad multiplica juguetes
+OK    Halloween multiplica golosinas
+OK    fuera de temporada x1 (día laborable)
+OK    parcela A1 libre: verde
+OK    sobre la avenida no hay parcela
+OK    distrito industrial cerrado
+OK    una fábrica no cabe en una parcela pequeña
+OK    el almacén ya no va en parcela: se monta en el patio
+OK    19 parcelas; las de fábrica, de 8×6
+OK    limpieza bloqueada hasta nivel 5
+OK    construye alimentación (500) en su parcela
+OK    la parcela queda ocupada
+OK    nivel 1: una sola fábrica
+OK    la parcela da a la calle por el sur
+OK    calles fijas y autovía
+OK    nivel 1: un puesto por sección
+OK    empieza sin trabajadores
+OK    primer lote en recepción
+OK    primer lote: 1 rota y 1 caducada
+OK    cadena: sin mercancía no se produce
+OK    cadena: sin productos no se empaqueta ni se expide
+OK    recepción: 8 cajas buenas = 24 uds (24)
+OK    aceptar la caducada multa y la rota se devuelve
+OK    defectos revisados
+OK    con mercancía ya se puede producir
+OK    producción consume y produce
+OK    empaqueta un pedido
+OK    expedición envía lo preparado
+OK    el cliente paga
+OK    acabado cerrado antes del nivel 3
+OK    acabado no cuenta para subir de nivel
+OK    acabado abierto en el nivel 3
+OK    primero lo que piden los pedidos
+OK    nunca hay más acabados que productos
+OK    se empaquetan antes los acabados
+OK    extra del 15 % por unidad acabada (60 + 6)
+OK    el trabajador acaba lo que queda y para ([4, 4, 0, 0, 0, 0, 0, 0])
+OK    los acabados se guardan
+OK    partida antigua: gana el puesto de Acabado
+OK    prima por rapidez +20 % y tarde sin castigo (84 / 70)
+OK    los pedidos nuevos llevan hora de prima
+OK    parcial: se puede empaquetar con 5 de 10
+OK    parcial: se separa la parte disponible
+OK    parcial: 5 se envían y quedan 5 pendientes
+OK    parcial: se empaqueta la parte
+OK    parcial: con menos de 4 útiles no
+OK    parcela E3 mira al norte
+OK    la parcela logística solo admite el centro logístico
+OK    una sola terminal de tren
+OK    práctica de juguetes: cajas rotas y mojadas, ninguna caducada
+OK    los juguetes no caducan
+OK    el mar empieza en la fila 41
+OK    puerto bloqueado hasta nivel 10
+OK    nivel 10 con 5850 exp (relativamente rápido)
+OK    el puerto solo va en el muelle
+OK    puerto en el muelle, mirando al mar
+OK    solo un puerto
+OK    sin barco no hay exportación; el ferry pide nivel 2
+OK    contrata el barco pequeño
+OK    importa dos lotes
+OK    el barco pequeño no admite un tercer lote (20 cajas)
+OK    aparece un pedido de exportación
+OK    la exportación no sale en camión
+OK    llega el barco con la importación
+OK    primero atraque, después grúa
+OK    2 contenedores de importación y 1 de exportación (3)
+OK    la importación sale del puerto en camión
+OK    la importación llega a Recepción
+OK    el barco zarpa con la exportación
+OK    el cliente extranjero paga
+OK    puerto nivel 2: ferry de 60 cajas
+OK    trabajadores del puerto cobran
+OK    amarrador y gruista lo hacen solos
+OK    guardar y cargar el puerto
+OK    migración al mapa por distritos
+OK    el puerto migrado va al muelle
+OK    agencia con 3 candidatos
+OK    contrata en producción
+OK    el trabajador produce solo
+OK    mejora la fábrica a nivel 2 (sin obra)
+OK    mejora la sección: 2º puesto de producción
+OK    la sección no supera el nivel de la fábrica
+OK    para el nivel 3 faltan secciones a nivel 2
+OK    nivel 5 con 1.500 exp: abre la 2ª tanda
+OK    guardar y cargar
+OK    parcela y nivel guardados
+OK    partida nueva: tutorial al principio
+OK    partida antigua con fábricas: tutorial terminado
+OK    el paso del tutorial se guarda
+OK    planta de reciclaje en su parcela
+OK    obra al nivel 2
+OK    obra al nivel 3
+OK    no hay dos obras a la vez
+OK    obra al nivel 4
+OK    no hay dos obras a la vez
+OK    obra al nivel 5
+OK    no hay dos obras a la vez
+OK    obra al nivel 6
+OK    no hay dos obras a la vez
+OK    obra al nivel 7
+OK    no hay dos obras a la vez
+OK    obra al nivel 8
+OK    no hay dos obras a la vez
+OK    obra al nivel 9
+OK    no hay dos obras a la vez
+OK    obra al nivel 10
+OK    no hay dos obras a la vez
+OK    fábrica a nivel 10 (automatizable)
+OK    nivel 10: 5 robots y un solo puesto humano
+OK    los robots gastan electricidad
+OK    los robots trabajan solos
+OK    avería media: sección parada
+OK    llama al técnico
+OK    el técnico repara la avería
+OK    avería leve: la sección va más lenta
+OK    mantenimiento: desgaste a cero
+OK    contrata al equipo de mantenimiento
+OK    sin averías antes del nivel 4 de empresa
+OK    icono de aviso sobre la fábrica
+OK    las secciones dejan residuos
+OK    sin planta: recogida municipal (cobra)
+OK    cada fábrica genera un solo tipo de residuo
+OK    la planta solo va en su parcela
+OK    planta de reciclaje (solo una)
+OK    con planta: los residuos van a su almacén
+OK    cartón bien clasificado se recupera
+OK    nivel 1: el vidrio va a resto
+OK    fallo: cartón al plástico
+OK    vende lo recuperado
+OK    nivel 2: vidrio y metal
+OK    contrata un clasificador
+OK    el clasificador trabaja solo
+OK    sin nivel 5 no hay residuos externos
+OK    acepta residuos de una fábrica externa
+OK    cada oferta se acepta una vez
+OK    fábrica parada: ningún camión
+OK    comprar saca un camión
+OK    el camión en camino se guarda
+OK    el camión descarga en Recepción
+OK    almacén lleno: no deja comprar
+OK    alimentacion: 4 productos, 6 al nivel 2 y 8 al nivel 4
+OK    modelo de Zumo
+OK    modelo de Leche
+OK    modelo de Agua
+OK    modelo de Aceite
+OK    modelo de Batido
+OK    modelo de Conserva
+OK    modelo de Helado
+OK    modelo de Yogur premium
+OK    golosinas: 4 productos, 6 al nivel 2 y 8 al nivel 4
+OK    modelo de Caramelos
+OK    modelo de Gominolas
+OK    modelo de Piruletas
+OK    modelo de Chicles
+OK    modelo de Chocolatina
+OK    modelo de Regaliz
+OK    modelo de Bombones
+OK    modelo de Huevo de Pascua
+OK    jugueteria: 4 productos, 6 al nivel 2 y 8 al nivel 4
+OK    modelo de Pelotas
+OK    modelo de Peluches
+OK    modelo de Bloques
+OK    modelo de Coches
+OK    modelo de Muñeca
+OK    modelo de Puzle
+OK    modelo de Maqueta
+OK    modelo de Juego de mesa
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 1: solo piden los básicos
+OK    nivel 4: piden bombones o huevos de Pascua
+OK    partida antigua con 4 productos: falta el bombón
+OK    se fabrican y empaquetan los productos nuevos
+OK    solo entre fábricas de la misma actividad
+OK    no a otra actividad ni a una fábrica que no vende ese producto
+OK    sale el camión con 10 caramelos
+OK    van por la calle de una fábrica a otra
+OK    también mercancía revisada
+OK    el traslado se guarda
+OK    llega al almacén de destino
+OK    no cabe si el destino está lleno
+OK    puerto y terminal
+OK    sin terminal a nivel 3 no hay tránsito
+OK    el barco trae 2 contenedores de paso
+OK    contenedor verde
+OK    contenedor verde
+OK    van en camión a la terminal
+OK    el barco zarpa
+OK    esperan al tren
+OK    el tren para a recogerlos
+OK    suben al tren
+OK    el tren los entrega y se cobra (251)
+OK    alimentación monta almacén, pero no taller de moldes
+OK    el almacén del patio amplía la capacidad
+OK    la cámara pide la fábrica a nivel 3
+OK    alimentacion: 10 niveles propios y 4 instalaciones
+OK    golosinas: 10 niveles propios y 4 instalaciones
+OK    jugueteria: 10 niveles propios y 4 instalaciones
+OK    los efectos de los niveles se acumulan
+OK    partida antigua: lo automatizado pasa al nivel 10
+OK    terminal bloqueada al principio
+OK    la terminal se monta en el descampado
+OK    a granel sale más barato
+OK    compra 20 cajas a granel
+OK    llega el tren y espera la aguja
+OK    el tren entra en la vía de carga
+OK    un camión lleva la carga a la fábrica
+OK    sin más que mover, el tren se va; nivel 1 sin envíos
+OK    obra de la terminal al nivel 2
+OK    obra de la terminal al nivel 3
+OK    obra de la terminal al nivel 4
+OK    obra de la terminal al nivel 5
+OK    puerto seco automatizado con 4 puestos
+OK    mejora suelta: vías +10 %
+OK    aparecen pedidos por tren
+OK    el pedido de tren no sale en camión
+OK    nivel 5: llama a su tren
+OK    el tren llamado llega
+OK    si nadie cambia la aguja, entra solo
+OK    hay papeles internacionales que revisar
+OK    el envío sale en tren
+OK    el cliente internacional paga
+OK    guardar y cargar la terminal
+OK    3 misiones diarias
+OK    cobra una misión diaria
+OK    cadena semanal activa
+OK    logro bronce: +2 gemas
+OK    los logros se guardan
+OK    la cafetería solo va en parcelas pequeñas
+OK    la carta crece con el nivel
+OK    llegan clientes solos (5)
+OK    la cola tiene tope
+OK    turno: cobra, sube la valoración y vacía la cola
+OK    un camarero a nivel 1, con sueldo
+OK    el camarero sirve solo
+OK    con Alimentación los ingredientes cuestan menos
+OK    la cafetería se guarda
+OK    calidad de café y granizado
+OK    sin atender, todos se van
+OK    aviso en el menú: un pedido por empaquetar
+OK    siguiente paso de cada pedido (["comprar", "recepcion", "fabricar", "empaquetar", "listo"])
+OK    un pedido preparado no se rechaza
+OK    rechazar deja hueco y el siguiente tarda
+OK    resumen al volver tras una hora
+OK    el sueldo sube con los atributos y la especialidad
+OK    aprende trabajando: sube de nivel y de sueldo
+OK    la agencia ofrece jefe de línea y comprador
+OK    flores: 4 plantas al empezar y 8 productos en total
+OK    sin jefe ni comprador no hay plan ni compra automática
+OK    el jefe de línea sigue el plan
+OK    el comprador pide un lote y espera a que llegue
+OK    trabajo sin jugar: 2 h, 3 h con dos empleados y 5,5 h con turno de noche
+OK    a tiempo y sin roturas: cliente conocido
+OK    llegar tarde no resta
+OK    tarde y con roturas resta
+OK    la reputación paga mejor y abre distritos antes
+OK    San Valentín triplica las flores
+OK    evento de San Valentín para la fábrica de flores
+OK    encargos de San Valentín y bodas (34 de 60)
+OK    el evento dobla los pedidos y no se repite
+OK    premio una sola vez al llegar al objetivo
+OK    el siguiente evento tarda ocho horas
+OK    Halloween pide la fábrica de golosinas
+OK    récord solo si mejora el anterior
+OK    medalla de oro
+OK    reto del día: 3 estrellas y una vez al día
+OK    se guardan clientes, récords y evento
+OK    se guardan la especialidad y el plan
+OK    plantas bien cuidadas florecen (3)
+OK    sin regar no florece ninguna
+OK    ramo con una flor de más: bien, no perfecto
+OK    cortar solo lo seco y pulverizar en verde
+OK    Carmen trae la primera misión
+OK    la misión cuenta desde que se acepta
+OK    se cobra y pasa a la siguiente
+OK    misión s1 bien definida
+OK    misión s2 bien definida
+OK    misión s3 bien definida
+OK    misión s4 bien definida
+OK    misión s5 bien definida
+OK    misión s6 bien definida
+OK    misión s7 bien definida
+OK    misión s8 bien definida
+OK    misión s9 bien definida
+OK    misión s10 bien definida
+OK    misión s11 bien definida
+OK    misión s12 bien definida
+OK    misión s13 bien definida
+OK    misión s14 bien definida
+OK    misión s15 bien definida
+OK    panadería, food truck y cafetería a la vez
+OK    una panadería como mucho; la cafetería sigue siendo la suya
+OK    la carta de la panadería crece con el nivel
+OK    turno de panadería cobrado
+OK    las cuentas cuadran con lo cobrado
+OK    se contrata panadera
+OK    los sueldos se apuntan en su negocio
+OK    sin gente, la fábrica está parada
+OK    unidades por minuto de cada puesto
+OK    la obra terminada se estrena en el mapa
+OK    el pase sigue la fecha real y no se corta en Nochevieja
+OK    entre temporadas no hay pase
+OK    100 puntos, un paso
+OK    el premio se cobra una vez
+OK    20 pasos: tres adornos y el gorro de los camiones
+OK    todo se guarda y se recupera
+OK    tandas de tres
+OK    cuatro pliegues a tiempo
+OK    en verde, perfecto; no se saca dos veces
+OK    lo olvidado se quema
+OK    dos tandas
+OK    ticket con carne y pan
+OK    ticket con carne y pan
+OK    ticket con carne y pan
+OK    ticket con carne y pan
+OK    ticket con carne y pan
+OK    ticket con carne y pan
+OK    carne en su punto por los dos lados
+OK    capa equivocada o descentrada: se cae
+OK    hamburguesa entregada
+ECONOMIA: 0 fallos
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

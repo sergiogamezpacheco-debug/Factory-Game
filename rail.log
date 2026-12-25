@@ -1,0 +1,53 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    descampado en venta junto a la vía
+OK    el descampado ofrece montar la terminal
+OK    sin compras ni pedidos no hay camiones
+OK    compra un lote
+OK    sale un camión hacia la fábrica
+OK    ficha con ENTRAR, MEJORAR e información
+OK    la i explica qué hace la fábrica
+OK    monta el almacén en el patio
+OK    niveles dibujados
+OK    la ficha dibuja el edificio con su nivel
+OK    la ficha dibuja el edificio con su nivel
+OK    la ficha dibuja el edificio con su nivel
+OK    VER PEDIDOS abre la pestaña de pedidos
+OK    Producción enseña los productos
+OK    fabrica lo que falta para los pedidos
+OK    empaquetado con los productos del pedido
+OK    pedido con productos nuevos empaquetado
+OK    VER PEDIDOS abre la pestaña de pedidos
+OK    Producción enseña los productos
+OK    fabrica lo que falta para los pedidos
+OK    empaquetado con los productos del pedido
+OK    pedido con productos nuevos empaquetado
+OK    VER PEDIDOS abre la pestaña de pedidos
+OK    Producción enseña los productos
+OK    fabrica lo que falta para los pedidos
+OK    empaquetado con los productos del pedido
+OK    pedido con productos nuevos empaquetado
+OK    la mejora enseña los productos nuevos
+OK    sale el camión del traslado
+OK    el camión va de una fábrica a otra
+OK    terminal montada
+OK    compra a granel
+OK    entra en la terminal
+OK    minijuego de agujas
+OK    todos los vagones en su vía: el tren entra (0 fallos)
+OK    minijuego de la grúa pórtico
+OK    el barco trae contenedores para el tren
+OK    la grúa tiene la fila del tren
+OK    contenedores camino de la terminal
+OK    aduana sin fallos
+OK    carga de vagones
+TREN: 0 fallos
+WARNING: 8 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
