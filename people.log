@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    el 2026-12-20 es navidad
+OK    gente paseando (12)
+OK    el 2026-10-28 es halloween
+OK    gente paseando (12)
+OK    el 2027-02-10 es valentin
+OK    gente paseando (12)
+OK    el 2027-04-20 es primavera
+OK    gente paseando (12)
+OK    el 2027-07-10 es verano
+OK    gente paseando (12)
+OK    el 2027-11-10 es otono
+OK    gente paseando (12)
+OK    empieza el Taller de Navidad
+OK    evento superado y pagado
+OK    contrata al jefe de línea
+OK    plan: gominolas, guardar 40
+OK    el comprador pide con menos de 30
+OK    calidad baja
+OK    la medalla se ve en MINIJUEGOS
+OK    abre el reto del día (craft_jugueteria)
+OK    apunta la partida
+GENTE: 0 fallos
+WARNING: 4 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

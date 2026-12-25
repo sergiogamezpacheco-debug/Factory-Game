@@ -1,0 +1,34 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    cafetería en una parcela pequeña (A3)
+OK    solo una cafetería
+OK    ENTRAR abre la cafetería
+OK    contrata un camarero
+OK    mejora a nivel 2
+OK    turno de 9 clientes
+OK    sirve a los 9 (9, se van 0)
+OK    bien preparado (0.98)
+OK    cobra 435 y sube la valoración (3.5)
+OK    vuelve a la cafetería
+OK    está en MINIJUEGOS
+OK    donut bien hecho (1.00)
+OK    coffee bien hecho (1.00)
+OK    drink bien hecho (0.88)
+OK    shake bien hecho (1.00)
+OK    slush bien hecho (1.00)
+OK    un cliente se cansa y se va
+OK    número rojo en PEDIDOS (2)
+OK    abre PEDIDOS con todas las fábricas
+OK    rechaza el pedido
+OK    FABRICAR LO QUE FALTA abre Producción
+OK    los preparados piden CARGAR CAMIÓN
+OK    camión en ruta
+OK    resumen al volver
+CAFE: 0 fallos
+WARNING: 6 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
