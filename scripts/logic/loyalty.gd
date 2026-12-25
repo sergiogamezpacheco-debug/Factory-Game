@@ -69,8 +69,10 @@ static func parts(c: Company) -> Array:
 	for v: Variant in (c.goals.get("ach", {}) as Dictionary).values():
 		ach += int(v)
 	var out: Array = [["Clientes fieles", st * 8], ["Entregas a tiempo", mini(80, c.stat_value("on_time") / 2)], ["Logros", ach * 6]]
-	var k: Dictionary = Cafe.building(c)
-	out.append(["Cafetería", int(float(k["cafe"]["rating"]) * 6.0) if not k.is_empty() else 0])
+	var street: float = 0.0
+	for b: Dictionary in Cafe.all(c):
+		street += float(b["cafe"]["rating"]) * 6.0
+	out.append(["Cafetería y tiendas", int(street)])
 	out.append(["Reciclaje", mini(50, c.stat_value("recycled") / 20)])
 	return out
 

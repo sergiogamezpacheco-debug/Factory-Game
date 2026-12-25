@@ -85,6 +85,7 @@ static func _full(c: Company, f: Dictionary) -> void:
 	var id: String = waste_id(str(f["type"]))
 	var fee: int = pickup_fee(f)
 	c.coins = maxi(0, c.coins - fee)
+	Books.add(c, c.uid_of(f), "residuos", -fee)
 	f["waste"] = {id: 0.0}
 	c.add_trip("residuos", c.uid_of(f), 20.0, false, 3)
 	c.message.emit("Retirada de residuos (%s): -%d monedas. %s" % [str(waste_def(id)["name"]).to_lower(), fee,
@@ -194,6 +195,7 @@ static func accept_offer(c: Company, p: Dictionary, o: Dictionary) -> bool:
 		return false
 	o["taken"] = true
 	c.coins -= int(o["price"])
+	Books.add(c, int(plant_building(c).get("uid", 0)), "ventas" if int(o["price"]) < 0 else "mercancia", -int(o["price"]))
 	open_waste(c, p, str(o["waste"]), int(o["units"]))
 	c.add_trip("externo", int(plant_building(c).get("uid", -1)), float(Catalog.data()["delivery"]["seconds"]), true, 6, true)
 	c.stat("external_waste", int(o["units"]))
@@ -261,6 +263,7 @@ static func sell(c: Company, p: Dictionary) -> int:
 		return 0
 	p["recovered"] = {}
 	c.coins += v
+	Books.add(c, int(plant_building(c)["uid"]), "ventas", v)
 	c.stat("coins_sales", v)
 	c.stat("recycle_sales", v)
 	c.message.emit("Material reciclado vendido: +%d monedas" % v)

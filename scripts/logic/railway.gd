@@ -224,6 +224,7 @@ static func buy_import(c: Company, f: Dictionary, uid: int) -> Dictionary:
 		elif c.expires(f) and roll < dmg + exp_r:
 			expired += 1
 	c.coins -= cost
+	Books.add(c, uid, "mercancia", -cost)
 	(r["orders"] as Array).append({"uid": uid, "boxes": 20, "damaged": damaged, "expired": expired})
 	c.changed.emit()
 	return {"ok": true, "cost": cost, "boxes": 20}
@@ -474,6 +475,7 @@ static func tick(c: Company, dt: float) -> bool:
 					r["state"] = "agujas"
 					r["auto_t"] = 0.0
 					c.coins = maxi(0, c.coins - int(cfg()["trip_fee"]))
+					Books.add(c, int(terminal(c)["uid"]), "reparto", -int(cfg()["trip_fee"]))
 					c.message.emit("¡Llega el tren! Desvíalo a la vía de carga")
 				dirty = true
 		"agujas":
@@ -515,6 +517,7 @@ static func tick(c: Company, dt: float) -> bool:
 				paid *= 1.0 - float(cfg()["customs_fine"])
 				note = " (multa de aduana)"
 			c.coins += int(round(paid))
+			Books.add(c, int(terminal(c)["uid"]), "ventas", int(round(paid)))
 			c.stat("coins_sales", int(round(paid)))
 			c.add_xp(int(v["xp"]))
 			c.message.emit("Tren: %s ha pagado %d monedas%s" % [v["client"], int(round(paid)), note])

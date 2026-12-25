@@ -87,6 +87,15 @@ var goals: Dictionary = {}
 var loyal: Dictionary = {}
 var event: Dictionary = {}
 var records: Dictionary = {}
+## Cuentas por hora (Books), misiones de los personajes (Story) y pase de temporada (Pass).
+var books: Dictionary = {}
+var story: Dictionary = {}
+var season_pass: Dictionary = {}
+## Adornos ganados para el polígono y lo que llevan los camiones en el techo.
+var decor: Array = []
+var truck_hat: String = ""
+## Obras terminadas que el mapa aún no ha enseñado: {uid, level}. No se guarda.
+var premieres: Array[Dictionary] = []
 
 
 func stat(key: String, n: int = 1) -> void:
@@ -195,7 +204,7 @@ func fits(id: String, pl: Dictionary) -> bool:
 	if id in SPECIAL or bool(Catalog.item(id).get("annex", false)):
 		return false
 	# Las parcelas grandes se reservan para fábricas
-	if id == "cafeteria" and kind != "pequena":
+	if (id == "cafeteria" or Catalog.data()["shops"].has(id)) and kind != "pequena":
 		return false
 	if Catalog.is_factory(id) and kind != "grande":
 		return false
@@ -338,6 +347,8 @@ func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 		out["status"] = "un_puerto"
 	elif id == "reciclaje" and not Recycle.plant_building(self).is_empty():
 		out["status"] = "una_planta"
+	elif Catalog.data()["shops"].has(id) and Cafe.owned(self, id):
+		out["status"] = "ya_tienes"
 	elif id == "cafeteria" and not Cafe.building(self).is_empty():
 		out["status"] = "una_cafeteria"
 	elif coins < int(it["cost"]):
@@ -380,6 +391,9 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	if id == "cafeteria":
 		b["cafe"] = Cafe.new_cafe()
 		message.emit("¡Cafetería abierta! Ya hay gente esperando en la barra")
+	if Catalog.data()["shops"].has(id):
+		b["cafe"] = Cafe.new_cafe(id)
+		message.emit("¡%s en marcha! Ya hay gente esperando" % Catalog.item(id)["name"])
 	if id == "tren":
 		b["rail"] = Railway.new_terminal(self)
 		message.emit("¡Apeadero montado! El próximo tren ya parará aquí")
@@ -651,6 +665,7 @@ func buy_lot(f: Dictionary) -> Dictionary:
 			expired += 1
 	var cost: int = int(round(goods_cost(f) * boxes * box_units()))
 	coins -= cost
+	Books.add(self, uid_of(f), "mercancia", -cost)
 	var secs: float = send_goods(f, boxes, damaged, expired)
 	_roll_price(f)
 	changed.emit()
@@ -698,6 +713,7 @@ func hire(f: Dictionary, section: String, i: int, cand: Dictionary) -> bool:
 	if not (p["worker"] as Dictionary).is_empty() or coins < int(cand["hire"]):
 		return false
 	coins -= int(cand["hire"])
+	Books.add(self, uid_of(f), "obras", -int(cand["hire"]))
 	p["worker"] = cand.duplicate()
 	p["carry"] = 0.0
 	stat("hires")
@@ -1077,6 +1093,7 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	if sent > 0:
 		add_trip("pedido", uid_of(f), float(Catalog.data()["delivery"]["seconds"]), false, factory_level(f))
 		stat("orders_shipped", sent)
+		Pass.earn(self, "order", sent)
 		Recycle.add_waste(self, f, "expedicion", sent)
 		stat("orders_" + str(f["type"]), sent)
 		Plant.add_wear(self, f, "expedicion", float(Plant.cfg()["wear"]["unit"]) * 2.0)
@@ -1234,6 +1251,8 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 	add_xp(int(s["xp"]))
 	var key: String = str(f["type"])
 	saturation[key] = minf(0.6, float(saturation.get(key, 0.0)) + float(s["units"]) / 150.0)
+	Books.add(self, uid_of(f), "ventas", paid + int(l["fee"]))
+	Books.add(self, uid_of(f), "reparto", -int(l["fee"]))
 	Loyalty.delivered(self, str(s["client"]), bool(s.get("rush", false)), damaged)
 	var extra: String = " (%d dañadas)" % damaged if damaged > 0 else ""
 	message.emit("%s ha pagado %d monedas%s" % [s["client"], paid, extra])
@@ -1266,6 +1285,7 @@ func tick(dt: float) -> void:
 			f["shop"] = float(f.get("shop", 0.0)) + extra * dt / 60.0
 			if float(f["shop"]) >= 1.0:
 				coins += int(f["shop"])
+				Books.add(self, int(b["uid"]), "ventas", int(f["shop"]))
 				f["shop"] = float(f["shop"]) - int(f["shop"])
 				dirty = true
 		for s: String in SECTIONS:
@@ -1304,6 +1324,7 @@ func tick(dt: float) -> void:
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
+	_book_salaries(dt)
 	Recycle.tick(self, dt)
 	if Cafe.tick(self, dt):
 		dirty = true
@@ -1316,6 +1337,22 @@ func tick(dt: float) -> void:
 		dirty = true
 	if dirty:
 		changed.emit()
+
+
+## Apunta los sueldos de cada negocio en las cuentas de la hora.
+func _book_salaries(dt: float) -> void:
+	for b: Dictionary in buildings:
+		var t: float = 0.0
+		if b.has("cafe"):
+			t = Cafe.salaries(b["cafe"])
+		for part: String in ["factory", "port", "rail"]:
+			if not b.has(part):
+				continue
+			for s: String in b[part]["sections"]:
+				for p: Dictionary in b[part]["sections"][s]:
+					t += float((p["worker"] as Dictionary).get("salary", 0.0))
+		if t > 0.0:
+			Books.add(self, int(b["uid"]), "sueldos", -t * dt / 60.0)
 
 
 ## Segundos que tarda un trabajador de velocidad 1 en una unidad de trabajo de la sección.
@@ -1442,7 +1479,8 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals, "loyal": loyal, "event": event, "records": records}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals, "loyal": loyal, "event": event, "records": records,
+			"books": books, "story": story, "season_pass": season_pass, "decor": decor, "truck_hat": truck_hat}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1463,6 +1501,11 @@ static func from_dict(d: Dictionary) -> Company:
 	c.loyal = d.get("loyal", {})
 	c.event = d.get("event", {})
 	c.records = d.get("records", {})
+	c.books = d.get("books", {})
+	c.story = d.get("story", {})
+	c.season_pass = d.get("season_pass", {})
+	c.decor = d.get("decor", [])
+	c.truck_hat = str(d.get("truck_hat", ""))
 	for raw: Dictionary in d["buildings"]:
 		var b: Dictionary = raw.duplicate(true)
 		b["cell"] = Vector2i(int(raw["cell"][0]), int(raw["cell"][1]))

@@ -16,8 +16,8 @@ static func find(id: String) -> Dictionary:
 
 
 static func owns(c: Company, type: String) -> bool:
-	if type == "cafeteria":
-		return not Cafe.building(c).is_empty()
+	if type == "cafeteria" or Catalog.data()["shops"].has(type):
+		return Cafe.owned(c, type)
 	for b: Dictionary in c.factories():
 		if str(b["kind"]) == type:
 			return true
@@ -105,6 +105,7 @@ static func tick(c: Company) -> bool:
 	if full:
 		c.gems += int(e["gems"])
 		c.stat("events_won")
+		Pass.earn(c, "event")
 		c.goal_done.emit("¡%s superado! +%d monedas · +%d gemas" % [e["name"], got, int(e["gems"])])
 	elif got > 0:
 		c.goal_done.emit("%s terminado: +%d monedas" % [e["name"], got])

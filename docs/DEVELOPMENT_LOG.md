@@ -305,3 +305,14 @@ El usuario elige sobre las 29 propuestas: aplica D5 a D8, K1, K6, L1, L2, L3, L5
 - **Opciones** (`autoload/options.gd`): calidad automática, baja, media o alta; texto grande, letras en los colores, modo zurdo y contador de fotogramas. Música según el sitio y murmullo en la cafetería.
 - Pruebas nuevas: `tests/test_flowers.tscn` y `tests/test_people.tscn`, y casos en `test_economy`.
 - **Toques perdidos:** `Screen` ya no redibuja mientras hay un dedo en la pantalla; antes, un cambio a mitad del toque lo anulaba.
+
+## 2026-12-25 — v0.22: gente, portada, tiendas, cuentas y pase
+El usuario aprueba las imágenes de D1, D2, D3, D4, K7, L4 y L6 (25-12, 13:14).
+- **Personajes** (`scripts/logic/story.gd`, datos `cast` y `story`): Carmen, Paco, Noa, Don Julio, Lola y Nico; 15 misiones encadenadas que se aceptan y se cobran hablando con ellos. Botones, diálogos, obras y estrenos del mapa en `scripts/game/town_desk.gd`; galería en `people_screen.gd`. Los avisos llevan el retrato de quien los da.
+- **Portada** (`splash.gd`): polígono vivo, logo, personajes, adornos de la temporada y barra que carga modelos de verdad. Logo de arranque en `assets/boot.png`.
+- **Obras a la vista:** andamio con operarios y grúa, ficha con «TERMINAR YA» y estreno con el antes y el después (`Company.premieres`).
+- **Un solo estilo** en puerto, terminal, reciclaje y tiendas: `Screen.head_card`, `round_chip` y `foot_card`.
+- **Panadería** (nivel 4) y **food truck** (nivel 10): datos `shops`, misma lógica que la cafetería (`cafe.gd` admite varios negocios con `b["cafe"]["shop"]`), parcela pequeña, uno de cada. Minijuegos: `bakery_job.gd` / `bakery_shift_screen.gd` (plegar al ritmo y horno) y `grill_job.gd` / `grill_shift_screen.gd` (plancha y montaje). Dibujos en `street_art.gd`.
+- **Mi empresa** (`scripts/logic/books.gd`, `company_screen.gd`): cuentas de las últimas 8 horas por negocio, unidades por minuto de cada puesto y cuál frena. Las obras y los fichajes se apuntan aparte.
+- **Pase de temporada gratis** (`scripts/logic/pass.gd`, datos `season_pass`): 20 pasos de 100 puntos por fecha real; monedas, gemas, tres adornos para la plaza y uno para los camiones. Los adornos no dan ventaja.
+- En las pruebas no salen solos la portada, los diálogos ni los estrenos (`App.in_test`; `SF_SPLASH=1` y `SF_STORY=1` los activan). Prueba nueva `tests/test_town.tscn`.

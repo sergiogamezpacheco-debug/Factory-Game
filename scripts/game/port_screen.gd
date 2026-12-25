@@ -21,7 +21,6 @@ var cards: Control
 var trolley: Node3D
 var boat: Node3D
 var walkers: Array[Dictionary] = []
-var info_l: Label
 var _t: float = 0.0
 
 
@@ -78,25 +77,7 @@ func build() -> void:
 	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(cards)
 	top_bar()
-	var head := Kit.panel(Kit.BLUE, 16, 4, 6)
-	var hr := Kit.hbox(10)
-	hr.add_child(Kit.text("Puerto · Nivel %d" % int(p["level"]), 22, Kit.WHITE, 6))
-	var up := Kit.button("MEJORAR", Kit.GREEN, 18, 140, 44)
-	up.name = "Upgrade"
-	up.pressed.connect(open_upgrade)
-	hr.add_child(up)
-	var bb := Kit.button("BARCOS", Kit.ORANGE, 18, 130, 44)
-	bb.name = "Boats"
-	bb.pressed.connect(open_boats)
-	hr.add_child(bb)
-	head.add_child(hr)
-	Kit.place(ui, head, Vector2(14, 120))
-	var ip := Kit.panel(Color(1, 1, 1, 0.94), 18, 4, 10)
-	info_l = Kit.text("", 20, Kit.NAVY)
-	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_l.custom_minimum_size = Vector2(640, 0)
-	ip.add_child(info_l)
-	Kit.place(ui, ip, Vector2(24, screen_h() - 250))
+	head_card("%s · Nivel %d" % ["Puerto", int(p["level"])], "", Color("1d6fb8"), _open_info, open_upgrade)
 	nav(-1)
 	if open_panel == "upgrade":
 		open_upgrade.call_deferred()
@@ -150,20 +131,37 @@ func refresh() -> void:
 				walkers.append({"node": wk, "base": spot, "s": s})
 	_build_cards()
 	_info()
+	_foot()
+
+
+func _open_info() -> void:
+	info_window("El puerto", [["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."],
+		["Atraque", str(EXPLAIN["atraque"])], ["Grúa", str(EXPLAIN["grua"])],
+		["Del barco al tren", "Con la terminal a nivel 3, cada barco trae además contenedores de otras empresas. Pásalos a la fila «Al tren» y cobras cuando el tren los entrega."]])
 
 
 func _info() -> void:
+	if head_sub == null:
+		return
 	var bd: Dictionary = Harbor.boat(b)
-	var lines: Array[String] = []
+	head_sub.text = "Sin barco: contrata uno" if bd.is_empty() else "%s · %s" % [bd["name"], _state_text()]
+
+
+func _foot() -> void:
+	var bd: Dictionary = Harbor.boat(b)
+	var btns: Array = [["Boats", "BARCOS", Kit.BLUE, open_boats, true]]
+	for s: String in Harbor.SECTIONS:
+		if Harbor.play_block(company, s) == "":
+			btns.append(["PlayNow", "ENTRAR", Kit.ORANGE, open_section.bind(s), true])
+			break
 	if bd.is_empty():
-		lines.append("Sin barco. Pulsa BARCOS y contrata uno para exportar e importar.")
-	else:
-		lines.append("%s · %s" % [bd["name"], _state_text()])
-		lines.append("Importación para el próximo barco: %d/%d cajas · exportaciones listas: %d · en ruta: %d" % [
-				Harbor.boxes_in(p["orders"]), int(bd["capacity"]), Harbor.exports_ready(company).size(), (p["voyages"] as Array).size()])
-	if not bd.is_empty() and Harbor.transit_ready(company):
-		lines.append("Tránsito al tren: %s" % ("%d contenedores verdes por pasar" % (p["transit"] as Array).size() if not (p["transit"] as Array).is_empty() else ("cada barco trae contenedores que siguen en tren" if Harbor.transit_on(company) else "parado")))
-	info_l.text = "\n".join(lines)
+		foot_card("boat_small", "Sin barco", "Contrata uno para exportar y traer mercancía más barata.", 0.0, Color("1d6fb8"), btns)
+		return
+	var n: int = Harbor.boxes_in(p["orders"])
+	var sub: String = "%d de %d cajas para el próximo barco · %d en ruta" % [n, int(bd["capacity"]), (p["voyages"] as Array).size()]
+	if Harbor.transit_ready(company) and not (p["transit"] as Array).is_empty():
+		sub += " · %d contenedores para el tren" % (p["transit"] as Array).size()
+	foot_card(str(bd["model"]), str(bd["name"]), sub, float(n) / float(bd["capacity"]), Color("1d6fb8"), btns)
 
 
 func _state_text() -> String:
@@ -173,7 +171,7 @@ func _state_text() -> String:
 		"esperando":
 			return "esperando atraque"
 		"amarrado":
-			return "amarrado: %d contenedores por mover" % Harbor.containers(company).size()
+			return "amarrado · %d por mover" % Harbor.containers(company).size()
 		_:
 			return "sin barco"
 
@@ -231,40 +229,27 @@ func _status(s: String) -> String:
 
 func _build_cards() -> void:
 	for s: String in Harbor.SECTIONS:
-		var list: Array = p["sections"][s]
 		var hired: int = _hired(s)
 		var playable: bool = Harbor.play_block(company, s) == ""
-		var card := Kit.panel(Color(1, 1, 1, 0.94), 14, 4, 5, Kit.ORANGE if playable else (Kit.GREEN if hired > 0 else Color("8d98b8")), 3)
-		var col := Kit.vbox(0)
-		var head := Kit.hbox(6)
-		head.add_child(Kit.text(Company.SECTION_NAMES[s].to_upper(), 16, Color("5a648c")))
-		head.add_child(Kit.icon("person" if hired > 0 else "person_empty", 22))
-		head.add_child(Kit.text("%d/%d" % [hired, list.size()], 15, Color("5a648c")))
-		col.add_child(head)
-		col.add_child(Kit.text(_status(s), 17, Kit.NAVY))
-		if playable:
-			col.add_child(Kit.text("▶ ENTRAR", 19, Color("d97a00")))
-		elif hired == 0:
-			col.add_child(Kit.text("Contratar ▶", 17, Color("2f74d8")))
-		card.add_child(col)
-		card.name = "Card_" + s
-		Kit.tappable(card, open_section.bind(s))
-		cards.add_child(card)
+		var left: int = Harbor.containers(company).size() if s == "grua" else (1 if str(p["state"]) == "esperando" else 0)
+		var sub: String = "¡Te espera!" if playable else ("%d/%d trabajando" % [hired, (p["sections"][s] as Array).size()] if hired > 0 else "Contratar")
+		var col: Color = Kit.ORANGE if playable else (Kit.GREEN if hired > 0 else Color("1d6fb8"))
+		cards.add_child(round_chip("Card_" + s, "sailboat" if s == "atraque" else "container_red", col, 0.7 if playable else (1.0 if hired > 0 else 0.0), str(left) if left > 0 else "", Company.SECTION_NAMES[s].to_upper(), sub, open_section.bind(s), playable))
+	var ex: int = Harbor.exports_ready(company).size()
+	cards.add_child(round_chip("Card_exportar", "container_yellow", Kit.GREEN, minf(1.0, ex / 6.0), str(ex) if ex > 0 else "", "EXPORTAR", ("%d listo" if ex == 1 else "%d listos") % ex if ex > 0 else "Ver pedidos", func() -> void: app.show_orders()))
 	_layout_cards()
 
 
 func _layout_cards() -> void:
 	if cards == null or root == null:
 		return
+	var y1: float = screen_h() - 330.0 - 180.0
 	for c: Node in cards.get_children():
 		var card := c as Control
 		var s: String = str(card.name).trim_prefix("Card_")
-		if not SPOTS.has(s):
-			continue
-		card.reset_size()
-		var size: Vector2 = card.get_combined_minimum_size()
-		var at: Vector2 = sp(root.to_global(SPOTS[s] + Vector3(0, 0, 1.6)))
-		card.position = Vector2(clampf(at.x - size.x / 2.0, 6.0, 714.0 - size.x), clampf(at.y, 230.0, screen_h() - 270.0 - size.y))
+		var at: Vector2 = sp(root.to_global({"atraque": Vector3(-7.0, 0.3, -1.0), "grua": Vector3(1.0, 3.4, 2.0), "exportar": Vector3(6.4, 0.3, 6.8)}[s]))
+		card.position = Vector2(clampf(at.x - 75.0, 4.0, 566.0), clampf(at.y - 56.0, 236.0, y1))
+	spread_chips(cards, 236.0, y1)
 
 
 # ---------------------------------------------------------------- ventanas

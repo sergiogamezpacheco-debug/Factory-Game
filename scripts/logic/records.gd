@@ -13,6 +13,8 @@ static func add(c: Company, key: String, stars: int, time_left: float) -> bool:
 	var old: Dictionary = c.records.get(key, {})
 	var best: bool = s > int(old.get("score", 0))
 	c.records[key] = {"score": maxi(s, int(old.get("score", 0))), "stars": maxi(stars, int(old.get("stars", 0))), "n": int(old.get("n", 0)) + 1}
+	if stars >= 2:
+		Pass.earn(c, "stars3" if stars == 3 else "stars2")
 	return best and not old.is_empty()
 
 
@@ -43,6 +45,7 @@ static func finish_daily(c: Company, stars: int) -> bool:
 	c.gems += 3
 	c.coins += 150 + 30 * c.level
 	c.stat("daily_won")
+	Pass.earn(c, "reto")
 	c.goal_done.emit("¡Reto del día superado! +3 gemas · +%d monedas" % (150 + 30 * c.level))
 	c.changed.emit()
 	return true

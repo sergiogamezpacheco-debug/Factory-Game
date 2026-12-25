@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const DONE: int = 99
 const STEPS: Array = [
-	["¡Bienvenido a SORT FACTORY! Vamos a montar tu primera fábrica. Pulsa CONSTRUIR.", ["Catalog"]],
+	["¡Hola! Soy Carmen, tu encargada. Vamos a montar tu primera fábrica. Pulsa CONSTRUIR.", ["Catalog"]],
 	["Elige ALIMENTACIÓN: es la más rápida para empezar. Pulsa CONSTRUIR.", ["Place_alimentacion"]],
 	["Las parcelas libres brillan en verde. Toca la que quieras (ya hay una elegida) y pulsa CONSTRUIR.", ["Confirm"]],
 	["Elige proveedor y después empresa de logística: más barato o más fiable, tú decides.", []],
@@ -38,7 +38,7 @@ func _ready() -> void:
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := Kit.hbox(10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pic := Kit.thumb("worker_cheer", 70)
+	var pic := Kit.thumb("c_carmen", 78)
 	row.add_child(pic)
 	var col := Kit.vbox(4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var c: Company = _company()
 	var app: App = _app()
-	if c == null or app == null or app.screen == null or c.tutorial >= DONE or app.screen is MinigameScreen:
+	if c == null or app == null or app.screen == null or c.tutorial >= DONE or app.screen is MinigameScreen or not app.screen.ui.visible:
 		bubble.visible = false
 		_target_rect = Rect2()
 		ring.queue_redraw()

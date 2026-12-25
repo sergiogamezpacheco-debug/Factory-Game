@@ -16,18 +16,38 @@ var _play: Button
 var _t: float = 0.0
 
 
+## "" = cafetería, "panaderia" o "foodtruck".
+var kind: String = ""
+
+
 func title() -> String:
-	return "CAFETERÍA"
+	return {"panaderia": "PANADERÍA", "foodtruck": "FOOD TRUCK"}.get(kind, "CAFETERÍA")
+
+
+static func shift_script(shop: String) -> Script:
+	match shop:
+		"panaderia":
+			return BakeryShiftScreen
+		"foodtruck":
+			return GrillShiftScreen
+	return CafeShiftScreen
 
 
 func build() -> void:
 	b = company.factory_by_uid(uid)
 	k = b["cafe"]
-	Kit.world(self, Color("ffd9c2"), Color("c9b4bc"), Vector3(-55, -30, 0))
+	kind = str(k.get("shop", ""))
+	Kit.world(self, {"panaderia": Color("f3cfa0"), "foodtruck": Color("a8dcff")}.get(kind, Color("ffd9c2")), Color("c9b4bc"), Vector3(-55, -30, 0))
 	MapLife.follow_clock(self)
 	root = Node3D.new()
 	add_child(root)
-	room(root, int(k["level"]))
+	match kind:
+		"panaderia":
+			StreetArt.bakery_room(root, int(k["level"]))
+		"foodtruck":
+			StreetArt.truck_yard(root, int(k["level"]))
+		_:
+			room(root, int(k["level"]))
 	people = Node3D.new()
 	root.add_child(people)
 	staff_n = Node3D.new()
@@ -35,11 +55,7 @@ func build() -> void:
 	cam = Kit.camera(self, Vector3(0, 9.4, 13.0), Vector3(0, -2.6, 1.6), 46.0)
 	coin_from = Vector2(360, 460)
 	top_bar()
-	var head := Kit.panel(Color("e4577f"), 16, 4, 6)
-	var v := Kit.vbox(0)
-	v.add_child(Kit.text("%s · Nv %d" % [Cafe.level_def(k)["name"], int(k["level"])], 22, Kit.WHITE, 6))
-	head.add_child(v)
-	Kit.place(ui, head, Vector2(14, 118))
+	head_card("%s · Nivel %d" % [Cafe.level_def(k)["name"], int(k["level"])], str(Cafe.level_def(k)["text"]), Color(str(Cafe.cfg(k).get("color", "e4577f"))), _open_info)
 	nav(-1)
 	refresh()
 
@@ -92,6 +108,12 @@ static func room(n: Node3D, level: int) -> void:
 	Kit.m3("tree", n, Vector3(5.9, 0, -0.6), 0.55)
 
 
+func _open_info() -> void:
+	var how: String = {"panaderia": "Amasa al ritmo y saca cada pan del horno en su punto. Cada tanda sirve a tres clientes.", "foodtruck": "Dale la vuelta a la carne en su punto y monta cada hamburguesa como en el ticket, sin que se tuerza."}.get(kind, "Prepara la comanda de cada cliente antes de que se canse.")
+	info_window(str(Catalog.item(str(b["kind"]))["name"]), [["El turno", how], ["Mientras no estás", "Los clientes hacen cola solos. Contrata gente para que los atienda sin ti."],
+		["Ingredientes", "Con tu fábrica de Alimentación te cuestan un 60 % menos." if kind != "" else "Con tus fábricas de Alimentación y Golosinas te cuestan un 60 % menos."], ["★ HOY", "El producto del día se paga un 30 % más."]])
+
+
 func refresh() -> void:
 	super.refresh()
 	if people == null:
@@ -119,6 +141,8 @@ func _people(w: int) -> void:
 		Kit.m3("person_%d_sit" % ((i * 5 + 2) % 6), people, seats[i][0], 1.05, float(seats[i][1]))
 	var st: Array = k["staff"]
 	for i: int in st.size():
+		if kind == "foodtruck" and i > 0:
+			break
 		var s: Node3D = Kit.m3("barista" if i % 2 == 0 else "barista_b", staff_n, Vector3(-0.9 + i * 1.7, 0, -3.1), 1.15, 0.0)
 		s.set_meta("x", s.position.x)
 		s.set_meta("t", i * 2.0)
@@ -164,16 +188,15 @@ func _panel() -> void:
 	col.add_child(r0)
 	# Carta con precios
 	var menu := Kit.hbox(8)
-	var sp_id: String = Cafe.special(company, int(k["level"]))
-	var pics: Dictionary = {"donut": "donut", "coffee": "cup_coffee", "drink": "soda", "shake": "p_batido", "slush": "slush"}
-	for it: Dictionary in Cafe.cfg()["items"]:
+	var sp_id: String = Cafe.special(company, int(k["level"]), k)
+	for it: Dictionary in Cafe.cfg(k)["items"]:
 		var id: String = str(it["id"])
 		var open: bool = int(it["level"]) <= int(k["level"])
 		var p := Kit.panel(Color("fff3c4") if id == sp_id and open else (Color("fdf6ee") if open else Color("dfe3ec")), 14, 3, 5, Color("ffb400") if id == sp_id and open else Color("ecd9c4"), 3)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c := Kit.vbox(0)
 		var ic := Kit.hbox(0)
-		var th := Kit.thumb(str(pics[id]), 58)
+		var th := Kit.thumb(str(it["model"]), 58)
 		th.modulate = Color.WHITE if open else Color(0.4, 0.42, 0.5, 0.55)
 		ic.add_child(th)
 		c.add_child(ic)
@@ -189,7 +212,7 @@ func _panel() -> void:
 	_play.disabled = Cafe.shift_size(k) < 3
 	if _play.disabled:
 		_play.text = "ESPERANDO CLIENTES…"
-	_play.pressed.connect(func() -> void: app.show_minigame(CafeShiftScreen, uid))
+	_play.pressed.connect(func() -> void: app.show_minigame(shift_script(kind), uid))
 	col.add_child(_play)
 	var r2 := Kit.hbox(10)
 	var cost: int = Cafe.upgrade_cost(k)
@@ -204,7 +227,7 @@ func _panel() -> void:
 	r2.add_child(up)
 	var hw: String = Cafe.hire_block(company, k)
 	var full: bool = (k["staff"] as Array).size() >= Cafe.staff_max(k)
-	var hire := Kit.button("CAMAREROS %d / %d" % [(k["staff"] as Array).size(), Cafe.staff_max(k)] if full else "CONTRATAR · %s" % fmt(Cafe.hire_cost(k)), Color("8b3fd1"), 19, 325, 66)
+	var hire := Kit.button("%s %d / %d" % [str(Cafe.cfg(k).get("worker", "Camareros")).to_upper(), (k["staff"] as Array).size(), Cafe.staff_max(k)] if full else "CONTRATAR · %s" % fmt(Cafe.hire_cost(k)), Color("8b3fd1"), 19, 325, 66)
 	hire.name = "HireBarista"
 	hire.disabled = hw != ""
 	hire.pressed.connect(func() -> void:
@@ -215,7 +238,7 @@ func _panel() -> void:
 	col.add_child(r2)
 	var note: String = ""
 	if cost >= 0:
-		var nx: Dictionary = Cafe.cfg()["levels"][int(k["level"])]
+		var nx: Dictionary = Cafe.cfg(k)["levels"][int(k["level"])]
 		note = "Nivel %d: %s" % [int(k["level"]) + 1, nx["text"]] + (" · " + ub_why if ub_why != "" else "")
 	else:
 		note = "Ganado hasta ahora: %s monedas" % fmt(int(k["earned"]))

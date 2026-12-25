@@ -21,6 +21,16 @@ func _ready() -> void:
 		if screen != null:
 			screen.toast(t))
 	show_map()
+	if not in_test() or OS.get_environment("SF_SPLASH") == "1":
+		var sp := Splash.new()
+		screen.add_child(sp)
+		sp.setup(screen as MapScreen)
+
+
+## Pruebas automáticas: sin portada, diálogos ni estrenos que salgan solos.
+static func in_test() -> bool:
+	var cs: Node = (Engine.get_main_loop() as SceneTree).current_scene
+	return cs != null and (cs.scene_file_path.begins_with("res://tests/") or cs.scene_file_path.begins_with("res://mockups/"))
 
 
 func _notification(what: int) -> void:
@@ -161,6 +171,21 @@ func show_orders(only: int = -1) -> void:
 	_open(s)
 
 
+## Cuentas de la empresa, o de una fábrica.
+func show_company(only: int = -1) -> void:
+	var s := CompanyScreen.new()
+	s.only = only
+	_open(s)
+
+
+func show_pass() -> void:
+	_open(PassScreen.new())
+
+
+func show_people() -> void:
+	_open(PeopleScreen.new())
+
+
 func show_lab() -> void:
 	_open(LabScreen.new())
 
@@ -176,7 +201,7 @@ func show_minigame(script: Script, uid: int = -1, kind: int = -1) -> void:
 
 ## Música de cada sitio.
 func _place_of(s: Screen) -> String:
-	if s is CafeScreen or s is CafeShiftScreen:
+	if s is CafeScreen or s is CafeShiftScreen or s is BakeryShiftScreen or s is GrillShiftScreen:
 		return "cafe"
 	if s is MinigameScreen:
 		return "juego"

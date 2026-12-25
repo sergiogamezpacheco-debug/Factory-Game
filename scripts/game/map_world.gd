@@ -159,6 +159,12 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 		"cafeteria":
 			CafeArt.building(n, wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1)
 			n.set_meta("wd", wd)
+		"panaderia":
+			StreetArt.bakery(n, wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1)
+			n.set_meta("wd", wd)
+		"foodtruck":
+			StreetArt.foodtruck(n, wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1)
+			n.set_meta("wd", wd)
 		"logistica":
 			SiteArt.logistics(n, wd)
 		_:

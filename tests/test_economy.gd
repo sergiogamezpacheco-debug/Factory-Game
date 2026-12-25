@@ -545,6 +545,7 @@ func _initialize() -> void:
 
 	_cafe_and_orders()
 	_people_and_seasons()
+	_town()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -723,3 +724,98 @@ func _people_and_seasons() -> void:
 			ar.cut(i)
 	ar.mist = 0.7
 	check(ar.dry_left() == 0 and ar.finish() == "perfecto", "cortar solo lo seco y pulverizar en verde")
+
+
+## v0.22: personajes, cuentas, negocios de calle, pase de temporada y estrenos.
+func _town() -> void:
+	var c := Company.create()
+	c.rng.seed = 5
+	c.coins = 200000
+	c.level = 3
+	check(str(Story.current(c)["who"]) == "carmen" and not Story.accepted(c) and not Story.claim(c), "Carmen trae la primera misión")
+	Story.accept(c)
+	c.stat("orders_shipped", 2)
+	check(Story.progress(c) == 2 and not Story.ready(c), "la misión cuenta desde que se acepta")
+	c.stat("orders_shipped")
+	var g0: int = c.gems
+	check(Story.claim(c) and c.gems == g0 + 1 and str(Story.current(c)["who"]) == "noa", "se cobra y pasa a la siguiente")
+	for m: Dictionary in Story.list():
+		check(Catalog.data()["cast"].has(m["who"]) and str(m["text"]).length() < 150, "misión %s bien definida" % m["id"])
+	# Negocios de calle
+	c.unlock_all = true
+	c.level = 20
+	var pb: Dictionary = c.place("panaderia", c.plot_rect(c.free_plots_for("panaderia")[0]).position, 0)
+	var ft: Dictionary = c.place("foodtruck", c.plot_rect(c.free_plots_for("foodtruck")[0]).position, 0)
+	var cf: Dictionary = c.place("cafeteria", c.plot_rect(c.free_plots_for("cafeteria")[0]).position, 0)
+	check(not pb.is_empty() and not ft.is_empty() and not cf.is_empty() and Cafe.all(c).size() == 3, "panadería, food truck y cafetería a la vez")
+	check(c.free_plots_for("panaderia").is_empty() and is_same(Cafe.building(c), cf), "una panadería como mucho; la cafetería sigue siendo la suya")
+	var k: Dictionary = pb["cafe"]
+	check(Cafe.menu(1, k) == (["hogaza", "barra"] as Array[String]) and Cafe.menu(5, k).size() == 4 and str(Cafe.level_def(k)["name"]) == "Horno de barrio", "la carta de la panadería crece con el nivel")
+	c.buildings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["uid"]) < int(b["uid"]))
+	var money: int = c.coins
+	var out: Dictionary = Cafe.finish_shift(c, k, 3, 0, [{"id": "hogaza", "q": 1.0}, {"id": "barra", "q": 1.0}, {"id": "hogaza", "q": 0.5}], 4, 0.9)
+	check(c.coins == money + int(out["net"]) and int(out["net"]) > 0 and c.stat_value("bakery_served") == 3, "turno de panadería cobrado")
+	# Cuentas
+	var s: Dictionary = Books.sums(c, 0, int(pb["uid"]))
+	check(Books.income(s) == int(out["sales"]) + 4 and Books.spent(s) == int(out["cost"]) and Books.profit(s) == int(out["net"]), "las cuentas cuadran con lo cobrado")
+	check(Cafe.hire(c, k, "Rosa"), "se contrata panadera")
+	c.tick(60.0)
+	check(float(Books.sums(c, 0, int(pb["uid"])).get("sueldos", 0.0)) < -2.5, "los sueldos se apuntan en su negocio")
+	var fb: Dictionary = c.place("alimentacion", c.plot_rect(c.free_plots_for("alimentacion")[0]).position, 0)
+	var f: Dictionary = fb["factory"]
+	check(bool(Books.brake(c, f)["bad"]) and str(Books.brake(c, f)["section"]) == "recepcion", "sin gente, la fábrica está parada")
+	for sec: String in Company.CHAIN:
+		f["sections"][sec][0]["worker"] = {"name": "X", "speed": 0.3 if sec == "empaquetado" else 1.0, "precision": 0.9, "salary": 2.0}
+	f["stock"] = 20
+	var rt: Dictionary = Books.rates(c, f)
+	check(rt.size() == Company.CHAIN.size() and float(rt["produccion"]) > 0.0, "unidades por minuto de cada puesto")
+	# Estrenos: subir de nivel deja aviso para el mapa
+	f["build_until"] = c.now() + 1.0
+	c.gems = 50
+	check(Plant.speedup(c, f) and c.premieres.size() == 1 and int(c.premieres[0]["level"]) == 2, "la obra terminada se estrena en el mapa")
+	# Pase de temporada
+	var xmas: float = float(Time.get_unix_time_from_datetime_string("2026-12-25T10:00:00"))
+	var jan: float = float(Time.get_unix_time_from_datetime_string("2027-01-03T10:00:00"))
+	var feb: float = float(Time.get_unix_time_from_datetime_string("2027-02-10T10:00:00"))
+	check(str(Pass.season(xmas)["id"]) == "navidad" and Pass.key(xmas) == Pass.key(jan) and Pass.key(feb) == "valentin2027", "el pase sigue la fecha real y no se corta en Nochevieja")
+	check(Pass.season(float(Time.get_unix_time_from_datetime_string("2027-01-20T10:00:00"))).is_empty() and Pass.days_left(xmas) == 12, "entre temporadas no hay pase")
+	var c2 := Company.create()
+	c2.time_offset = xmas - Time.get_unix_time_from_system()
+	if not Pass.season(c2.now()).is_empty():
+		Pass.earn(c2, "order", 25)
+		check(Pass.step(c2) == 1 and Pass.waiting(c2) == 1, "100 puntos, un paso")
+		var m0: int = c2.coins
+		check(str(Pass.claim(c2)["kind"]) == "coins" and c2.coins > m0 and Pass.claim(c2).is_empty(), "el premio se cobra una vez")
+		c2.season_pass["pts"] = 99999
+		while not Pass.claim(c2).is_empty():
+			pass
+		check(Pass.claimed(c2) == 20 and c2.decor.size() == 3 and c2.truck_hat != "", "20 pasos: tres adornos y el gorro de los camiones")
+	var c3 := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(Story.current(c3)["id"] == Story.current(c)["id"] and Cafe.all(c3).size() == 3 and Books.sums(c3, 0).size() > 0, "todo se guarda y se recupera")
+	# Panadería: masa al ritmo y horno
+	var bj := BakeryJob.new(3, Cafe.menu(5, k), 7)
+	check(bj.batches() == 3 and bj.items().size() == 3, "tandas de tres")
+	for i: int in 4:
+		bj.fold(0.05)
+	check(bj.kneaded() and bj.dough_quality() == 1.0, "cuatro pliegues a tiempo")
+	bj.load_oven()
+	for o: Dictionary in bj.oven:
+		o["t"] = 0.7
+	check(bj.take(0) == 1.0 and bj.take(0) == 0.0, "en verde, perfecto; no se saca dos veces")
+	check(bj.bake(9.0).size() == 2 and bj.oven_empty() and float(bj.served[1]["q"]) < 0.6, "lo olvidado se quema")
+	# Food truck
+	var gj := GrillJob.new(4, 5, 6)
+	check(gj.rounds() == 2 and gj.patties.size() >= 3, "dos tandas")
+	for t: Dictionary in gj.tickets:
+		check(str((t["layers"] as Array)[-1]) == "bun_top" and (t["layers"] as Array).has("patty"), "ticket con carne y pan")
+	for i: int in gj.patties.size():
+		for side: int in 2:
+			gj.patties[i]["t"] = 0.7
+			gj.turn(i)
+	check(gj.grilled() and gj.ready_q[0] == 1.0, "carne en su punto por los dos lados")
+	check(gj.drop("fries", 0.0) == 0.0 and gj.drop(gj.want(), 0.9) == 0.0, "capa equivocada o descentrada: se cae")
+	while gj.want() != "":
+		gj.drop(gj.want(), 0.05)
+	for e: String in gj.extras_left.duplicate():
+		gj.add_extra(e)
+	check(gj.ticket_ready() and gj.deliver() > 0.6 and gj.ticket_i == 1, "hamburguesa entregada")

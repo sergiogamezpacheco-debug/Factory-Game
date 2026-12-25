@@ -41,6 +41,9 @@ const ACH: Array = [
 	["arquitecto", "Arquitecto", "upgrades", [5, 25, 60], "Mejoras hechas", false],
 	["verde", "Verde de verdad", "recycled", [100, 1000, 10000], "Residuos reciclados", false],
 	["barista", "Maestro barista", "cafe_served", [50, 500, 5000], "Clientes atendidos en la cafetería", false],
+	["panadero", "Manos en la masa", "bakery_served", [50, 500, 5000], "Clientes atendidos en la panadería", false],
+	["parrilla", "Rey de la plancha", "truck_served", [50, 500, 5000], "Clientes atendidos en el food truck", false],
+	["historia", "Amigo del polígono", "story_done", [3, 8, 15], "Misiones de los personajes", false],
 	["florista", "Mano verde", "orders_floristeria", [20, 200, 2000], "Pedidos de flores enviados", false],
 	["puntual", "Siempre a tiempo", "on_time", [25, 250, 2500], "Entregas con prima por rapidez", false],
 	["fiestas", "Alma de la fiesta", "events_won", [3, 15, 50], "Eventos de temporada superados", false],
@@ -181,6 +184,7 @@ static func claim_daily(c: Company, id: String) -> bool:
 			m["claimed"] = true
 			c.coins += int(info["coins"])
 			c.add_xp(int(info["xp"]))
+			Pass.earn(c, "daily")
 			var all: bool = true
 			for x: Dictionary in c.goals["daily"]:
 				all = all and bool(x["claimed"])

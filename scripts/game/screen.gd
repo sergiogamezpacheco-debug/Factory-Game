@@ -131,7 +131,12 @@ func sp(p: Vector3) -> Vector2:
 
 func toast(t: String) -> void:
 	Sfx.play("notify")
-	Kit.toast(ui, t)
+	var who: String = ""
+	var low: String = t.to_lower()
+	for e: Array in [["avería", "paco"], ["repara", "paco"], ["obra", "paco"], ["mejorada", "paco"], ["robot", "paco"], ["pedido", "noa"], ["ha pagado", "noa"], ["camión", "noa"]]:
+		if who == "" and low.contains(str(e[0])):
+			who = str(e[1])
+	Kit.toast(ui, t, "c_" + who if who != "" else "")
 
 
 func _on_changed() -> void:
@@ -310,7 +315,8 @@ func _reputation(col: VBoxContainer) -> void:
 		var st: int = Loyalty.stars(company, n)
 		var pn := Kit.panel(Kit.WHITE, 14, 3, 8, Color("ffb400") if st == 3 else Color("d0d7e6"), 2)
 		var row := Kit.hbox(8)
-		row.add_child(Kit.thumb("person_%d" % (absi(hash(n)) % 6), 48))
+		var who: String = Story.client_of(n)
+		row.add_child(Kit.thumb("c_" + who if who != "" else "person_%d" % (absi(hash(n)) % 6), 56))
 		var nm := Kit.text(n, 20, Kit.NAVY)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -319,7 +325,13 @@ func _reputation(col: VBoxContainer) -> void:
 		row.add_child(Kit.text("+%d %%" % int(round(Loyalty.price_bonus(company, n) * 100.0)), 20, Color("2a8a3a")))
 		pn.add_child(row)
 		list.add_child(pn)
-	col.add_child(Kit.scroll(list, 430.0))
+	col.add_child(Kit.scroll(list, 370.0))
+	var pb := Kit.button("LA GENTE DEL POLÍGONO", Kit.BLUE, 22, 380, 62)
+	pb.name = "People"
+	pb.pressed.connect(func() -> void: app.show_people())
+	var pr := Kit.hbox(0)
+	pr.add_child(pb)
+	col.add_child(pr)
 
 
 func _goal_row(text: String, prog: int, target: int, prize: String, done: bool, claimed: bool, claim: Callable) -> Control:
@@ -546,3 +558,189 @@ func season_chip(group: String, pos: Vector2) -> Control:
 	p.add_child(Kit.text(label, 18, Kit.WHITE, 5))
 	Kit.place(ui, p, pos)
 	return p
+
+
+# ---------------------------------------------------------------- estilo común de puerto, terminal, reciclaje y tiendas
+var head_sub: Label
+var foot_title: Label
+var foot_sub: Label
+var foot_bar: Bar
+
+
+## Ficha de cabecera: nombre y nivel, estado, información y mejorar.
+func head_card(t: String, sub: String, col: Color, info_cb: Callable, up_cb: Callable = Callable(), up_name: String = "Upgrade") -> Control:
+	var p := Kit.panel(Kit.CREAM, 24, 6, 10, col, 4)
+	p.name = "HeadCard"
+	var h := Kit.hbox(12)
+	var v := Kit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(left_text(t, 27, Kit.NAVY, 0, true))
+	head_sub = left_text(sub, 19, Color("5a648c"), 0, true)
+	v.add_child(head_sub)
+	h.add_child(v)
+	if info_cb.is_valid():
+		var ib := Kit.button("i", Kit.BLUE, 28, 62, 62)
+		ib.name = "Info"
+		ib.pressed.connect(info_cb)
+		h.add_child(ib)
+	if up_cb.is_valid():
+		var ub := Kit.button("MEJORAR", Kit.GREEN, 22, 170, 62)
+		ub.name = up_name
+		ub.pressed.connect(up_cb)
+		h.add_child(ub)
+	p.add_child(h)
+	Kit.place(ui, p, Vector2(18, 122), Vector2(684, 0))
+	return p
+
+
+## Texto alineado a la izquierda. Con `w` > 0 parte líneas; con `clip` recorta lo que no cabe.
+func left_text(t: String, size: int, col: Color, w: float = 0.0, clip: bool = false) -> Label:
+	var l := Kit.text(t, size, col)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if w > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(w, 0)
+	if clip:
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
+
+
+## Ficha redonda sobre una zona: dibujo, anillo de avance, número y estado.
+func round_chip(n: String, model: String, col: Color, v: float, num: String, t: String, sub: String, cb: Callable, alert: bool = false) -> Control:
+	var c := Control.new()
+	c.name = n
+	c.custom_minimum_size = Vector2(150, 180)
+	c.size = Vector2(150, 180)
+	var m := Vector2(75, 56)
+	c.draw.connect(func() -> void:
+		c.draw_circle(m + Vector2(0, 5), 56, Color(0, 0, 0, 0.25))
+		c.draw_circle(m, 56, Color.WHITE)
+		c.draw_arc(m, 49, 0, TAU, 48, Color("d8deea"), 10, true)
+		if v > 0.01:
+			c.draw_arc(m, 49, -PI / 2.0, -PI / 2.0 + TAU * clampf(v, 0.0, 1.0), 48, col, 10, true)
+		c.draw_circle(m, 41, col.lightened(0.72)))
+	Kit.place(c, Kit.icon(model, 58) if model in ["person", "coin", "gem", "gear"] else Kit.thumb(model, 66), m - Vector2(33, 33), Vector2(66, 66))
+	if num != "":
+		var b := Kit.panel(Kit.RED if alert else Kit.NAVY, 18, 0, 5, Color.WHITE, 3)
+		var bl := Kit.text(num, 20, Kit.WHITE)
+		bl.custom_minimum_size = Vector2(24, 0)
+		b.add_child(bl)
+		Kit.place(c, b, Vector2(100, -6))
+	var l := Kit.panel(Color(1, 1, 1, 0.96), 16, 4, 6)
+	var lv := Kit.vbox(0)
+	lv.add_child(Kit.text(t, 20, Kit.NAVY))
+	lv.add_child(Kit.text(sub, 18, Color("c25b00") if alert else col.darkened(0.35)))
+	l.add_child(lv)
+	c.add_child(l)
+	l.reset_size()
+	l.position = Vector2(75.0 - l.get_combined_minimum_size().x / 2.0, 114)
+	for k: Node in c.get_children():
+		if k is Control:
+			_through(k as Control)
+	Kit.tappable(c, cb)
+	return c
+
+
+func _through(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k: Node in c.get_children():
+		if k is Control:
+			_through(k as Control)
+
+
+## Aparta las fichas redondas que se pisan.
+func spread_chips(box: Control, y0: float, y1: float) -> void:
+	for pass_i: int in 6:
+		for i: int in box.get_child_count():
+			for j: int in range(i + 1, box.get_child_count()):
+				var a := box.get_child(i) as Control
+				var b := box.get_child(j) as Control
+				var d: Vector2 = b.position - a.position
+				if absf(d.x) >= 156.0 or absf(d.y) >= 186.0:
+					continue
+				var px: float = 156.0 - absf(d.x)
+				var py: float = 186.0 - absf(d.y)
+				if px < py:
+					var k: float = px / 2.0 * (1.0 if d.x >= 0.0 else -1.0)
+					a.position.x = clampf(a.position.x - k, 4.0, 566.0)
+					b.position.x = clampf(b.position.x + k, 4.0, 566.0)
+				else:
+					var k2: float = py / 2.0 * (1.0 if d.y >= 0.0 else -1.0)
+					a.position.y = clampf(a.position.y - k2, y0, y1)
+					b.position.y = clampf(b.position.y + k2, y0, y1)
+
+
+## Ficha de abajo: lo que está en marcha y sus botones ([nombre, texto, color, acción, activo]).
+func foot_card(model: String, t: String, sub: String, v: float, col: Color, btns: Array, extra: Control = null) -> Control:
+	var old: Node = ui.get_node_or_null("FootCard")
+	if old != null:
+		ui.remove_child(old)
+		old.queue_free()
+	var p := Kit.panel(Color(1, 1, 1, 0.97), 24, 6, 12)
+	p.name = "FootCard"
+	var col_v := Kit.vbox(10)
+	var h := Kit.hbox(14)
+	if model != "":
+		h.add_child(Kit.thumb(model, 88))
+	var vb := Kit.vbox(5)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot_title = left_text(t, 24, Kit.NAVY, 0, true)
+	vb.add_child(foot_title)
+	foot_bar = Bar.new(330, 24, col)
+	foot_bar.value = v
+	vb.add_child(foot_bar)
+	foot_sub = left_text(sub, 19, Color("5a648c"), 500 if model != "" else 620)
+	vb.add_child(foot_sub)
+	h.add_child(vb)
+	col_v.add_child(h)
+	if extra != null:
+		col_v.add_child(extra)
+	if not btns.is_empty():
+		var r := Kit.hbox(10)
+		var w: float = (650.0 - 10.0 * (btns.size() - 1)) / btns.size()
+		for e: Array in btns:
+			var b := Kit.button(str(e[1]), e[2], 22 if btns.size() < 3 else 18, w, 72)
+			b.name = str(e[0])
+			b.disabled = not bool(e[4])
+			b.pressed.connect(e[3])
+			r.add_child(b)
+		col_v.add_child(r)
+	p.add_child(col_v)
+	Kit.place(ui, p, Vector2(18, 0), Vector2(684, 0))
+	p.reset_size()
+	p.size.x = 684
+	p.position.y = screen_h() - 124.0 - p.get_combined_minimum_size().y
+	for nm: String in ["Modal", "Toasts"]:
+		if ui.get_node_or_null(nm) != null:
+			ui.get_node(nm).move_to_front()
+	return p
+
+
+## Ventana de información: [título, texto]…
+func info_window(t: String, parts: Array) -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, t)
+	for e: Array in parts:
+		col.add_child(left_text(str(e[0]), 23, Color("c25b00")))
+		col.add_child(left_text(str(e[1]), 20, Kit.NAVY, 610))
+
+
+## Fondo de degradado para las pantallas sin escenario.
+func gradient_bg(a: Color, b: Color) -> void:
+	var bg := TextureRect.new()
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.colors = PackedColorArray([a, b])
+	g.fill_to = Vector2(0, 1)
+	bg.texture = g
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(bg)
+	ui.move_child(bg, 0)
+
+
+func ribbon(t: String, y: float, col: Color, w: float = 560.0, size: int = 36) -> Control:
+	var p := Kit.panel(col, 24, 8, 8, Color.WHITE, 4)
+	p.add_child(Kit.text(t, size, Kit.WHITE, 9, col.darkened(0.5)))
+	return Kit.place(ui, p, Vector2(360.0 - w / 2.0, y), Vector2(w, 0))

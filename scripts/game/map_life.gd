@@ -311,22 +311,46 @@ func icon_hit(p: Vector2, cam: Camera3D) -> Dictionary:
 	return best
 
 
-## Andamio fijo mientras dura la obra de mejora.
-func _scaffold(n: Node3D, bd: Dictionary) -> void:
-	var s: Array = Catalog.item(str(bd["kind"]))["size"]
-	var w: float = float(s[0]) * ms.cell_size()
-	var d: float = float(s[1]) * ms.cell_size()
-	for x: float in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
-		for z: float in [-d / 2.0 + 0.3, d / 2.0 - 0.3]:
-			Build.slab(n, Vector3(0.1, 3.6, 0.1), Vector3(x, 0, z), Color("ffb020"))
-	for y: float in [1.2, 2.4, 3.6]:
-		Build.slab(n, Vector3(w - 0.4, 0.08, 0.1), Vector3(0, y, d / 2.0 - 0.3), Color("ffb020"))
-		Build.slab(n, Vector3(0.1, 0.08, d - 0.4), Vector3(w / 2.0 - 0.3, y, 0), Color("ffb020"))
-	Build.slab(n, Vector3(0.25, 5.5, 0.25), Vector3(w / 2.0 + 0.5, 0, -d / 2.0 + 0.5), Color("ffc928"))
-	var jib := Kit.box3(n, Vector3(4.5, 0.2, 0.25), Vector3(w / 2.0 - 1.2, 5.5, -d / 2.0 + 0.5), Color("ffc928"))
+## Esconde las burbujas de aviso mientras se mira una obra o un estreno.
+func bubbles(on: bool) -> void:
+	for uid: int in icons:
+		var h: Variant = icons[uid]["holder"]
+		if h != null and is_instance_valid(h):
+			(h as Node3D).visible = on
+
+
+## Obra de mejora: andamio alrededor de la nave, operarios, Paco dirigiendo y grúa que gira.
+func _scaffold(n: Node3D, _bd: Dictionary) -> void:
+	var w: float = 4.7
+	var d: float = 3.7
+	for x: int in 5:
+		for z: float in [-d, d]:
+			Build.slab(n, Vector3(0.11, 4.6, 0.11), Vector3(-w + x * w / 2.0, 0, z), Color("ffc21f"))
+	for x: float in [-w, w]:
+		for z: float in [-d / 3.0, d / 3.0]:
+			Build.slab(n, Vector3(0.11, 4.6, 0.11), Vector3(x, 0, z), Color("ffc21f"))
+	for y: float in [1.3, 2.7, 4.1]:
+		for z: float in [-d, d]:
+			Build.slab(n, Vector3(w * 2.0 + 0.5, 0.1, 0.6), Vector3(0, y, z), Color("c98b4e"))
+		for x: float in [-w, w]:
+			Build.slab(n, Vector3(0.6, 0.1, d * 2.0 + 0.4), Vector3(x, y, 0), Color("c98b4e"))
+	for e: Array in [["worker_work", Vector3(-2.4, 2.8, d)], ["worker_carry", Vector3(1.6, 1.4, d)], ["worker_work", Vector3(w, 1.4, 0.8)], ["c_paco", Vector3(3.4, 0, d + 1.5)], ["worker_talk", Vector3(-3.8, 0, d + 1.4)]]:
+		var p: Node3D = Kit.m3(str(e[0]), n, e[1], 0.95, 0.6)
+		var tp := p.create_tween().set_loops()
+		tp.tween_property(p, "position:y", (e[1] as Vector3).y + 0.09, 0.35 + 0.05 * absf((e[1] as Vector3).x))
+		tp.tween_property(p, "position:y", (e[1] as Vector3).y, 0.35)
+	Kit.m3("pallet_stack", n, Vector3(0.2, 0, d + 1.5), 0.8)
+	Build.slab(n, Vector3(0.45, 8.6, 0.45), Vector3(-w - 1.0, 0, -d + 0.4), Color("ff9f1c"))
+	var jib := Node3D.new()
+	n.add_child(jib)
+	jib.position = Vector3(-w - 1.0, 8.6, -d + 0.4)
+	Kit.box3(jib, Vector3(9.0, 0.38, 0.4), Vector3(3.2, 0, 0), Color("ff9f1c"))
+	Kit.box3(jib, Vector3(0.9, 0.7, 0.7), Vector3(-1.0, -0.1, 0), Color("5d6679"))
+	Kit.box3(jib, Vector3(0.05, 2.6, 0.05), Vector3(6.4, -1.4, 0), Color("33405f"))
+	Kit.box3(jib, Vector3(1.7, 0.3, 1.1), Vector3(6.4, -2.8, 0), Color("f8b3d2"))
 	var tw := jib.create_tween().set_loops()
-	tw.tween_property(jib, "rotation:y", 0.8, 3.0).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(jib, "rotation:y", -0.4, 3.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(jib, "rotation:y", 0.35, 4.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(jib, "rotation:y", -0.75, 4.0).set_trans(Tween.TRANS_SINE)
 
 
 # ---------------------------------------------------------------- vehículos
@@ -515,6 +539,9 @@ func _vehicle(kind: String, lv: int, type: String = "") -> Node3D:
 				elif lv >= 6:
 					Kit.box3(v, Vector3(1.9, 0.9, 0.9), Vector3(-2.2, 0.85, 0), Color("ff9f1c") if kind == "compra" else Color("2f74d8"))
 					Kit.box3(v, Vector3(2.0, 0.15, 0.85), Vector3(-2.2, 0.33, 0), Color("39415a"))
+	# Adorno del pase de temporada en el techo
+	if company.truck_hat != "":
+		Kit.m3(company.truck_hat, v, Vector3(0.72, 1.0 if lv <= 2 and kind in ["compra", "pedido"] else 1.12, 0), 0.62, 0.6)
 	for c: Node in v.get_children():
 		if c is MeshInstance3D and not kind in CONTAINER:
 			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

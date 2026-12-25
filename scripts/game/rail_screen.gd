@@ -15,9 +15,10 @@ var open_panel: String = ""
 var b: Dictionary
 var r: Dictionary
 var rig: OrthoRig
+const SHORT: Dictionary = {"agujas": "AGUJAS", "portico": "DESCARGA", "vagones": "VAGONES", "aduana": "ADUANA"}
+
 var root: Node3D
 var train: Node3D
-var info_l: Label
 var cards_box: Control
 var _t: float = 0.0
 
@@ -45,32 +46,13 @@ func build() -> void:
 	train = RailArt.train(self, [3, 3, 4, 5, 6, 7][int(r["level"])], int(r["level"]) >= 5)
 	rig = OrthoRig.new(self, Vector3(-2, 0, 0), 26.0)
 	cam = rig.cam
-	cam.v_offset = -3.0
+	cam.v_offset = -1.5
 	rig.zmin = 14.0
 	rig.zmax = 44.0
 	rig.bounds = Rect2(-18, -6, 36, 12)
+	rig.on_change = _layout_cards
 	top_bar()
-	var head := Kit.panel(Kit.BLUE, 16, 4, 6)
-	var hr := Kit.hbox(10)
-	var tv := Kit.vbox(0)
-	tv.add_child(Kit.text("%s · Nv %d" % [Railway.level_def(r)["name"], int(r["level"])], 21, Kit.WHITE, 6))
-	hr.add_child(tv)
-	var up := Kit.button("MEJORAR", Kit.GREEN, 18, 140, 44)
-	up.name = "Upgrade"
-	up.pressed.connect(open_upgrade)
-	hr.add_child(up)
-	var md := Kit.button("EQUIPAR", Color("ff8c1f"), 18, 130, 44)
-	md.name = "Modules"
-	md.pressed.connect(open_modules)
-	hr.add_child(md)
-	head.add_child(hr)
-	Kit.place(ui, head, Vector2(14, 120))
-	var ip := Kit.panel(Color(1, 1, 1, 0.95), 18, 4, 10)
-	info_l = Kit.text("", 19, Kit.NAVY)
-	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_l.custom_minimum_size = Vector2(650, 0)
-	ip.add_child(info_l)
-	Kit.place(ui, ip, Vector2(20, 186))
+	head_card("%s · Nivel %d" % [Railway.level_def(r)["name"], int(r["level"])], "", Color("8a5a2b"), _open_info, open_upgrade)
 	cards_box = Control.new()
 	cards_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(cards_box)
@@ -86,27 +68,48 @@ func refresh() -> void:
 	for c: Node in cards_box.get_children():
 		cards_box.remove_child(c)
 		c.queue_free()
-	var col := Kit.vbox(10)
-	var row: HBoxContainer = null
-	for i: int in Railway.SECTIONS.size():
-		if i % 2 == 0:
-			row = Kit.hbox(10)
-			col.add_child(row)
-		row.add_child(_section_card(Railway.SECTIONS[i]))
-	var br := Kit.hbox(10)
-	var buy := Kit.button("COMPRAR A GRANEL", Color("c98a2c"), 20, 330, 66)
-	buy.name = "Bulk"
-	buy.pressed.connect(open_bulk)
-	br.add_child(buy)
-	if int(r["level"]) >= Railway.MAX_LEVEL:
-		var call_b := Kit.button("LLAMAR TREN · %d" % int(Railway.cfg()["call_cost"]), Color("8b3fd1"), 19, 330, 66)
-		call_b.name = "CallTrain"
-		call_b.disabled = Railway.call_block(company, r) != ""
-		call_b.pressed.connect(func() -> void: Railway.call_train(company, r))
-		br.add_child(call_b)
-	col.add_child(br)
-	Kit.place(cards_box, col, Vector2(20, screen_h() - 448), Vector2(680, 0))
+	for s: String in Railway.SECTIONS:
+		cards_box.add_child(_section_card(s))
+	_layout_cards()
+	_foot()
 	_info()
+
+
+## Cada ficha sobre su zona de la terminal.
+func _layout_cards() -> void:
+	if cards_box == null or root == null:
+		return
+	var y1: float = screen_h() - 372.0 - 180.0
+	var at: Dictionary = {"agujas": Vector3(9.0, 0, -5.0), "portico": Vector3(0.0, 2.5, -2.0), "vagones": Vector3(-7.5, 0, -4.0), "aduana": Vector3(-6.0, 0, 6.0)}
+	for c: Node in cards_box.get_children():
+		var card := c as Control
+		var q: Vector2 = sp(root.to_global(at[str(card.name).trim_prefix("Card_")]))
+		card.position = Vector2(clampf(q.x - 75.0, 4.0, 566.0), clampf(q.y - 56.0, 236.0, y1))
+	spread_chips(cards_box, 236.0, y1)
+
+
+func _foot() -> void:
+	var n: int = Harbor.boxes_in(r["orders"])
+	var btns: Array = [["Bulk", "A GRANEL", Color("c98a2c"), open_bulk, true], ["Modules", "EQUIPAR", Color("8b3fd1"), open_modules, true]]
+	if int(r["level"]) >= Railway.MAX_LEVEL:
+		btns.append(["CallTrain", "LLAMAR · %d" % int(Railway.cfg()["call_cost"]), Kit.BLUE, func() -> void: Railway.call_train(company, r), Railway.call_block(company, r) == ""])
+	for s: String in Railway.SECTIONS:
+		if int(r["level"]) >= int(Railway.section_def(s)["level"]) and Railway.play_block(company, s) == "":
+			btns.append(["PlayNow", "ENTRAR", Kit.ORANGE, open_section.bind(s), true])
+			break
+	var travelling: int = (r["voyages"] as Array).filter(func(v: Dictionary) -> bool: return float(v["eta"]) > 0.0).size()
+	var sub: String = "%d de %d cajas · %d envíos listos · %d en ruta" % [n, Railway.capacity(r), Railway.ready_orders(company).size(), travelling]
+	var wt: int = Railway.waiting(company, r).size()
+	if wt > 0:
+		sub += " · %d contenedores del barco" % wt
+	foot_card("container_green", "Próximo tren", sub, float(n) / float(Railway.capacity(r)), Color("8a5a2b"), btns)
+
+
+func _open_info() -> void:
+	var parts: Array = [["Cómo funciona", "1. Compra a granel (20 cajas).\n2. Cuando llegue el tren, desvíalo a la vía de carga.\n3. Descarga y carga los contenedores: los camiones hacen el resto."]]
+	for s: String in Railway.SECTIONS:
+		parts.append([str(Railway.section_def(s)["name"]) + ("" if int(r["level"]) >= int(Railway.section_def(s)["level"]) else " · nivel %d" % int(Railway.section_def(s)["level"])), str(EXPLAIN[s])])
+	info_window("La terminal", parts)
 
 
 func _hired(s: String) -> int:
@@ -117,46 +120,37 @@ func _hired(s: String) -> int:
 
 
 func _section_card(s: String) -> Control:
-	var locked: bool = int(r["level"]) < int(Railway.section_def(s)["level"])
+	var need: int = int(Railway.section_def(s)["level"])
+	var locked: bool = int(r["level"]) < need
 	var playable: bool = not locked and Railway.play_block(company, s) == ""
 	var hired: int = _hired(s)
-	var card := Kit.panel(Color("dfe4ee") if locked else Color(1, 1, 1, 0.96), 16, 4, 8, Kit.ORANGE if playable else (Kit.GREEN if hired > 0 else Color("8d98b8")), 3)
-	card.name = "Card_" + s
-	card.custom_minimum_size = Vector2(335, 98)
-	var col := Kit.vbox(2)
-	col.add_child(Kit.text(str(Railway.section_def(s)["name"]).to_upper(), 18, Kit.NAVY))
+	var col: Color = Color("8d98b8") if locked else (Kit.ORANGE if playable else (Kit.GREEN if hired > 0 else Color("8a5a2b")))
+	var left: int = Railway.containers(company).size() if s == "portico" and str(r["state"]) == "anden" else 0
+	var sub: String = "Nivel %d" % need if locked else ("¡Te espera!" if playable else ("%d/%d trabajando" % [hired, (r["sections"][s] as Array).size()] if hired > 0 else "Contratar"))
+	var pic: String = {"agujas": "container_blue", "portico": "container_green", "vagones": "crate"}.get(s, "paper")
+	var c := round_chip("Card_" + s, pic, col, 0.7 if playable else (1.0 if hired > 0 else 0.0), str(left) if left > 0 else "", str(SHORT[s]), sub, _open_info if locked else open_section.bind(s), playable)
 	if locked:
-		col.add_child(Kit.text("Terminal nivel %d" % int(Railway.section_def(s)["level"]), 17, Color("5a648c")))
-	else:
-		col.add_child(Kit.text("%d/%d trabajadores" % [hired, (r["sections"][s] as Array).size()], 16, Color("5a648c")))
-		col.add_child(Kit.text("▶ ENTRAR" if playable else ("Trabajando" if hired > 0 else "Contratar ▶"), 19, Color("d97a00") if playable else Color("2f74d8")))
-		Kit.tappable(card, open_section.bind(s))
-	card.add_child(col)
-	return card
+		c.modulate = Color(0.8, 0.84, 0.94, 0.92)
+	return c
 
 
 func _state_text() -> String:
 	match str(r["state"]):
 		"viaje":
-			return "El tren llega en %s" % Plant.clock(maxf(0.0, float(r["eta"]) - company.now()))
+			return "Próximo tren en %s" % Plant.clock(maxf(0.0, float(r["eta"]) - company.now()))
 		"agujas":
-			return "¡El tren espera! Desvíalo a la vía de carga (si no, entra solo en %d s)" % int(maxf(0.0, float(Railway.cfg()["auto_switch_seconds"]) - float(r["auto_t"])))
-	return "Tren en el andén · contenedores por mover: %d" % Railway.containers(company).size()
+			return "¡El tren espera! Entra solo en %d s" % int(maxf(0.0, float(Railway.cfg()["auto_switch_seconds"]) - float(r["auto_t"])))
+	return "Tren en el andén · %d por mover" % Railway.containers(company).size()
 
 
 func _info() -> void:
-	var travelling: int = (r["voyages"] as Array).filter(func(v: Dictionary) -> bool: return float(v["eta"]) > 0.0).size()
-	var t: String = "%s\nPróximo tren: %d/%d cajas · envíos listos: %d · en ruta: %d" % [_state_text(), Harbor.boxes_in(r["orders"]), Railway.capacity(r), Railway.ready_orders(company).size(), travelling]
-	var wt: int = Railway.waiting(company, r).size()
-	if wt > 0:
-		t += "\nContenedores del barco esperando: %d" % wt
-	if Railway.building(r):
-		t += "\nObra: nivel %d en %s" % [int(r["level"]) + 1, Plant.clock(maxf(0.0, float(r["build_until"]) - company.now()))]
-	info_l.text = t
+	if head_sub == null:
+		return
+	head_sub.text = "Obra: nivel %d en %s" % [int(r["level"]) + 1, Plant.clock(maxf(0.0, float(r["build_until"]) - company.now()))] if Railway.building(r) else _state_text()
 
 
 func _process(delta: float) -> void:
-	if info_l == null or train == null:
+	if train == null:
 		return
 	_t += delta
 	var target: float = 60.0

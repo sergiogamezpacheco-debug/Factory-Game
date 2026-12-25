@@ -817,7 +817,8 @@ static func scroll(content: Control, h: float) -> ScrollContainer:
 	return s
 
 
-static func toast(root: Control, t: String) -> void:
+## `pic`: retrato de quien lo dice.
+static func toast(root: Control, t: String, pic: String = "") -> void:
 	var stack: VBoxContainer = root.get_node_or_null("Toasts")
 	if stack == null:
 		stack = vbox(8)
@@ -832,8 +833,16 @@ static func toast(root: Control, t: String) -> void:
 	var p := panel(NAVY, 22, 4, 12)
 	var l := text(t, 22, WHITE)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(570, 0)
-	p.add_child(l)
+	l.custom_minimum_size = Vector2(570 if pic == "" else 490, 0)
+	if pic == "":
+		p.add_child(l)
+	else:
+		var r := hbox(12)
+		var face := panel(Color("cfe2ff"), 32, 0, 2)
+		face.add_child(thumb(pic, 62))
+		r.add_child(face)
+		r.add_child(l)
+		p.add_child(r)
 	stack.add_child(p)
 	if stack.get_child_count() > 3:
 		stack.get_child(0).queue_free()

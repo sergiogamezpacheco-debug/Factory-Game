@@ -51,7 +51,7 @@ static func weather(unix: float, lk: String) -> String:
 
 
 func redraw() -> void:
-	var sig: String = look
+	var sig: String = look + str(company.decor)
 	for b: Dictionary in company.buildings:
 		sig += str(b.get("plot", "")) + str(b["kind"])
 	if sig == _sig:
@@ -152,6 +152,13 @@ func _props() -> void:
 	}.get(look, [])
 	for e: Array in list:
 		Kit.m3(str(e[0]), self, hub + (e[1] as Vector3), float(e[2]), 0.6)
+	# Adornos ganados en los pases: rodean la plaza
+	var hs := Vector2(_hub().size) * ms.cell_size() / 2.0
+	for i: int in company.decor.size():
+		var m: String = str(company.decor[i])
+		var side: int = i / 9
+		var at := Vector3(hs.x - 0.9, 0.1, -hs.y + 1.4 + (i % 9) * (hs.y * 2.0 - 2.6) / 8.0) if side == 0 else Vector3(-hs.x + 1.2 + (i % 9) * (hs.x * 2.0 - 2.4) / 8.0, 0.1, hs.y - 0.5)
+		Kit.m3(m, self, hub + at, {"lighthouse": 0.45, "xmas_tree": 1.7, "tree": 1.5, "sailboat": 1.1, "heart_arch": 1.5, "snowman": 1.4}.get(m, 2.0), 0.6)
 	var gate: String = {"navidad": "xmas_tree", "halloween": "pumpkin", "valentin": "p_rosas", "primavera": "pot_tulipan", "verano": "pot_girasol"}.get(look, "")
 	if gate == "":
 		return

@@ -219,7 +219,7 @@ func end_game(reason: String) -> void:
 	if not from_factory and not from_port and not from_plant and not from_rail and not from_cafe:
 		col.add_child(Kit.text("Modo práctica: no cambia tu economía", 18, Color("5a648c")))
 	var row := Kit.hbox(14)
-	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else ("A LA CAFETERÍA" if from_cafe else "A LA PLANTA" if from_plant else ("A LA TERMINAL" if from_rail else "MINIJUEGOS"))), Kit.BLUE, 24, 250, 76)
+	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else ({"panaderia": "A LA PANADERÍA", "foodtruck": "AL FOOD TRUCK"}.get(str(company.factory_by_uid(uid)["kind"]), "A LA CAFETERÍA") if from_cafe else "A LA PLANTA" if from_plant else ("A LA TERMINAL" if from_rail else "MINIJUEGOS"))), Kit.BLUE, 24, 250, 76)
 	back.name = "Back"
 	back.pressed.connect(go_back)
 	row.add_child(back)

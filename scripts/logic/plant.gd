@@ -123,6 +123,7 @@ static func section_block(c: Company, f: Dictionary, s: String) -> String:
 static func upgrade_section(c: Company, f: Dictionary, s: String) -> bool:
 	if section_block(c, f, s) != "":
 		return false
+	Books.add(c, c.uid_of(f), "obras", -section_cost(c, f, s))
 	c.coins -= section_cost(c, f, s)
 	f["slevel"][s] = section_level(f, s) + 1
 	var list: Array = f["sections"][s]
@@ -197,6 +198,7 @@ static func factory_block(c: Company, f: Dictionary) -> String:
 static func upgrade_factory(c: Company, f: Dictionary) -> bool:
 	if factory_block(c, f) != "":
 		return false
+	Books.add(c, c.uid_of(f), "obras", -factory_cost(c, f))
 	c.coins -= factory_cost(c, f)
 	var secs: float = build_seconds(c, f)
 	if secs <= 0.0:
@@ -212,6 +214,7 @@ static func upgrade_factory(c: Company, f: Dictionary) -> bool:
 static func _finish_build(c: Company, f: Dictionary) -> void:
 	f["build_until"] = 0.0
 	f["level"] = c.factory_level(f) + 1
+	c.premieres.append({"uid": c.uid_of(f), "level": int(f["level"])})
 	c.stat("upgrades")
 	ensure(f)
 	c.message.emit("¡Fábrica mejorada a nivel %d · %s!%s" % [c.factory_level(f), Perks.level_name(f), " Ya puedes usar el puesto de Acabado" if c.factory_level(f) == int(Catalog.data()["finish"]["level"]) else ""])
@@ -330,6 +333,7 @@ static func call_technician(c: Company, f: Dictionary) -> bool:
 	var fault: Dictionary = f["fault"]
 	if fault.is_empty() or float(fault.get("tech_until", 0.0)) > 0.0 or c.coins < repair_cost(c, f):
 		return false
+	Books.add(c, c.uid_of(f), "averias", -repair_cost(c, f))
 	c.coins -= repair_cost(c, f)
 	fault["tech_until"] = c.now() + float(cfg()["faults"][str(fault["type"])]["seconds"])
 	c.message.emit("El técnico llega a %s: reparación en %s" % [Company.SECTION_NAMES[str(fault["section"])], clock(float(cfg()["faults"][str(fault["type"])]["seconds"]))])
@@ -344,6 +348,7 @@ static func maintenance_cost(c: Company, f: Dictionary, s: String) -> int:
 static func maintain(c: Company, f: Dictionary, s: String) -> bool:
 	if c.coins < maintenance_cost(c, f, s) or wear(f, s) <= 0.0:
 		return false
+	Books.add(c, c.uid_of(f), "averias", -maintenance_cost(c, f, s))
 	c.coins -= maintenance_cost(c, f, s)
 	f["wear"][s] = 0.0
 	c.message.emit("Mantenimiento hecho en %s" % Company.SECTION_NAMES[s])

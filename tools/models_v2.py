@@ -1429,6 +1429,20 @@ def dog():
     return m
 MODELS["dog"] = dog
 
+def burger():
+    m = Mesh(); y = 0
+    for f, h in ((lambda: disc(.43, .12, "bun"), .11), (lambda: disc(.4, .05, "lettuce", True), .07), (lambda: disc(.44, .13, "patty"), .12), (cheese, .05), (lambda: disc(.36, .06, "tomato"), .06), (bun_top, 0)):
+        m.add(f(), (0, y, 0)); y += h
+    return m
+def cake():
+    m = Mesh(); m.lathe([(0, 0), (.46, 0), (.46, .3), (0, .3)], color="bun_l", seg=26); m.lathe([(.47, .12), (.47, .18)], color="rose", seg=26)
+    m.lathe([(0, .3), (.48, .3), (.48, .38), (0, .4)], color="ribbon", seg=26)
+    for k in range(8):
+        t = k * math.pi / 4; m.ball((.07, .06, .07), (math.cos(t) * .36, .42, math.sin(t) * .36), "white", seg=8, rings=5)
+    m.ball((.09, .08, .09), (0, .46, 0), "rose", seg=10)
+    return m
+MODELS.update({"burger": burger, "cake": cake, "trophy": lambda: (lambda m: (m.lathe([(0, 0), (.22, 0), (.2, .08), (.05, .12), (.05, .3), (.2, .4), (.28, .72), (.24, .72), (0, .5)], color="gold", seg=20), m)[1])(Mesh())})
+
 # Las plantas y los ramos, al tamaño de los demás productos
 def small(f, k):
     def g2():

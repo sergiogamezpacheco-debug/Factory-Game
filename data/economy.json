@@ -775,6 +775,30 @@
    "desc": "Sirve rosquillas, café, bebidas, batidos y granizados a los trabajadores del polígono. Los clientes hacen cola aunque no estés jugando."
   },
   {
+   "id": "panaderia",
+   "name": "Panadería",
+   "level": 4,
+   "cost": 1600,
+   "size": [
+    4,
+    4
+   ],
+   "cat": "infra",
+   "desc": "Amasa y hornea hogazas, barras, cruasanes y tartas. Los clientes hacen cola aunque no estés jugando."
+  },
+  {
+   "id": "foodtruck",
+   "name": "Food truck",
+   "level": 10,
+   "cost": 2400,
+   "size": [
+    4,
+    4
+   ],
+   "cat": "infra",
+   "desc": "Hamburguesas a la plancha para los trabajadores del polígono: dales la vuelta en su punto y monta cada una según el ticket."
+  },
+  {
    "id": "reciclaje",
    "name": "Planta de reciclaje",
    "level": 5,
@@ -872,7 +896,7 @@
  ],
  "clients": {
   "food": [
-   "Tienda del barrio",
+   "Tienda de Don Julio",
    "Supermercado Sol",
    "Restaurante La Plaza",
    "Comedor escolar",
@@ -888,7 +912,7 @@
   "toys": [
    "Juguetería Arcoíris",
    "Grandes Almacenes",
-   "Tienda online Clic",
+   "Juguetes Nico",
    "Bazar Oriente",
    "Colegio San José"
   ],
@@ -2976,7 +3000,8 @@
     "level": 1,
     "price": 14,
     "cost": 4,
-    "from": "golosinas"
+    "from": "golosinas",
+    "model": "donut"
    },
    {
     "id": "coffee",
@@ -2984,7 +3009,8 @@
     "level": 1,
     "price": 10,
     "cost": 3,
-    "from": "alimentacion"
+    "from": "alimentacion",
+    "model": "cup_coffee"
    },
    {
     "id": "drink",
@@ -2992,7 +3018,8 @@
     "level": 2,
     "price": 11,
     "cost": 3,
-    "from": "alimentacion"
+    "from": "alimentacion",
+    "model": "soda"
    },
    {
     "id": "shake",
@@ -3000,7 +3027,8 @@
     "level": 3,
     "price": 19,
     "cost": 6,
-    "from": "alimentacion"
+    "from": "alimentacion",
+    "model": "p_batido"
    },
    {
     "id": "slush",
@@ -3008,7 +3036,8 @@
     "level": 4,
     "price": 17,
     "cost": 4,
-    "from": "golosinas"
+    "from": "golosinas",
+    "model": "slush"
    }
   ],
   "levels": [
@@ -3483,5 +3512,578 @@
  },
  "arrange": {
   "leaves": 7
+ },
+ "cast": {
+  "carmen": {
+   "name": "Carmen",
+   "role": "Encargada",
+   "color": "2f74d8",
+   "model": "c_carmen",
+   "line": "Te da las misiones y presenta lo nuevo"
+  },
+  "paco": {
+   "name": "Paco",
+   "role": "Mecánico",
+   "color": "ff9f1c",
+   "model": "c_paco",
+   "line": "Averías, mejoras y robots"
+  },
+  "noa": {
+   "name": "Noa",
+   "role": "Repartidora",
+   "color": "ef3b4a",
+   "model": "c_noa",
+   "line": "Pedidos, camiones y urgencias"
+  },
+  "julio": {
+   "name": "Don Julio",
+   "role": "Tendero",
+   "color": "3cbf4f",
+   "model": "c_julio",
+   "line": "Cliente fiel de Alimentación"
+  },
+  "lola": {
+   "name": "Lola",
+   "role": "Florista",
+   "color": "e0559f",
+   "model": "c_lola",
+   "line": "Bodas, San Valentín y ramos"
+  },
+  "nico": {
+   "name": "Nico",
+   "role": "Tienda online",
+   "color": "22b0a0",
+   "model": "c_nico",
+   "line": "Encargos de juguetes"
+  }
+ },
+ "cast_clients": {
+  "Tienda de Don Julio": "julio",
+  "Lola Eventos": "lola",
+  "Juguetes Nico": "nico"
+ },
+ "story": [
+  {
+   "id": "s1",
+   "who": "carmen",
+   "text": "¡Hola, jefe! El supermercado se ha quedado sin género. Si mandamos 3 pedidos, empezamos con buen pie.",
+   "stat": "orders_shipped",
+   "target": 3,
+   "coins": 150,
+   "gems": 1,
+   "done": "¡Primeros clientes contentos! Esto pinta bien.",
+   "level": 1,
+   "own": "",
+   "model": "truck"
+  },
+  {
+   "id": "s2",
+   "who": "noa",
+   "text": "Tengo el camión parado. Entrega 2 pedidos con la prima por rapidez y verás cómo vuelven los clientes.",
+   "stat": "on_time",
+   "target": 2,
+   "coins": 150,
+   "gems": 1,
+   "done": "¡Así da gusto conducir!",
+   "level": 1,
+   "own": "",
+   "model": "truck"
+  },
+  {
+   "id": "s3",
+   "who": "carmen",
+   "text": "No puedes hacerlo todo tú. Contrata a 2 trabajadores y mira sus especialidades: el sueldo depende de lo que valen.",
+   "stat": "hires",
+   "target": 2,
+   "coins": 200,
+   "gems": 1,
+   "done": "Ya somos un equipo.",
+   "level": 1,
+   "own": "",
+   "model": "worker_idle"
+  },
+  {
+   "id": "s4",
+   "who": "paco",
+   "text": "Esa máquina pide a gritos una mejora. Haz una y te enseño la obra.",
+   "stat": "upgrades",
+   "target": 1,
+   "coins": 250,
+   "gems": 2,
+   "done": "¡Como nueva! Para eso estoy.",
+   "level": 2,
+   "own": "",
+   "model": "gear"
+  },
+  {
+   "id": "s5",
+   "who": "julio",
+   "text": "En mi tienda se nota la calidad. Consigue 10 «¡Perfecto!» y te recomiendo a todo el barrio.",
+   "stat": "perfects",
+   "target": 10,
+   "coins": 300,
+   "gems": 2,
+   "done": "Eso es trabajar con cariño.",
+   "level": 2,
+   "own": "",
+   "model": "drink_leche"
+  },
+  {
+   "id": "s6",
+   "who": "carmen",
+   "text": "El polígono necesita un sitio donde desayunar. Abre la cafetería y atiende a 12 clientes.",
+   "stat": "cafe_served",
+   "target": 12,
+   "coins": 350,
+   "gems": 2,
+   "done": "¡Huele a café en todo el polígono!",
+   "level": 2,
+   "own": "",
+   "model": "cup_coffee"
+  },
+  {
+   "id": "s7",
+   "who": "lola",
+   "text": "¡Hola! Me encantan las flores y aquí no hay. Monta una fábrica de flores y envíame 3 pedidos.",
+   "stat": "orders_floristeria",
+   "target": 3,
+   "coins": 400,
+   "gems": 3,
+   "done": "¡Qué ramos! La próxima boda es vuestra.",
+   "level": 3,
+   "own": "",
+   "model": "p_rosas"
+  },
+  {
+   "id": "s8",
+   "who": "nico",
+   "text": "Vendo juguetes por internet y no doy abasto. ¿Me preparas 5 pedidos de juguetería?",
+   "stat": "orders_jugueteria",
+   "target": 5,
+   "coins": 450,
+   "gems": 3,
+   "done": "Mis clientes han puesto cinco estrellas.",
+   "level": 3,
+   "own": "",
+   "model": "toy_teddy"
+  },
+  {
+   "id": "s9",
+   "who": "noa",
+   "text": "Hoy hay reto del día en MINIJUEGOS. ¡A ver si consigues las 3 estrellas!",
+   "stat": "daily_won",
+   "target": 1,
+   "coins": 300,
+   "gems": 3,
+   "done": "¡Sabía que podías!",
+   "level": 3,
+   "own": "",
+   "model": "gift"
+  },
+  {
+   "id": "s10",
+   "who": "carmen",
+   "text": "Vamos a por un evento de temporada: se empieza en el mapa y dura unos minutos.",
+   "stat": "events_won",
+   "target": 1,
+   "coins": 500,
+   "gems": 4,
+   "done": "¡Menuda fiesta!",
+   "level": 4,
+   "own": "",
+   "model": "xmas_tree"
+  },
+  {
+   "id": "s11",
+   "who": "paco",
+   "text": "Las máquinas se estropean. Repara 2 averías antes de que paren la producción.",
+   "stat": "repairs",
+   "target": 2,
+   "coins": 400,
+   "gems": 2,
+   "done": "Aprendes rápido. Te dejo mi llave inglesa.",
+   "level": 5,
+   "own": "",
+   "model": "gear"
+  },
+  {
+   "id": "s12",
+   "who": "carmen",
+   "text": "La basura nos cuesta dinero. Abre la planta de reciclaje y recicla 40 residuos.",
+   "stat": "recycled",
+   "target": 40,
+   "coins": 600,
+   "gems": 3,
+   "done": "Más limpio y más barato.",
+   "level": 5,
+   "own": "",
+   "model": "wheelie_green"
+  },
+  {
+   "id": "s13",
+   "who": "julio",
+   "text": "Tengo tres tiendas más. Si envías 30 pedidos en total, te las presento.",
+   "stat": "orders_shipped",
+   "target": 30,
+   "coins": 800,
+   "gems": 4,
+   "done": "Ya eres parte de la familia.",
+   "level": 6,
+   "own": "",
+   "model": "crate"
+  },
+  {
+   "id": "s14",
+   "who": "noa",
+   "text": "¿Y si probamos con el barco? Exporta 3 pedidos desde el puerto.",
+   "stat": "exports",
+   "target": 3,
+   "coins": 900,
+   "gems": 4,
+   "done": "¡El mundo entero nos compra!",
+   "level": 10,
+   "own": "",
+   "model": "boat_small"
+  },
+  {
+   "id": "s15",
+   "who": "carmen",
+   "text": "Cuando llegaste había un taller. Haz 10 mejoras más y seremos el mejor polígono de la provincia.",
+   "stat": "upgrades",
+   "target": 10,
+   "coins": 1500,
+   "gems": 8,
+   "done": "Lo has conseguido, jefe. Estoy orgullosa.",
+   "level": 8,
+   "own": "",
+   "model": "trophy"
+  }
+ ],
+ "season_pass": {
+  "step": 100,
+  "points": {
+   "order": 4,
+   "stars3": 10,
+   "stars2": 5,
+   "daily": 25,
+   "reto": 30,
+   "event": 40,
+   "story": 20
+  },
+  "seasons": [
+   {
+    "id": "navidad",
+    "name": "Pase de Navidad",
+    "from": "12-01",
+    "to": "01-06",
+    "a": "17407a",
+    "b": "7fc4f0",
+    "c": "c8323c",
+    "hero": "xmas_tree",
+    "hero2": "snowman",
+    "decor": [
+     "gift",
+     "snowman",
+     "xmas_tree"
+    ],
+    "hat": "gift"
+   },
+   {
+    "id": "valentin",
+    "name": "Pase de San Valentín",
+    "from": "02-01",
+    "to": "02-20",
+    "a": "b3205c",
+    "b": "ffb3cf",
+    "c": "e0457f",
+    "hero": "heart_arch",
+    "hero2": "p_novia",
+    "decor": [
+     "p_rosas",
+     "p_novia",
+     "heart_arch"
+    ],
+    "hat": "p_rosas"
+   },
+   {
+    "id": "primavera",
+    "name": "Pase de primavera",
+    "from": "03-20",
+    "to": "05-31",
+    "a": "2f7d4f",
+    "b": "c9f0b0",
+    "c": "e0559f",
+    "hero": "p_centro",
+    "hero2": "p_tulipanes",
+    "decor": [
+     "p_lavanda",
+     "p_centro",
+     "p_bonsai"
+    ],
+    "hat": "p_tulipanes"
+   },
+   {
+    "id": "verano",
+    "name": "Pase de verano",
+    "from": "06-15",
+    "to": "08-31",
+    "a": "1d6fb8",
+    "b": "ffe08a",
+    "c": "ff8c1f",
+    "hero": "pot_girasol",
+    "hero2": "slush",
+    "decor": [
+     "pot_girasol",
+     "sailboat",
+     "lighthouse"
+    ],
+    "hat": "slush"
+   },
+   {
+    "id": "otono",
+    "name": "Pase de otoño",
+    "from": "09-10",
+    "to": "10-14",
+    "a": "8a4a1f",
+    "b": "ffcf8a",
+    "c": "d9600f",
+    "hero": "p_bonsai",
+    "hero2": "croissant",
+    "decor": [
+     "p_bonsai",
+     "crate",
+     "tree"
+    ],
+    "hat": "croissant"
+   },
+   {
+    "id": "halloween",
+    "name": "Pase de Halloween",
+    "from": "10-15",
+    "to": "11-05",
+    "a": "3b1f5c",
+    "b": "ff9a4a",
+    "c": "ff7a1f",
+    "hero": "pumpkin",
+    "hero2": "lollipop",
+    "decor": [
+     "pumpkin",
+     "lollipop",
+     "candy_red"
+    ],
+    "hat": "pumpkin"
+   }
+  ]
+ },
+ "shops": {
+  "panaderia": {
+   "special_mult": 1.3,
+   "own_discount": 0.6,
+   "xp_per_client": 4,
+   "worker": "Panaderos",
+   "color": "c9742a",
+   "items": [
+    {
+     "id": "hogaza",
+     "name": "Hogaza",
+     "level": 1,
+     "price": 16,
+     "cost": 5,
+     "from": "alimentacion",
+     "model": "loaf"
+    },
+    {
+     "id": "barra",
+     "name": "Barra",
+     "level": 1,
+     "price": 12,
+     "cost": 3,
+     "from": "alimentacion",
+     "model": "baguette"
+    },
+    {
+     "id": "cruasan",
+     "name": "Cruasán",
+     "level": 2,
+     "price": 18,
+     "cost": 6,
+     "from": "alimentacion",
+     "model": "croissant"
+    },
+    {
+     "id": "tarta",
+     "name": "Tarta",
+     "level": 4,
+     "price": 30,
+     "cost": 10,
+     "from": "alimentacion",
+     "model": "cake"
+    }
+   ],
+   "levels": [
+    {
+     "name": "Horno de barrio",
+     "cost": 0,
+     "player": 1,
+     "queue": 10,
+     "arrivals": 2.0,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Hogazas y barras"
+    },
+    {
+     "name": "Bollería",
+     "cost": 2200,
+     "player": 5,
+     "queue": 15,
+     "arrivals": 2.6,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Se añaden cruasanes"
+    },
+    {
+     "name": "Horno doble",
+     "cost": 5200,
+     "player": 7,
+     "queue": 21,
+     "arrivals": 3.2,
+     "staff": 2,
+     "price_mult": 1.05,
+     "text": "Otro panadero y más sitio"
+    },
+    {
+     "name": "Pastelería",
+     "cost": 10500,
+     "player": 10,
+     "queue": 27,
+     "arrivals": 4.0,
+     "staff": 2,
+     "price_mult": 1.1,
+     "text": "Se añaden tartas"
+    },
+    {
+     "name": "Panadería artesana",
+     "cost": 20000,
+     "player": 13,
+     "queue": 34,
+     "arrivals": 5.0,
+     "staff": 3,
+     "price_mult": 1.25,
+     "text": "Otro panadero y +25 % de precio"
+    }
+   ],
+   "barista": {
+    "hire": 280,
+    "salary": 3.2,
+    "speed": 1.0,
+    "precision": 0.8,
+    "seconds": 18.0
+   },
+   "shift": {
+    "clients": 9,
+    "seconds": 110,
+    "tip": 0.5
+   }
+  },
+  "foodtruck": {
+   "special_mult": 1.3,
+   "own_discount": 0.6,
+   "xp_per_client": 5,
+   "worker": "Cocineros",
+   "color": "e8494f",
+   "items": [
+    {
+     "id": "burger",
+     "name": "Hamburguesa",
+     "level": 1,
+     "price": 24,
+     "cost": 9,
+     "from": "alimentacion",
+     "model": "burger"
+    },
+    {
+     "id": "patatas",
+     "name": "Patatas",
+     "level": 2,
+     "price": 11,
+     "cost": 3,
+     "from": "alimentacion",
+     "model": "fries"
+    },
+    {
+     "id": "refresco",
+     "name": "Refresco",
+     "level": 3,
+     "price": 11,
+     "cost": 3,
+     "from": "alimentacion",
+     "model": "soda"
+    }
+   ],
+   "levels": [
+    {
+     "name": "Camión de segunda mano",
+     "cost": 0,
+     "player": 1,
+     "queue": 8,
+     "arrivals": 1.7,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Hamburguesas de una carne"
+    },
+    {
+     "name": "Freidora",
+     "cost": 2800,
+     "player": 11,
+     "queue": 13,
+     "arrivals": 2.2,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Se añaden patatas"
+    },
+    {
+     "name": "Nevera",
+     "cost": 6000,
+     "player": 13,
+     "queue": 18,
+     "arrivals": 2.8,
+     "staff": 2,
+     "price_mult": 1.05,
+     "text": "Se añaden refrescos y la hamburguesa doble"
+    },
+    {
+     "name": "Plancha grande",
+     "cost": 12000,
+     "player": 15,
+     "queue": 24,
+     "arrivals": 3.4,
+     "staff": 2,
+     "price_mult": 1.12,
+     "text": "Más clientes a la vez"
+    },
+    {
+     "name": "Food truck estrella",
+     "cost": 23000,
+     "player": 18,
+     "queue": 30,
+     "arrivals": 4.4,
+     "staff": 3,
+     "price_mult": 1.25,
+     "text": "Otro cocinero y +25 % de precio"
+    }
+   ],
+   "barista": {
+    "hire": 320,
+    "salary": 3.6,
+    "speed": 1.0,
+    "precision": 0.8,
+    "seconds": 20.0
+   },
+   "shift": {
+    "clients": 6,
+    "seconds": 125,
+    "tip": 0.6
+   }
+  }
  }
 }

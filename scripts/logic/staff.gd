@@ -118,7 +118,6 @@ static func offline_seconds(c: Company) -> float:
 				if not w.is_empty():
 					h += float(cfg()["offline_each"])
 					h += float(cfg()["offline_night"]) if str(w.get("spec", "")) == "nocturno" else 0.0
-	var k: Dictionary = Cafe.building(c)
-	if not k.is_empty():
+	for k: Dictionary in Cafe.all(c):
 		h += float(cfg()["offline_each"]) * (k["cafe"]["staff"] as Array).size()
 	return minf(h, float(cfg()["offline_max"])) * 3600.0

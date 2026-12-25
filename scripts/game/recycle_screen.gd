@@ -9,7 +9,7 @@ var b: Dictionary
 var p: Dictionary
 var root: Node3D
 var dyn: Node3D
-var panel_box: VBoxContainer
+var panel_box: Control
 var _t: float = 0.0
 var _belt_items: Array[Node3D] = []
 
@@ -26,9 +26,9 @@ func build() -> void:
 	root = Node3D.new()
 	add_child(root)
 	Build.slab(root, Vector3(60, 0.3, 60), Vector3(0, -0.3, 0), Color("9fd17f"))
-	Build.slab(root, Vector3(20, 0.12, 14), Vector3(0, 0.0, 0), Color("cfd8c4"))
+	Build.slab(root, Vector3(20, 0.12, 14), Vector3(0, 0.0, 0), Color("a3ab98"))
 	# Nave abierta: muro trasero, pilares y tejado verde
-	Build.slab(root, Vector3(20, 4.0, 0.3), Vector3(0, 0.1, -7), Color("e3f2e6"))
+	Build.slab(root, Vector3(20, 4.0, 0.3), Vector3(0, 0.1, -7), Color("b5d3bb"))
 	for x: float in [-9.8, -3.3, 3.3, 9.8]:
 		Build.slab(root, Vector3(0.35, 4.2, 0.35), Vector3(x, 0.1, -6.8), Color("25934a"))
 	Build.slab(root, Vector3(20.6, 0.4, 0.6), Vector3(0, 4.2, -6.8), Color("25934a"))
@@ -44,13 +44,9 @@ func build() -> void:
 	Kit.label3(root, "PRENSA", Vector3(8.3, 2.0, -0.95), 70, Color("ffffff"))
 	dyn = Node3D.new()
 	root.add_child(dyn)
-	cam = Kit.camera(self, Vector3(0, 17.0, 19.0), Vector3(0, -3.5, 6.5), 50.0)
+	cam = Kit.camera(self, Vector3(0, 15.0, 19.5), Vector3(0, -1.6, 3.4), 50.0)
 	top_bar()
-	var head := Kit.panel(Color("25934a"), 16, 4, 6)
-	var hr := Kit.hbox(10)
-	hr.add_child(Kit.text("Planta de reciclaje · Nv %d" % int(p["level"]), 22, Kit.WHITE, 6))
-	head.add_child(hr)
-	Kit.place(ui, head, Vector2(14, 118))
+	head_card("Reciclaje · Nivel %d" % int(p["level"]), str(Recycle.level_def(p)["text"]), Color("25934a"), _open_info, open_upgrade, "UpgradePlant")
 	nav(-1)
 	refresh()
 
@@ -100,14 +96,43 @@ func _process(delta: float) -> void:
 
 func _panel() -> void:
 	if panel_box != null:
+		ui.remove_child(panel_box)
 		panel_box.queue_free()
-	panel_box = Kit.vbox(8)
-	var card := Kit.panel(Color(1, 1, 1, 0.96), 20, 5, 10)
-	var col := Kit.vbox(8)
-	col.add_child(Kit.text("Almacén de residuos: %d / %d" % [Recycle.stored(p), Recycle.capacity(p)], 22, Kit.NAVY))
-	var bar := Bar.new(600, 16, Kit.GREEN if Recycle.stored(p) < Recycle.capacity(p) * 0.8 else Kit.ORANGE)
-	bar.value = float(Recycle.stored(p)) / float(Recycle.capacity(p))
-	col.add_child(bar)
+	panel_box = Control.new()
+	panel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(panel_box)
+	var stored: int = Recycle.stored(p)
+	var full: float = float(stored) / float(Recycle.capacity(p))
+	var money: int = Recycle.recovered_value(p)
+	var s: Dictionary = p["sorter"]
+	var sc: Dictionary = Recycle.cfg()["sorter"]
+	var ext: bool = Recycle.external_open(p)
+	var g := Color("25934a")
+	var list: Array = [
+		round_chip("Play", "pet", Kit.ORANGE if stored > 0 else Color("8d98b8"), full, str(stored) if stored > 0 else "", "CLASIFICAR", "¡Te espera!" if stored > 0 else "Sin residuos", func() -> void:
+			if stored > 0:
+				app.show_minigame(RecycleSortScreen, uid), stored > 0),
+		round_chip("Sell", "coin", Kit.GREEN if money > 0 else Color("8d98b8"), 1.0 if money > 0 else 0.0, "", "VENDER", "+%s" % fmt(money) if money > 0 else "Nada aún", func() -> void:
+			if money > 0:
+				Recycle.sell(company, p)
+				Sfx.play("cash")
+				refresh()),
+		round_chip("HireSorter", "worker_work_g" if not s.is_empty() else "person", Color("8b3fd1") if s.is_empty() else Kit.GREEN, 0.0 if s.is_empty() else 1.0, "", "OPERARIO", "Contratar · %d" % int(sc["hire"]) if s.is_empty() else str(s["name"]), func() -> void:
+			if s.is_empty() and company.coins >= int(sc["hire"]):
+				var names: Array = Catalog.data()["worker"]["names"]
+				Recycle.hire_sorter(company, p, str(names[randi() % names.size()]))
+				refresh()
+			elif s.is_empty():
+				toast("No tienes monedas suficientes")),
+		round_chip("External", "wheelie_green", Color("1f8f7e") if ext else Color("8d98b8"), 1.0 if ext else 0.0, "", "EXTERNOS", "Ver ofertas" if ext else "Nivel %d" % int(Recycle.cfg()["external"]["level"]), func() -> void:
+			if ext:
+				open_external()
+			else:
+				_open_info()),
+	]
+	var y: float = screen_h() - 545.0
+	for i: int in list.size():
+		Kit.place(panel_box, list[i], Vector2(14 + i * 180, y))
 	var row := Kit.hbox(8)
 	for t: Dictionary in Recycle.types():
 		var id: String = str(t["id"])
@@ -115,61 +140,42 @@ func _panel() -> void:
 		var rec: int = int(p["recovered"].get(id, 0))
 		if have == 0 and rec == 0 and not Recycle.processable(p, id):
 			continue
-		var chip := Kit.panel(Color(str(t["color"])).lightened(0.6), 12, 2, 4)
+		var chip := Kit.panel(Color(str(t["color"])).lightened(0.6), 12, 2, 5)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := Kit.vbox(0)
-		v.add_child(Kit.text(str(t["name"]), 14, Kit.NAVY))
-		v.add_child(Kit.text("%d → %d" % [have, rec], 16, Kit.NAVY))
+		v.add_child(Kit.text(str(t["name"]), 18, Kit.NAVY))
+		v.add_child(Kit.text("%d → %d" % [have, rec], 18, Kit.NAVY))
 		chip.add_child(v)
 		row.add_child(chip)
-	col.add_child(row)
-	col.add_child(Kit.text("Nivel %d: %s" % [int(p["level"]), Recycle.level_def(p)["text"]], 16, Color("5a648c")))
-	var r1 := Kit.hbox(10)
-	var play := Kit.button("CLASIFICAR", Kit.ORANGE, 22, 300, 70)
-	play.name = "Play"
-	play.disabled = Recycle.stored(p) <= 0
-	play.pressed.connect(func() -> void: app.show_minigame(RecycleSortScreen, uid))
-	r1.add_child(play)
-	var sell := Kit.button("VENDER · %s" % fmt(Recycle.recovered_value(p)), Kit.GREEN, 20, 300, 70)
-	sell.name = "Sell"
-	sell.disabled = Recycle.recovered_value(p) <= 0
-	sell.pressed.connect(func() -> void:
-		Recycle.sell(company, p)
-		Sfx.play("cash")
-		refresh())
-	r1.add_child(sell)
-	col.add_child(r1)
-	var r2 := Kit.hbox(10)
+	foot_card("bale" if Kit.icon_texture("m_bale") != null else "wheelie_green", "Almacén de residuos", "%d de %d · sin clasificar → recuperado" % [stored, Recycle.capacity(p)], full, g if full < 0.8 else Kit.ORANGE, [], row)
+
+
+func _open_info() -> void:
+	info_window("La planta de reciclaje", [["Cómo funciona", "Un camión recoge gratis la basura de tus fábricas. La clasificas en la cinta (o la clasifica un operario) y vendes el material recuperado."],
+		["Nivel %d" % int(Recycle.cfg()["external"]["level"]), "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."]])
+
+
+func open_upgrade() -> void:
+	Kit.close_modals(ui)
 	var cost: int = Recycle.upgrade_cost(p)
-	var up := Kit.button("MEJORAR · %s" % fmt(cost) if cost >= 0 else "NIVEL MÁXIMO", Kit.BLUE, 18, 300, 60)
-	up.name = "UpgradePlant"
-	up.disabled = Recycle.upgrade_block(company, p) != ""
-	up.pressed.connect(func() -> void:
+	var col := Kit.modal(ui, "Mejorar la planta" if cost >= 0 else "Nivel máximo")
+	if cost < 0:
+		return
+	var nx: Dictionary = Recycle.cfg()["levels"][int(p["level"])]
+	col.add_child(left_text("Nivel %d: %s" % [int(p["level"]) + 1, nx["text"]], 23, Kit.NAVY, 610))
+	var why: String = Recycle.upgrade_block(company, p)
+	if why != "":
+		col.add_child(left_text(why, 20, Color("a4552a"), 610))
+	var b2 := Kit.button("MEJORAR · %s" % fmt(cost), Kit.GREEN, 26, 380, 84)
+	b2.name = "ConfirmUpgrade"
+	b2.disabled = why != ""
+	b2.pressed.connect(func() -> void:
 		Recycle.upgrade(company, p)
 		Sfx.play("build")
 		app.show_recycle(uid))
-	r2.add_child(up)
-	var s: Dictionary = p["sorter"]
-	var sc: Dictionary = Recycle.cfg()["sorter"]
-	var hire := Kit.button("CLASIFICADOR · %d" % int(sc["hire"]) if s.is_empty() else "%s clasifica" % s["name"], Color("8b3fd1") if s.is_empty() else Color("8d98b8"), 16, 300, 60)
-	hire.name = "HireSorter"
-	hire.disabled = not s.is_empty() or company.coins < int(sc["hire"])
-	hire.pressed.connect(func() -> void:
-		var names: Array = Catalog.data()["worker"]["names"]
-		Recycle.hire_sorter(company, p, str(names[randi() % names.size()]))
-		refresh())
-	r2.add_child(hire)
-	col.add_child(r2)
-	var ext_open: bool = Recycle.external_open(p)
-	var ex := Kit.button("RESIDUOS DE OTRAS FÁBRICAS" if ext_open else "RESIDUOS DE OTRAS FÁBRICAS · NIVEL %d" % int(Recycle.cfg()["external"]["level"]), Color("1f8f7e"), 18, 610, 56)
-	ex.name = "External"
-	ex.disabled = not ext_open
-	ex.pressed.connect(open_external)
-	col.add_child(ex)
-	if Recycle.upgrade_block(company, p) != "" and cost >= 0:
-		col.add_child(Kit.text(Recycle.upgrade_block(company, p), 15, Color("8d6a2b")))
-	card.add_child(col)
-	panel_box.add_child(card)
-	Kit.place(ui, panel_box, Vector2(20, screen_h() - 628))
+	var hb := Kit.hbox(0)
+	hb.add_child(b2)
+	col.add_child(hb)
 
 
 ## Ofertas diarias de fábricas externas: las normales se compran; las peligrosas te las pagan.

@@ -14,6 +14,7 @@ const STATUS_TEXT: Dictionary = {
 	"limite": "Has llegado al máximo de fábricas de tu nivel",
 	"un_puerto": "Solo puedes tener un puerto",
 	"una_cafeteria": "Solo puedes tener una cafetería",
+	"ya_tienes": "Solo puedes tener uno",
 	"una_planta": "Solo puedes tener una planta de reciclaje",
 }
 var open_catalog_on_start: bool = false
@@ -118,6 +119,9 @@ func build() -> void:
 	_event_text()
 	_build_place_bar()
 	nav(0)
+	desk = TownDesk.new()
+	ui.add_child(desk)
+	desk.setup(self)
 	if company.pending_note != "":
 		toast(company.pending_note)
 		company.pending_note = ""
@@ -129,6 +133,7 @@ func build() -> void:
 
 
 var event_b: Button
+var desk: TownDesk
 
 
 ## Botón del evento corto de la temporada: disponible, en marcha o esperando al siguiente.
@@ -679,6 +684,9 @@ func _open_building(b: Dictionary) -> void:
 	Kit.close_modals(ui)
 	var id: String = str(b["kind"])
 	var uid: int = int(b["uid"])
+	if b.has("factory") and Plant.building(b["factory"]):
+		desk.works(b, func() -> void: _open_info(b))
+		return
 	var it: Dictionary = Catalog.item(id)
 	var name_t: String = str(it["name"])
 	var sub: String = str(company.zone(str(company.plot(str(b.get("plot", ""))).get("zone", "")))["name"])
@@ -723,7 +731,7 @@ func _open_building(b: Dictionary) -> void:
 		sub = "Nivel %d · %s" % [int(k["level"]), Cafe.level_def(k)["name"]]
 		bars.append(["Clientes", float(Cafe.waiting(k)) / float(Cafe.queue_cap(k)), "%d / %d esperando" % [Cafe.waiting(k), Cafe.queue_cap(k)], Color("ffbe1f")])
 		bars.append(["Valoración", float(k["rating"]) / 5.0, "%s de 5" % _dec(float(k["rating"])), Color("ff8fb8")])
-		bars.append(["Camareros", float((k["staff"] as Array).size()) / float(Cafe.staff_max(k)), "%d / %d" % [(k["staff"] as Array).size(), Cafe.staff_max(k)], Color("7ed58a")])
+		bars.append([str(Cafe.cfg(k).get("worker", "Camareros")), float((k["staff"] as Array).size()) / float(Cafe.staff_max(k)), "%d / %d" % [(k["staff"] as Array).size(), Cafe.staff_max(k)], Color("7ed58a")])
 		enter = func() -> void: app.show_cafe(uid)
 		up = enter
 		up_text = fmt(Cafe.upgrade_cost(k)) if Cafe.upgrade_cost(k) >= 0 else "nivel máximo"
@@ -878,10 +886,10 @@ func _open_info(b: Dictionary) -> void:
 		parts.append(["Cómo funciona", "Un camión recoge gratis la basura de tus fábricas. La clasificas en la cinta (o la clasifica un trabajador) y vendes el material recuperado."])
 		parts.append(["Nivel 5", "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."])
 	elif b.has("cafe"):
-		parts.append(["Cómo funciona", "Los clientes hacen cola solos. Atiéndelos tú en un turno (cobras propinas) o contrata camareros para que sirvan mientras no estás."])
-		parts.append(["Ingredientes", "Con tu fábrica de Alimentación, la leche y el zumo te cuestan un 60 % menos. Con la de Golosinas, los toppings y los granizados."])
+		parts.append(["Cómo funciona", "Los clientes hacen cola solos. Atiéndelos tú en un turno (cobras propinas) o contrata gente para que sirva mientras no estás."])
+		parts.append(["Ingredientes", "Con tu fábrica de Alimentación, la harina, la carne y las verduras te cuestan un 60 % menos."] if b["cafe"].has("shop") else ["Ingredientes", "Con tu fábrica de Alimentación, la leche y el zumo te cuestan un 60 % menos. Con la de Golosinas, los toppings y los granizados."])
 		if int(b["cafe"]["level"]) < Cafe.MAX_LEVEL:
-			parts.append(["Siguiente nivel · %s" % Cafe.cfg()["levels"][int(b["cafe"]["level"])]["name"], str(Cafe.cfg()["levels"][int(b["cafe"]["level"])]["text"])])
+			parts.append(["Siguiente nivel · %s" % Cafe.cfg(b["cafe"])["levels"][int(b["cafe"]["level"])]["name"], str(Cafe.cfg(b["cafe"])["levels"][int(b["cafe"]["level"])]["text"])])
 	elif b.has("port"):
 		parts.append(["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."])
 		parts.append(["Del barco al tren", "Con la terminal a nivel 3, cada barco trae además contenedores de otras empresas. Pásalos con la grúa a la fila «Al tren» y cobras cuando el tren los entrega."])

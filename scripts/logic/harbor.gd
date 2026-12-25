@@ -84,6 +84,7 @@ static func upgrade(c: Company, p: Dictionary) -> bool:
 	if cost < 0 or c.coins < cost:
 		return false
 	c.coins -= cost
+	Books.add(c, int(c.port().get("uid", 0)), "obras", -cost)
 	p["level"] = int(p["level"]) + 1
 	_fit_puestos(p)
 	for bd: Dictionary in boats():
@@ -105,6 +106,7 @@ static func contract(c: Company, p: Dictionary, id: String) -> String:
 	if c.coins < int(bd["contract"]):
 		return "No tienes monedas suficientes"
 	c.coins -= int(bd["contract"])
+	Books.add(c, int(c.port().get("uid", 0)), "obras", -int(bd["contract"]))
 	p["boat"] = id
 	p["state"] = "viaje"
 	p["eta"] = c.now() + float(bd["cycle"]) * 0.3
@@ -162,6 +164,7 @@ static func buy_import(c: Company, f: Dictionary, uid: int) -> Dictionary:
 		elif c.expires(f) and roll < dmg + float(s.get("expired_rate", 0.05)):
 			expired += 1
 	c.coins -= cost
+	Books.add(c, uid, "mercancia", -cost)
 	(p["orders"] as Array).append({"uid": uid, "boxes": boxes, "damaged": damaged, "expired": expired})
 	c.changed.emit()
 	return {"ok": true, "cost": cost, "boxes": boxes}
@@ -370,6 +373,7 @@ static func tick(c: Company, dt: float) -> bool:
 						p["state"] = "esperando"
 						p["wait"] = 0.0
 						c.coins = maxi(0, c.coins - int(bd["trip_fee"]))
+						Books.add(c, int(b["uid"]), "reparto", -int(bd["trip_fee"]))
 						c.message.emit("¡%s en el puerto! Necesita atraque" % bd["name"])
 					dirty = true
 			"esperando", "amarrado":
@@ -377,6 +381,7 @@ static func tick(c: Company, dt: float) -> bool:
 				if bd.has("wait_limit") and float(p["wait"]) > float(bd["wait_limit"]) and not bool(p["late_paid"]):
 					p["late_paid"] = true
 					c.coins = maxi(0, c.coins - int(bd["late_fee"]))
+					Books.add(c, int(b["uid"]), "reparto", -int(bd["late_fee"]))
 					c.message.emit("Penalización por escala larga: -%d monedas" % int(bd["late_fee"]))
 					dirty = true
 	# Trabajadores del puerto
@@ -407,6 +412,7 @@ static func tick(c: Company, dt: float) -> bool:
 					damaged += 1
 			var paid: int = int(round(float(v["value"]) * (1.0 - float(damaged) / maxf(1.0, float(v["units"])))))
 			c.coins += paid
+			Books.add(c, int(b["uid"]), "ventas", paid)
 			c.add_xp(int(v["xp"]))
 			c.message.emit("Exportación: %s ha pagado %d monedas" % [v["client"], paid])
 			dirty = true

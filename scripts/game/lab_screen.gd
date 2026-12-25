@@ -11,7 +11,7 @@ const PRODUCTION: Dictionary = {
 }
 
 ## Minijuegos que pueden salir en el reto del día.
-const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"]]
+const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"]]
 
 const FINISH: Dictionary = {
 	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
@@ -45,6 +45,10 @@ static func script_for(id: String) -> Script:
 			return CraneScreen
 		"cafe":
 			return CafeShiftScreen
+		"bakery":
+			return BakeryShiftScreen
+		"grill":
+			return GrillShiftScreen
 		"recycle":
 			return RecycleSortScreen
 		"switch":
@@ -65,6 +69,8 @@ func games(t: String) -> Array:
 	if t == "puerto":
 		return [
 			["Cafetería", "Turno en la barra", "Rosquillas con topping, cafés, bebidas, batidos y granizados según la comanda.", "donut", "cafe"],
+			["Panadería", "Masa y horno", "Pliega la masa al ritmo y saca cada pan cuando esté en su punto.", "loaf", "bakery"],
+			["Food truck", "Plancha y montaje", "Gira la carne a tiempo y monta la hamburguesa del ticket sin que se caiga.", "burger", "grill"],
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
 			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],
@@ -108,7 +114,7 @@ func build() -> void:
 			app.show_lab())
 		tabs.add_child(tb)
 	col.add_child(tabs)
-	col.add_child(Kit.text("Práctica · %s" % ("cafetería, puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
+	col.add_child(Kit.text("Práctica · %s" % ("tiendas, puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	var list := Kit.vbox(12)
 	list.add_child(_daily_card())
 	for g: Array in games(app.lab_type):
