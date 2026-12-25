@@ -77,7 +77,26 @@ func _ask_quit() -> void:
 	col.add_child(row)
 
 
+## Cortinilla corta entre pantallas.
+var _curtain: ColorRect
+
+
+func _fade() -> void:
+	if _curtain == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 40
+		add_child(layer)
+		_curtain = ColorRect.new()
+		_curtain.color = Color("1d2b5e")
+		_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_curtain)
+	_curtain.modulate.a = 0.85
+	_curtain.create_tween().tween_property(_curtain, "modulate:a", 0.0, 0.22)
+
+
 func _open(s: Screen) -> void:
+	_fade()
 	s.app = self
 	Sfx.hum(false)
 	Sfx.ambient("")
@@ -125,6 +144,19 @@ func show_rail(uid: int, panel: String = "") -> void:
 func show_recycle(uid: int) -> void:
 	var s := RecycleScreen.new()
 	s.uid = uid
+	_open(s)
+
+
+func show_cafe(uid: int) -> void:
+	var s := CafeScreen.new()
+	s.uid = uid
+	_open(s)
+
+
+## Pedidos de todas las fábricas, o solo de una.
+func show_orders(only: int = -1) -> void:
+	var s := OrdersScreen.new()
+	s.only = only
 	_open(s)
 
 

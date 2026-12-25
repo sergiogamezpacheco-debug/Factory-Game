@@ -284,3 +284,12 @@ El usuario aprueba el estudio del 24-12 («mételo todo»): frotar con el dedo, 
 - **Como las demás secciones:** trabajadores, mejoras, desgaste, averías y robot en el nivel 10.
 - **Partidas antiguas:** `Plant.ensure` añade la sección (nivel 1) y el contador.
 - Pruebas: `tests/test_finish.tscn` y casos nuevos en `test_economy` y `test_minigames`.
+
+## 2026-12-25 — v0.20: pedidos con decisiones y cafetería
+Petición del usuario: hacer los pedidos con decisiones, una cafetería con minijuegos típicos y más propuestas para que parezca un juego profesional.
+- **PEDIDOS** (`scripts/game/orders_screen.gd`): pantalla con todas las fábricas y filtros Por hacer, Listos y En ruta. Barra «tienes / hace falta» por producto y botón al siguiente paso (`Company.order_step`). Rechazar (`reject_order`) deja el hueco; el siguiente tarda al menos `orders.reject_wait` segundos. Camiones con barra de viaje. La ventana de pedidos de dentro de la fábrica desaparece.
+- **Cafetería** (`scripts/logic/cafe.gd`, `scripts/game/cafe_screen.gd`, `cafe_art.gd`, datos `cafe`): una por partida, en parcela pequeña, 5 niveles. Los clientes hacen cola con el tiempo según la valoración; los atienden el jugador o los camareros. Especial del día +30 %. Ingredientes 60 % más baratos con Alimentación o Golosinas.
+- **Turno en la barra** (`scripts/logic/cafe_shift.gd`, `cafe_shift_screen.gd`, `cafe_icon.gd`): comandas dibujadas, paciencia y propinas. Rosquillas (glaseado, topping y espolvorear), café por capas, bebidas con hielo y limón, batidos y granizados de dos sabores. También en MINIJUEGOS.
+- **Modelos nuevos** (`tools/models_v2.py`): seis clientes (de pie, sentados y celebrando), dos camareros, rosquilla, taza, refresco y granizado. `python3 tools/models_v2.py <prefijo>` genera solo esos.
+- **Común a todas las pantallas:** cortinilla al cambiar, contador de monedas animado con monedas que vuelan, números rojos en FÁBRICA (averías) y PEDIDOS (listos para empaquetar o cargar) y resumen «Mientras no estabas» tras 5 minutos fuera.
+- Prueba nueva `tests/test_cafe.tscn` y casos en `test_economy`.

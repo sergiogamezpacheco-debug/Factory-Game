@@ -8,6 +8,8 @@ var from_factory: bool = false
 ## Minijuego de un puesto del puerto (uid = edificio del puerto).
 var from_port: bool = false
 var from_plant: bool = false
+## Turno en la cafetería.
+var from_cafe: bool = false
 ## Minijuego de un puesto de la terminal de tren.
 var from_rail: bool = false
 var f: Dictionary = {}
@@ -39,6 +41,7 @@ func build() -> void:
 	from_factory = owner.has("factory")
 	from_port = owner.has("port")
 	from_plant = owner.has("recycle")
+	from_cafe = owner.has("cafe")
 	from_rail = owner.has("rail")
 	company.rail_busy = from_rail
 	if from_factory:
@@ -127,6 +130,8 @@ func go_back() -> void:
 		app.show_port(uid)
 	elif from_plant:
 		app.show_recycle(uid)
+	elif from_cafe:
+		app.show_cafe(uid)
 	elif from_rail:
 		app.show_rail(uid)
 	else:
@@ -200,17 +205,17 @@ func end_game(reason: String) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(600, 0)
 		col.add_child(l)
-	if not from_factory and not from_port and not from_plant and not from_rail:
+	if not from_factory and not from_port and not from_plant and not from_rail and not from_cafe:
 		col.add_child(Kit.text("Modo práctica: no cambia tu economía", 18, Color("5a648c")))
 	var row := Kit.hbox(14)
-	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else ("A LA PLANTA" if from_plant else ("A LA TERMINAL" if from_rail else "MINIJUEGOS"))), Kit.BLUE, 24, 250, 76)
+	var back := Kit.button("A LA FÁBRICA" if from_factory else ("AL PUERTO" if from_port else ("A LA CAFETERÍA" if from_cafe else "A LA PLANTA" if from_plant else ("A LA TERMINAL" if from_rail else "MINIJUEGOS"))), Kit.BLUE, 24, 250, 76)
 	back.name = "Back"
 	back.pressed.connect(go_back)
 	row.add_child(back)
 	var again := Kit.button("OTRA VEZ", Kit.ORANGE, 24, 220, 76)
 	again.name = "Again"
 	again.disabled = not can_retry()
-	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port or from_plant or from_rail else -1, make_kind))
+	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port or from_plant or from_rail or from_cafe else -1, make_kind))
 	row.add_child(again)
 	col.add_child(row)
 

@@ -632,6 +632,18 @@
    "annex": true
   },
   {
+   "id": "cafeteria",
+   "name": "Cafetería",
+   "level": 2,
+   "cost": 1200,
+   "size": [
+    4,
+    4
+   ],
+   "cat": "infra",
+   "desc": "Sirve rosquillas, café, bebidas, batidos y granizados a los trabajadores del polígono. Los clientes hacen cola aunque no estés jugando."
+  },
+  {
    "id": "reciclaje",
    "name": "Planta de reciclaje",
    "level": 5,
@@ -2589,5 +2601,267 @@
    ],
    "alimentacion": []
   }
+ },
+ "cafe": {
+  "special_mult": 1.3,
+  "own_discount": 0.6,
+  "xp_per_client": 4,
+  "items": [
+   {
+    "id": "donut",
+    "name": "Rosquilla",
+    "level": 1,
+    "price": 14,
+    "cost": 4,
+    "from": "golosinas"
+   },
+   {
+    "id": "coffee",
+    "name": "Café",
+    "level": 1,
+    "price": 10,
+    "cost": 3,
+    "from": "alimentacion"
+   },
+   {
+    "id": "drink",
+    "name": "Refresco",
+    "level": 2,
+    "price": 11,
+    "cost": 3,
+    "from": "alimentacion"
+   },
+   {
+    "id": "shake",
+    "name": "Batido",
+    "level": 3,
+    "price": 19,
+    "cost": 6,
+    "from": "alimentacion"
+   },
+   {
+    "id": "slush",
+    "name": "Granizado",
+    "level": 4,
+    "price": 17,
+    "cost": 4,
+    "from": "golosinas"
+   }
+  ],
+  "levels": [
+   {
+    "name": "Barra de barrio",
+    "cost": 0,
+    "player": 1,
+    "queue": 12,
+    "arrivals": 2.4,
+    "staff": 1,
+    "price_mult": 1.0,
+    "text": "Rosquillas y café"
+   },
+   {
+    "name": "Cafetería con terraza",
+    "cost": 1800,
+    "player": 4,
+    "queue": 16,
+    "arrivals": 3.0,
+    "staff": 1,
+    "price_mult": 1.0,
+    "text": "Se añaden bebidas frías y la terraza"
+   },
+   {
+    "name": "Batidos y más",
+    "cost": 4500,
+    "player": 6,
+    "queue": 22,
+    "arrivals": 3.6,
+    "staff": 2,
+    "price_mult": 1.05,
+    "text": "Se añaden batidos, un tercer sitio en la barra y otro camarero"
+   },
+   {
+    "name": "Heladería y café",
+    "cost": 9500,
+    "player": 9,
+    "queue": 28,
+    "arrivals": 4.4,
+    "staff": 2,
+    "price_mult": 1.1,
+    "text": "Se añaden granizados de dos sabores"
+   },
+   {
+    "name": "Cafetería de diseño",
+    "cost": 18000,
+    "player": 12,
+    "queue": 36,
+    "arrivals": 5.4,
+    "staff": 3,
+    "price_mult": 1.25,
+    "text": "Segunda planta, otro camarero y +25 % de precio"
+   }
+  ],
+  "barista": {
+   "hire": 250,
+   "salary": 3.0,
+   "speed": 1.0,
+   "precision": 0.8,
+   "seconds": 16.0
+  },
+  "shift": {
+   "clients": 9,
+   "seconds": 110,
+   "patience": 46.0,
+   "tip": 0.6
+  },
+  "options": {
+   "glazes": [
+    [
+     "FRESA",
+     "ff7fb0"
+    ],
+    [
+     "CHOCO",
+     "6b3a1e"
+    ],
+    [
+     "VAINILLA",
+     "fff0b8"
+    ],
+    [
+     "MENTA",
+     "7fe0c0"
+    ]
+   ],
+   "tops": [
+    [
+     "FIDEOS",
+     "ff5f8f"
+    ],
+    [
+     "ALMENDRA",
+     "d9a05a"
+    ],
+    [
+     "COCO",
+     "ffffff"
+    ],
+    [
+     "GALLETA",
+     "3a2a24"
+    ]
+   ],
+   "coffees": [
+    {
+     "name": "Solo",
+     "mix": [
+      [
+       "CAFÉ",
+       0.4
+      ]
+     ]
+    },
+    {
+     "name": "Cortado",
+     "mix": [
+      [
+       "CAFÉ",
+       0.4
+      ],
+      [
+       "LECHE",
+       0.2
+      ]
+     ]
+    },
+    {
+     "name": "Con leche",
+     "mix": [
+      [
+       "CAFÉ",
+       0.35
+      ],
+      [
+       "LECHE",
+       0.45
+      ]
+     ]
+    },
+    {
+     "name": "Capuchino",
+     "mix": [
+      [
+       "CAFÉ",
+       0.3
+      ],
+      [
+       "LECHE",
+       0.3
+      ],
+      [
+       "ESPUMA",
+       0.28
+      ]
+     ]
+    }
+   ],
+   "pours": {
+    "CAFÉ": "5a3018",
+    "LECHE": "d9a873",
+    "ESPUMA": "fff4e2"
+   },
+   "drinks": [
+    [
+     "NARANJA",
+     "ff9f1c"
+    ],
+    [
+     "COLA",
+     "4a1f16"
+    ],
+    [
+     "LIMÓN",
+     "f4e04a"
+    ],
+    [
+     "AGUA",
+     "a8dcff"
+    ]
+   ],
+   "fruits": [
+    [
+     "FRESA",
+     "ff4f7a"
+    ],
+    [
+     "PLÁTANO",
+     "ffd84a"
+    ],
+    [
+     "ARÁNDANO",
+     "6a4fd0"
+    ],
+    [
+     "CHOCO",
+     "7a4424"
+    ]
+   ],
+   "slush": [
+    [
+     "FRESA",
+     "ff3f6a"
+    ],
+    [
+     "LIMA",
+     "8be04a"
+    ],
+    [
+     "MORA",
+     "3f7bff"
+    ]
+   ]
+  }
+ },
+ "orders": {
+  "reject_wait": 60
  }
 }

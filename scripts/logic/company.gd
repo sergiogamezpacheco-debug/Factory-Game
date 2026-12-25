@@ -75,6 +75,8 @@ var _trip_n: int = 0
 var rail_busy: bool = false
 ## Aviso para mostrar al cargar (p. ej. tras migrar la partida).
 var pending_note: String = ""
+## Lo ocurrido mientras el juego estaba cerrado (vacío si ha sido poco rato). No se guarda.
+var away: Dictionary = {}
 ## Paso del tutorial (99 = terminado).
 var tutorial: int = 0
 ## Contadores de por vida (misiones y logros): cajas revisadas, productos, pedidos, ventas…
@@ -187,6 +189,9 @@ func fits(id: String, pl: Dictionary) -> bool:
 	if kind in SPECIAL:
 		return id == kind
 	if id in SPECIAL or bool(Catalog.item(id).get("annex", false)):
+		return false
+	# Las parcelas grandes se reservan para fábricas
+	if id == "cafeteria" and kind != "pequena":
 		return false
 	if Catalog.is_factory(id) and kind != "grande":
 		return false
@@ -329,6 +334,8 @@ func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 		out["status"] = "un_puerto"
 	elif id == "reciclaje" and not Recycle.plant_building(self).is_empty():
 		out["status"] = "una_planta"
+	elif id == "cafeteria" and not Cafe.building(self).is_empty():
+		out["status"] = "una_cafeteria"
 	elif coins < int(it["cost"]):
 		out["status"] = "dinero"
 	return out
@@ -366,6 +373,9 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	if id == "reciclaje":
 		b["recycle"] = Recycle.new_plant()
 		message.emit("¡Planta de reciclaje construida! Los residuos de tus fábricas vendrán aquí")
+	if id == "cafeteria":
+		b["cafe"] = Cafe.new_cafe()
+		message.emit("¡Cafetería abierta! Ya hay gente esperando en la barra")
 	if id == "tren":
 		b["rail"] = Railway.new_terminal(self)
 		message.emit("¡Apeadero montado! El próximo tren ya parará aquí")
@@ -738,6 +748,7 @@ func salaries_per_min() -> float:
 	for b: Dictionary in factories():
 		t += Plant.costs_per_min(b["factory"])
 	t += Recycle.costs_per_min(self)
+	t += Cafe.costs_per_min(self)
 	for d: Dictionary in staffed():
 		for s: String in d["sections"]:
 			for p: Dictionary in d["sections"][s]:
@@ -1023,6 +1034,33 @@ func finish_packing(stars: int) -> Dictionary:
 var last_rush: int = 0
 
 
+## Qué le falta a un pedido para salir. `step`: listo, empaquetar, fabricar, recepcion o comprar;
+## los ya preparados por barco o tren dan "puerto" o "terminal".
+func order_step(f: Dictionary, o: Dictionary) -> String:
+	if bool(o["packed"]):
+		if bool(o.get("export", false)):
+			return "puerto"
+		return "terminal" if bool(o.get("rail", false)) else "listo"
+	var short: int = 0
+	for k: int in (o["need"] as Array).size():
+		short += maxi(0, int(o["need"][k]) - at(f["products"], k))
+	if short == 0:
+		return "empaquetar"
+	if int(f["stock"]) > 0:
+		return "fabricar"
+	return "recepcion" if int(f["incoming"]) > 0 or not (f.get("transit", []) as Array).is_empty() else "comprar"
+
+
+## Rechaza un pedido sin preparar. El siguiente tarda un poco más en llegar.
+func reject_order(f: Dictionary, o: Dictionary) -> bool:
+	if bool(o["packed"]) or not (f["orders"] as Array).has(o):
+		return false
+	(f["orders"] as Array).erase(o)
+	f["order_timer"] = minf(float(f["order_timer"]), float(ftype(f)["order_every"]) - float(Catalog.data()["orders"]["reject_wait"]))
+	changed.emit()
+	return true
+
+
 ## Envía todos los pedidos preparados. Las estrellas de la carga reducen los daños.
 func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	var sent: int = 0
@@ -1034,7 +1072,7 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 			var prime: int = int(round(value * float(Catalog.data()["rush"]["bonus"]))) if rush_left(o) > 0.0 else 0
 			last_rush += prime
 			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": value + prime,
-					"eta": now() + float(logistics(f)["time"]), "xp": int(o["xp"]), "bonus": stars * 0.03})
+					"eta": now() + float(logistics(f)["time"]), "from": now(), "xp": int(o["xp"]), "bonus": stars * 0.03})
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
 	if sent > 0:
@@ -1128,6 +1166,29 @@ func export_orders(f: Dictionary) -> int:
 	return n
 
 
+## Segundos hasta el próximo pedido.
+func next_order_in(f: Dictionary) -> float:
+	return maxf(0.0, (float(ftype(f)["order_every"]) - float(f["order_timer"])) / maxf(0.1, season_mult(f)))
+
+
+## Avisos del menú: pedidos que ya se pueden empaquetar o cargar.
+func orders_to_do() -> int:
+	var n: int = 0
+	for b: Dictionary in factories():
+		for o: Dictionary in b["factory"]["orders"]:
+			n += 1 if order_step(b["factory"], o) in ["listo", "empaquetar"] else 0
+	return n
+
+
+## Avisos del menú: puestos parados por avería.
+func faults() -> int:
+	var n: int = 0
+	for b: Dictionary in factories():
+		for s: String in SECTIONS:
+			n += 1 if Plant.blocked(b["factory"], s) else 0
+	return n
+
+
 func max_orders(f: Dictionary) -> int:
 	return 2 + factory_level(f) + int(Perks.add(f, "orders_add"))
 
@@ -1213,6 +1274,8 @@ func tick(dt: float) -> void:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
 	salary_debt += dt / 60.0 * salaries_per_min()
 	Recycle.tick(self, dt)
+	if Cafe.tick(self, dt):
+		dirty = true
 	Goals.tick(self)
 	while salary_debt >= 1.0:
 		salary_debt -= 1.0
@@ -1392,6 +1455,9 @@ static func from_dict(d: Dictionary) -> Company:
 			Harbor.load_port(b["port"])
 		if b.has("rail"):
 			Railway.load_terminal(b["rail"])
+		if b.has("cafe"):
+			Cafe.load_cafe(b["cafe"])
+			(b["cafe"] as Dictionary).erase("busy")
 		c.buildings.append(b)
 	for bb: Dictionary in c.buildings:
 		if str(bb["kind"]) == "reciclaje" and not bb.has("recycle"):
@@ -1403,7 +1469,15 @@ static func from_dict(d: Dictionary) -> Company:
 		c.pending_note = "¡Mapa nuevo con parcelas grandes! Hemos recolocado %d edificio(s)." % moved
 		if c.migration_refund > 0:
 			c.pending_note += " Te devolvemos %d monedas de los que ya no van en parcela." % c.migration_refund
-	c.catch_up(c.now() - float(d.get("saved_at", c.now())))
+	# Resumen de lo que ha pasado sin el jugador (lo enseña el mapa al volver)
+	var gone: float = c.now() - float(d.get("saved_at", c.now()))
+	var before: Dictionary = c.stats.duplicate()
+	var coins0: int = c.coins
+	c.catch_up(gone)
+	if gone >= 300.0:
+		c.away = {"secs": gone, "counted": minf(gone, float(Catalog.data()["offline_cap_seconds"])), "coins": c.coins - coins0}
+		for key: String in ["products_made", "orders_shipped", "coins_sales", "boxes_checked", "cafe_served", "recycled"]:
+			c.away[key] = c.stat_value(key) - int(before.get(key, 0))
 	c.trips.clear()
 	return c
 

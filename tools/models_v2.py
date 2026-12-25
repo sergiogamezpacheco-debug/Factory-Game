@@ -1039,7 +1039,128 @@ NEW_PRODUCTS = {"batido": batido, "conserva": conserva, "helado": helado, "yogur
                 "bombon": bombon, "huevo": huevo, "muneca": muneca, "puzle": puzle, "maqueta": maqueta, "juego_mesa": juego_mesa}
 MODELS.update({"p_" + k: v for k, v in NEW_PRODUCTS.items()})
 
+# ---------------- cafetería ----------------
+PALETTE.update({"jean": "#3b5b92", "khaki": "#c9a56b", "tee_r": "#ef5a5a", "tee_g": "#3fae6a", "tee_y": "#ffc63a", "tee_v": "#8d62e0", "tee_o": "#ff8a3a", "tee_b": "#3f9be8",
+                "hair_br": "#6b3f22", "hair_bk": "#2a2230", "hair_bl": "#f0c25a", "hair_rd": "#c65a2a", "hair_gr": "#c9ccd6", "skin_d": "#b9774a", "skin_m": "#e2a878",
+                "apron": "#2f8f6a", "apron_d": "#1f6b4e", "blouse": "#fff6e8", "dough": "#d2a06a", "dough_d": "#b07c48", "dough_l": "#e8c79a", "glz": "#ff7fb0", "saucer": "#eef2f8", "coffee": "#5a3018", "crema": "#d9a873"})
+
+def person(top, legs, hair, skin="skin", style="short", pose="idle", apron=False):
+    m = Mesh()
+    for x in (-.13, .13):
+        if pose == "sit":
+            m.rbox((.2, .2, .44), (x, .42, .2), legs, .08); m.rbox((.2, .4, .2), (x, .22, .4), legs, .08); m.rbox((.23, .14, .32), (x, .07, .46), "white", .06)
+        else:
+            m.rbox((.2, .38, .22), (x, .27, 0), legs, .08); m.rbox((.23, .14, .32), (x, .07, .04), "white", .06)
+    m.rbox((.56, .56, .37), (0, .73, 0), top, .17, seg=3)
+    if apron:
+        m.rbox((.46, .52, .06), (0, .66, .18), "apron", .04); m.rbox((.2, .12, .03), (0, .62, .215), "apron_d", .02)
+        for x in (-.14, .14):
+            m.rbox((.05, .2, .05), (x, .95, .15), "apron", .02)
+    if pose in ("work", "sit"):
+        y = .82 if pose == "work" else .62
+        for s in (1, -1):
+            m.rbox((.15, .16, .38), (s * .3, y, .2), top, .07); m.ball((.09,) * 3, (s * .28, y, .42), skin)
+    elif pose == "cheer":
+        for s in (1, -1):
+            m.rbox((.15, .44, .16), (s * .42, 1.12, 0), top, .07, rz=-s * .45); m.ball((.1,) * 3, (s * .53, 1.36, 0), skin)
+    else:
+        for s in (1, -1):
+            m.rbox((.15, .42, .16), (s * .37, .7, 0), top, .07, rz=s * .12); m.ball((.1,) * 3, (s * .4, .46, 0), skin)
+    m.ball((.33, .31, .31), (0, 1.29, 0), skin, seg=18, rings=12)
+    m.ball((.355, .25, .34), (0, 1.44, -.04), hair, seg=18)
+    if style == "long":
+        m.rbox((.62, .5, .2), (0, 1.2, -.24), hair, .09, seg=3)
+        for x in (-.3, .3):
+            m.rbox((.12, .42, .2), (x, 1.2, -.06), hair, .05)
+    elif style == "bun":
+        m.ball((.16, .16, .16), (0, 1.72, -.08), hair, seg=12)
+    elif style == "curly":
+        for a in range(9):
+            t = a * 2 * math.pi / 9
+            m.ball((.14, .14, .14), (math.cos(t) * .27, 1.47 + .05 * math.sin(3 * t), -.04 + math.sin(t) * .24), hair, seg=8, rings=6)
+        m.ball((.2, .16, .2), (0, 1.62, -.04), hair, seg=10)
+    elif style == "cap":
+        m.ball((.36, .22, .35), (0, 1.48, -.02), top, seg=18); m.rbox((.44, .05, .26), (0, 1.42, .3), top, .03)
+    elif style == "beard":
+        m.ball((.27, .15, .14), (0, 1.13, .2), hair, seg=12)
+    m.rbox((.5, .08, .06), (0, 1.47, .28), hair if style != "cap" else top, .03)
+    eyes(m, 1.31, .28)
+    m.rbox((.1, .025, .02), (0, 1.19, .34 if style == "beard" else .3), "wood_d", .008)
+    for x in (-.2, .2):
+        m.ball((.05, .035, .02), (x, 1.22, .28), "pink", seg=8)
+    return m
+
+PEOPLE = [("tee_r", "jean", "hair_br", "skin", "long"), ("tee_g", "khaki", "hair_bk", "skin_d", "curly"), ("tee_y", "jean", "hair_bl", "skin", "bun"),
+          ("tee_v", "pants", "hair_gr", "skin_m", "beard"), ("tee_o", "jean", "hair_rd", "skin", "short"), ("tee_b", "khaki", "hair_bk", "skin_m", "cap")]
+for i, a in enumerate(PEOPLE):
+    MODELS["person_%d" % i] = lambda a=a: person(a[0], a[1], a[2], a[3], a[4])
+    MODELS["person_%d_sit" % i] = lambda a=a: person(a[0], a[1], a[2], a[3], a[4], "sit")
+    MODELS["person_%d_cheer" % i] = lambda a=a: person(a[0], a[1], a[2], a[3], a[4], "cheer")
+MODELS["barista"] = lambda: person("blouse", "pants", "hair_br", "skin", "bun", "work", True)
+MODELS["barista_b"] = lambda: person("blouse", "pants", "hair_bk", "skin_m", "beard", "work", True)
+
+def ring(m, R0, r, at, color, seg=22, sides=10, sy=1.0, half=False):
+    pts, nrm = [], []
+    n = sides // 2 if half else sides
+    for i in range(seg + 1):
+        a = 2 * math.pi * i / seg; row, rn = [], []
+        for j in range(n + 1):
+            b = (math.pi if half else 2 * math.pi) * j / n
+            nn = np.array([math.cos(b) * math.cos(a), math.sin(b), math.cos(b) * math.sin(a)])
+            row.append(np.array([(R0 + r * math.cos(b)) * math.cos(a), r * sy * math.sin(b), (R0 + r * math.cos(b)) * math.sin(a)]) + np.asarray(at)); rn.append(nn)
+        pts.append(row); nrm.append(rn)
+    for i in range(seg):
+        for j in range(n):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            for t in ((0, 1, 2), (0, 2, 3)):
+                P = [pts[q[k][0]][q[k][1]] for k in t]; N = [nrm[q[k][0]][q[k][1]] for k in t]
+                if np.dot(np.cross(P[1] - P[0], P[2] - P[0]), N[0]) < 0:
+                    P[1], P[2] = P[2], P[1]; N[1], N[2] = N[2], N[1]
+                for p, nn in zip(P, N):
+                    m.pos.append(p); m.nor.append(nn); m.col.append(g.lin(color))
+
+def donut(glazed=True):
+    m = Mesh(); ring(m, .27, .145, (0, .13, 0), "dough", sy=.9); ring(m, .27, .149, (0, .11, 0), "dough_l", sy=.12)
+    if glazed:
+        ring(m, .27, .152, (0, .145, 0), "glz", sy=.92, half=True)
+        cols = ["white", "yellow", "glassb", "green", "red"]
+        for i in range(26):
+            a = i * 2.4; rr = .27 + .09 * math.sin(i * 1.7)
+            s = Mesh(); s.rbox((.055, .018, .018), (0, 0, 0), cols[i % 5], .006)
+            m.add(s, (rr * math.cos(a), .275 - .05 * abs(math.sin(i * 1.7)), rr * math.sin(a)), ry=i * 1.1)
+    return m
+
+def cup_coffee():
+    m = Mesh()
+    m.lathe([(0, 0), (.24, 0), (.32, .04), (.32, .06), (0, .05)], color="saucer", seg=22)
+    m.lathe([(0, .05), (.13, .05), (.16, .09), (.21, .33), (.225, .34), (.2, .34), (.18, .29), (0, .29)], color="white", seg=20)
+    m.lathe([(0, .3), (.185, .3)], color="coffee", seg=20); m.ball((.09, .012, .09), (0, .3, 0), "crema", seg=12)
+    h = Mesh(); ring(h, .08, .025, (0, 0, 0), "white", seg=14, sides=8)
+    m.add(h, (.24, .2, 0), rx=math.pi / 2)
+    return m
+
+def soda():
+    m = Mesh()
+    m.lathe([(0, 0), (.14, 0), (.15, .02), (.19, .5), (.19, .52)], color="glassb_l", seg=18)
+    m.lathe([(0, .02), (.145, .02), (.182, .44), (0, .44)], color="zumo", seg=18)
+    for p in ((-.06, .45, .04), (.07, .46, -.04)):
+        m.rbox((.11, .1, .11), p, "agua_l", .02, rz=.4)
+    s = Mesh(); cyl(s, .018, .5, (0, 0, 0), "red", seg=8); m.add(s, (.05, .2, 0), rz=-.2)
+    m.lathe([(0, -.012), (.1, -.012), (.1, .012), (0, .012)], (-.16, .52, .05), "yellow", 16, axis="z")
+    return m
+
+def slush():
+    m = Mesh()
+    m.lathe([(0, 0), (.13, 0), (.15, .02), (.17, .24)], color="glassb", seg=18)
+    m.lathe([(.17, .24), (.2, .48), (.21, .5)], color="red", seg=18)
+    m.ball((.2, .17, .2), (0, .5, 0), "red", seg=16); m.ball((.11, .1, .11), (.03, .62, .02), "pink", seg=10)
+    s = Mesh(); cyl(s, .022, .42, (0, 0, 0), "yellow", seg=8); m.add(s, (.05, .45, 0), rz=-.25)
+    return m
+
+MODELS.update({"donut": donut, "donut_plain": lambda: donut(False), "cup_coffee": cup_coffee, "soda": soda, "slush": slush})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
-    tris = {k: f().save(k) for k, f in MODELS.items()}
+    only = sys.argv[1:]
+    tris = {k: f().save(k) for k, f in MODELS.items() if not only or any(k.startswith(o) for o in only)}
     print(len(tris), "modelos; máx", max(tris.items(), key=lambda t: t[1]))

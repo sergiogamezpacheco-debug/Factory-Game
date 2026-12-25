@@ -13,6 +13,7 @@ const STATUS_TEXT: Dictionary = {
 	"dinero": "No tienes monedas suficientes",
 	"limite": "Has llegado al máximo de fábricas de tu nivel",
 	"un_puerto": "Solo puedes tener un puerto",
+	"una_cafeteria": "Solo puedes tener una cafetería",
 	"una_planta": "Solo puedes tener una planta de reciclaje",
 }
 var open_catalog_on_start: bool = false
@@ -110,8 +111,50 @@ func build() -> void:
 	if company.pending_note != "":
 		toast(company.pending_note)
 		company.pending_note = ""
+	if not company.away.is_empty():
+		_welcome.call_deferred(company.away)
+		company.away = {}
 	if open_catalog_on_start:
 		open_catalog.call_deferred()
+
+
+## «Mientras no estabas»: lo que ha hecho la empresa con el juego cerrado.
+func _welcome(a: Dictionary) -> void:
+	var rows: Array = [["products_made", "productos fabricados", "drink_zumo"], ["orders_shipped", "pedidos enviados", "truck"], ["cafe_served", "clientes en la cafetería", "cup_coffee"], ["recycled", "residuos reciclados", "wheelie_green"]]
+	var any: bool = int(a["coins"]) != 0
+	for r: Array in rows:
+		any = any or int(a.get(r[0], 0)) > 0
+	if not any or placing != "" or open_catalog_on_start:
+		return
+	var col := Kit.modal(ui, "Mientras no estabas")
+	col.name = "Welcome"
+	var secs: int = int(a["secs"])
+	col.add_child(Kit.text("Has estado fuera %s" % ("%d h %d min" % [secs / 3600, secs / 60 % 60] if secs >= 3600 else "%d min" % (secs / 60)), 20, Color("5a648c")))
+	for r: Array in rows:
+		if int(a.get(r[0], 0)) <= 0:
+			continue
+		var p := Kit.panel(Kit.WHITE, 16, 3, 8)
+		var row := Kit.hbox(12)
+		row.add_child(Kit.thumb(str(r[2]), 56))
+		var t := Kit.text(str(r[1]), 22, Kit.NAVY)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(t)
+		row.add_child(Kit.text("+%s" % fmt(int(a[r[0]])), 28, Color("2a8a3a")))
+		p.add_child(row)
+		col.add_child(p)
+	var net: int = int(a["coins"])
+	var cr := Kit.hbox(10)
+	cr.add_child(Kit.icon("coin", 54))
+	cr.add_child(Kit.text("%s%s" % ["+" if net >= 0 else "", fmt(net)], 46, Color("d97a00") if net >= 0 else Kit.RED))
+	col.add_child(cr)
+	col.add_child(Kit.text("Ventas menos sueldos" if net >= 0 else "Los sueldos han costado más que las ventas", 18, Color("5a648c")))
+	var ok := Kit.button("¡A TRABAJAR!", Kit.GREEN, 26, 320, 80)
+	ok.name = "WelcomeOk"
+	ok.pressed.connect(func() -> void: Kit.close_modals(ui))
+	var br := Kit.hbox(0)
+	br.add_child(ok)
+	col.add_child(br)
 
 
 func refresh() -> void:
@@ -390,7 +433,7 @@ func picture(id: String, px: float) -> TextureRect:
 
 ## Dibujo del edificio tal como está en el mapa: nivel e instalaciones del patio. Se pinta una vez.
 func picture_of(b: Dictionary, px: float) -> TextureRect:
-	if not b.has("factory") and not b.has("rail"):
+	if not b.has("factory") and not b.has("rail") and not b.has("cafe"):
 		return picture(str(b["kind"]), px)
 	var builder := func(root: Node3D) -> void:
 		var n: Node3D = world.draw_building(root, b)
@@ -593,6 +636,16 @@ func _open_building(b: Dictionary) -> void:
 		up = enter
 		up_text = fmt(Recycle.upgrade_cost(p)) if Recycle.upgrade_cost(p) >= 0 else "nivel máximo"
 		up_block = Recycle.upgrade_block(company, p) if Recycle.upgrade_cost(p) >= 0 else ""
+	elif b.has("cafe"):
+		var k: Dictionary = b["cafe"]
+		sub = "Nivel %d · %s" % [int(k["level"]), Cafe.level_def(k)["name"]]
+		bars.append(["Clientes", float(Cafe.waiting(k)) / float(Cafe.queue_cap(k)), "%d / %d esperando" % [Cafe.waiting(k), Cafe.queue_cap(k)], Color("ffbe1f")])
+		bars.append(["Valoración", float(k["rating"]) / 5.0, "%s de 5" % _dec(float(k["rating"])), Color("ff8fb8")])
+		bars.append(["Camareros", float((k["staff"] as Array).size()) / float(Cafe.staff_max(k)), "%d / %d" % [(k["staff"] as Array).size(), Cafe.staff_max(k)], Color("7ed58a")])
+		enter = func() -> void: app.show_cafe(uid)
+		up = enter
+		up_text = fmt(Cafe.upgrade_cost(k)) if Cafe.upgrade_cost(k) >= 0 else "nivel máximo"
+		up_block = Cafe.upgrade_block(company, k) if Cafe.upgrade_cost(k) >= 0 else ""
 	elif b.has("port"):
 		var hb: Dictionary = Harbor.boat(b)
 		sub = "Nivel %d · %s" % [int(b["port"]["level"]), str(hb["name"]) if not hb.is_empty() else "sin barco"]
@@ -742,6 +795,11 @@ func _open_info(b: Dictionary) -> void:
 	elif b.has("recycle"):
 		parts.append(["Cómo funciona", "Un camión recoge gratis la basura de tus fábricas. La clasificas en la cinta (o la clasifica un trabajador) y vendes el material recuperado."])
 		parts.append(["Nivel 5", "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."])
+	elif b.has("cafe"):
+		parts.append(["Cómo funciona", "Los clientes hacen cola solos. Atiéndelos tú en un turno (cobras propinas) o contrata camareros para que sirvan mientras no estás."])
+		parts.append(["Ingredientes", "Con tu fábrica de Alimentación, la leche y el zumo te cuestan un 60 % menos. Con la de Golosinas, los toppings y los granizados."])
+		if int(b["cafe"]["level"]) < Cafe.MAX_LEVEL:
+			parts.append(["Siguiente nivel · %s" % Cafe.cfg()["levels"][int(b["cafe"]["level"])]["name"], str(Cafe.cfg()["levels"][int(b["cafe"]["level"])]["text"])])
 	elif b.has("port"):
 		parts.append(["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."])
 		parts.append(["Del barco al tren", "Con la terminal a nivel 3, cada barco trae además contenedores de otras empresas. Pásalos con la grúa a la fila «Al tren» y cobras cuando el tren los entrega."])

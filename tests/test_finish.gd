@@ -83,7 +83,7 @@ func _ready() -> void:
 		await shot("C4_fin_" + t)
 		check(int(f["finished"][1]) == 6 and int(f["finished"][3]) == 3, "%s: unidades con acabado (%s)" % [t, str(f["finished"])])
 		check(c.pack_order(f, 0) and c.finish_extra(f, f["orders"][0]) > 0, "%s: el pedido cobra el extra" % t)
-		app.show_factory(int(b["uid"]), "orders")
+		app.show_orders(int(b["uid"]))
 		await wait(0.7)
 		check(find("Finished") != null, "%s: el pedido enseña el extra" % t)
 		await shot("C5_pedidos_" + t)

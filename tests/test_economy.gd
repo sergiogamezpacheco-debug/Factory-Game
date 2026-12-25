@@ -543,6 +543,7 @@ func _initialize() -> void:
 	var dg: Dictionary = JSON.parse_string(JSON.stringify(cg.to_dict()))
 	check(int(Company.from_dict(dg).goals["ach"]["halcon"]) == 1, "los logros se guardan")
 
+	_cafe_and_orders()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -551,3 +552,66 @@ func check(ok: bool, name: String) -> void:
 	print(("OK    " if ok else "FALLO ") + name)
 	if not ok:
 		failures += 1
+
+
+func _cafe_and_orders() -> void:
+	# Cafetería
+	var cc := Company.new()
+	cc.coins = 20000
+	cc.level = 12
+	cc.unlock_all = true
+	var cpl: Array = cc.free_plots_for("cafeteria")
+	check(not cpl.is_empty() and cpl.all(func(p: Dictionary) -> bool: return str(p["kind"]) == "pequena"), "la cafetería solo va en parcelas pequeñas")
+	var cb: Dictionary = cc.place("cafeteria", cc.plot_rect(cpl[0]).position, 0)
+	var ck: Dictionary = cb["cafe"]
+	check(Cafe.menu(1) == ["donut", "coffee"] and Cafe.menu(4).size() == 5, "la carta crece con el nivel")
+	ck["queue"] = 0.0
+	Cafe.tick(cc, 120.0)
+	check(Cafe.waiting(ck) >= 4, "llegan clientes solos (%d)" % Cafe.waiting(ck))
+	Cafe.tick(cc, 99999.0)
+	check(Cafe.waiting(ck) == Cafe.queue_cap(ck), "la cola tiene tope")
+	var cc0: int = cc.coins
+	var cr0: float = float(ck["rating"])
+	var cres: Dictionary = Cafe.finish_shift(cc, ck, 8, 1, [{"id": "donut", "q": 1.0}, {"id": "coffee", "q": 1.0}], 12, 1.0)
+	check(int(cres["net"]) > 12 and cc.coins == cc0 + int(cres["net"]) and float(ck["rating"]) > cr0 and Cafe.waiting(ck) == 3, "turno: cobra, sube la valoración y vacía la cola")
+	check(Cafe.hire(cc, ck, "Ana") and Cafe.hire_block(cc, ck) != "" and Cafe.costs_per_min(cc) > 0.0, "un camarero a nivel 1, con sueldo")
+	ck["queue"] = 5.0
+	cc0 = cc.coins
+	for z: int in 40:
+		Cafe.tick(cc, 1.0)
+	check(cc.stat_value("cafe_served") > 8 and cc.coins > cc0, "el camarero sirve solo")
+	var free_cost: float = Cafe.ingredient_cost(cc, "coffee")
+	check(not cc.place("alimentacion", cc.plot_rect(cc.free_plots_for("alimentacion")[0]).position, 0).is_empty() and Cafe.ingredient_cost(cc, "coffee") < free_cost, "con Alimentación los ingredientes cuestan menos")
+	var cload: Company = Company.from_dict(JSON.parse_string(JSON.stringify(cc.to_dict())))
+	check(int(Cafe.building(cload)["cafe"]["level"]) == 1 and (Cafe.building(cload)["cafe"]["staff"] as Array).size() == 1, "la cafetería se guarda")
+	check(CafeShift.pour_penalty(0.42, 0.4) == 0.0 and CafeShift.slush_quality([[0, 0.5], [1, 0.5]], 0, 1) == 1.0 and CafeShift.slush_quality([[1, 0.5], [0, 0.5]], 0, 1) < 0.8, "calidad de café y granizado")
+	var sh := CafeShift.new(7, 5, 9)
+	for z: int in 4000:
+		sh.tick(0.1)
+	check(sh.done() and sh.lost == 9 and sh.stars() == 1, "sin atender, todos se van")
+	# Pedidos: siguiente paso, rechazo y resumen al volver
+	var cf: Dictionary = cc.factories()[0]["factory"]
+	var od: Dictionary = {"client": "Kiosco", "need": [3, 0, 0, 0, 0, 0, 0, 0], "unit_price": 7.0, "xp": 20, "packed": false}
+	cf["orders"] = [od]
+	cf["products"] = [0, 0, 0, 0, 0, 0, 0, 0]
+	cf["stock"] = 0
+	cf["incoming"] = 0
+	cf["transit"] = []
+	var steps: Array[String] = [cc.order_step(cf, od)]
+	cf["incoming"] = 5
+	steps.append(cc.order_step(cf, od))
+	cf["stock"] = 5
+	steps.append(cc.order_step(cf, od))
+	cf["products"][0] = 3
+	steps.append(cc.order_step(cf, od))
+	check(cc.orders_to_do() == 1, "aviso en el menú: un pedido por empaquetar")
+	cc.pack_order(cf, 0)
+	steps.append(cc.order_step(cf, od))
+	check(steps == (["comprar", "recepcion", "fabricar", "empaquetar", "listo"] as Array[String]), "siguiente paso de cada pedido (%s)" % str(steps))
+	check(not cc.reject_order(cf, od), "un pedido preparado no se rechaza")
+	od["packed"] = false
+	cf["order_timer"] = 9999.0
+	check(cc.reject_order(cf, od) and (cf["orders"] as Array).is_empty() and cc.next_order_in(cf) > 10.0, "rechazar deja hueco y el siguiente tarda")
+	var sv: Dictionary = cc.to_dict()
+	sv["saved_at"] = float(sv["saved_at"]) - 3600.0
+	check(Company.from_dict(sv).away.has("coins") and cload.away.is_empty(), "resumen al volver tras una hora")

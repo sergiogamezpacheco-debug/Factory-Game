@@ -33,13 +33,88 @@ func build() -> void:
 
 func refresh() -> void:
 	if _coins != null:
-		_coins.text = fmt(company.coins)
+		_show_coins()
+		_update_badges()
 		_gems.text = str(company.gems)
 		_level.text = "NIVEL %d · %s" % [company.level, title()]
 		_xp.value = float(company.xp) / float(company.xp_needed())
 		Sfx.watch(company.level, company.coins)
 		if _dot != null:
 			_dot.visible = Goals.pending(company) > 0
+
+
+## El contador de monedas sube poco a poco y, al cobrar, las monedas vuelan hasta él.
+var _shown: int = -1
+var _fly_ms: int = -10000
+## De dónde salen las monedas (el sitio donde se ha cobrado).
+var coin_from := Vector2(360, 700)
+
+
+func _show_coins() -> void:
+	var to: int = company.coins
+	var from: int = _shown
+	_shown = to
+	if from < 0 or absi(to - from) < 5:
+		_coins.text = fmt(to)
+		return
+	var tw := _coins.create_tween()
+	tw.tween_method(func(v: float) -> void:
+		if _shown == to:
+			_coins.text = fmt(int(round(v))), float(from), float(to), 0.5)
+	if to - from >= 10 and Time.get_ticks_msec() - _fly_ms > 700:
+		_fly_ms = Time.get_ticks_msec()
+		_fly_coins(clampi(3 + (to - from) / 40, 4, 10))
+
+
+func _fly_coins(n: int) -> void:
+	var target: Vector2 = _coins.get_global_rect().position + Vector2(-24, 6)
+	for i: int in n:
+		var ic: Control = Kit.icon("coin", 40)
+		ic.z_index = 20
+		ui.add_child(ic)
+		ic.position = coin_from + Vector2(randf_range(-60, 60), randf_range(-40, 40))
+		ic.pivot_offset = Vector2(20, 20)
+		ic.scale = Vector2.ZERO
+		var tw := ic.create_tween()
+		tw.tween_property(ic, "scale", Vector2.ONE, 0.12).set_delay(i * 0.04).set_trans(Tween.TRANS_BACK)
+		tw.tween_property(ic, "position", target, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(ic.queue_free)
+	var chip := _coins.get_parent().get_parent() as Control
+	chip.pivot_offset = chip.size / 2.0
+	var pt := chip.create_tween()
+	pt.tween_interval(0.5)
+	pt.tween_property(chip, "scale", Vector2.ONE * 1.14, 0.08)
+	pt.tween_property(chip, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
+
+
+## Números rojos del menú de abajo.
+var _badges: Dictionary = {}
+
+
+func _update_badges() -> void:
+	if _badges.is_empty():
+		return
+	var n: Dictionary = {1: company.faults(), 2: company.orders_to_do()}
+	for i: int in n:
+		var b: Control = _badges[i]
+		b.visible = int(n[i]) > 0
+		b.set_meta("n", int(n[i]))
+		b.queue_redraw()
+
+
+func _badge() -> Control:
+	var b := Control.new()
+	b.custom_minimum_size = Vector2(34, 34)
+	b.size = Vector2(34, 34)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.visible = false
+	b.draw.connect(func() -> void:
+		b.draw_circle(Vector2(17, 17), 17, Color.WHITE)
+		b.draw_circle(Vector2(17, 17), 14.5, Kit.RED)
+		var t: String = str(mini(99, int(b.get_meta("n", 0))))
+		var w: float = Kit.font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		b.draw_string(Kit.font(), Vector2(17.0 - w / 2.0, 24), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE))
+	return b
 
 
 func title() -> String:
@@ -309,6 +384,11 @@ func nav(active: int) -> void:
 		cell.name = "Nav%d" % i
 		Kit.tappable(cell, _nav_pressed.bind(i))
 		row.add_child(cell)
+		if i in [1, 2]:
+			var bd: Control = _badge()
+			bd.name = "Badge%d" % i
+			Kit.place(ui, bd, Vector2(144.0 * i + 92.0, screen_h() - 110.0))
+			_badges[i] = bd
 
 
 func _nav_pressed(i: int) -> void:
@@ -317,7 +397,10 @@ func _nav_pressed(i: int) -> void:
 			app.show_map()
 		1, 2:
 			if company.has_factory():
-				app.show_factory(app.factory_uid, "orders" if i == 2 else "")
+				if i == 2:
+					app.show_orders()
+				else:
+					app.show_factory(app.factory_uid)
 			else:
 				toast("Primero coloca una fábrica con CONSTRUIR, en el mapa")
 		3:

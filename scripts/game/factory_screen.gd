@@ -132,8 +132,8 @@ func build() -> void:
 	Kit.place(ui, head, Vector2(14, 120))
 	season_chip(str(company.ftype(f)["season"]), Vector2(14, 176))
 	nav(1)
-	if open_panel == "orders":
-		open_orders.call_deferred()
+	if open_panel == "partners":
+		open_partners.call_deferred()
 	elif open_panel == "upgrade":
 		open_upgrade.call_deferred()
 	elif open_panel.begins_with("section:") or open_panel.begins_with("fault:"):
@@ -842,12 +842,12 @@ func _layout_cards() -> void:
 
 
 # ---------------------------------------------------------------- ventanas
-func _minigame_for(s: String) -> Script:
+static func _minigame_for(s: String, c: Company, fc: Dictionary) -> Script:
 	match s:
 		"recepcion":
 			return ReceptionScreen
 		"produccion":
-			return FillingScreen if str(company.ftype(f)["production"]) == "filling" else CraftScreen
+			return FillingScreen if str(c.ftype(fc)["production"]) == "filling" else CraftScreen
 		"acabado":
 			return FinishScreen
 		"empaquetado":
@@ -858,14 +858,21 @@ func _minigame_for(s: String) -> Script:
 
 ## Abre el puesto. En Producción, `kind` es el producto elegido; sin elegir, lo que más falta.
 func play_section(s: String, kind: int = -1) -> void:
+	launch(app, company, uid, s, kind)
+
+
+## Lo mismo sin pasar por la pantalla de la fábrica (desde PEDIDOS).
+static func launch(to: App, c: Company, at_uid: int, s: String, kind: int = -1) -> void:
+	var fc: Dictionary = c.factory_by_uid(at_uid)["factory"]
+	var t: String = str(fc["type"])
 	if s != "produccion":
-		app.show_minigame(_minigame_for(s), uid)
+		to.show_minigame(_minigame_for(s, c, fc), at_uid)
 		return
 	if kind < 0:
-		kind = company.needed_kind(f, [], Perks.kinds(f))
-		if kind >= 0 and SpecialScreen.game_of(ptype(), kind) == "":
+		kind = c.needed_kind(fc, [], Perks.kinds(fc))
+		if kind >= 0 and SpecialScreen.game_of(t, kind) == "":
 			kind = -1
-	app.show_minigame(SpecialScreen if kind >= 0 and SpecialScreen.game_of(ptype(), kind) != "" else _minigame_for(s), uid, kind)
+	to.show_minigame(SpecialScreen if kind >= 0 and SpecialScreen.game_of(t, kind) != "" else _minigame_for(s, c, fc), at_uid, kind)
 
 
 func open_section(s: String) -> void:
@@ -1125,75 +1132,9 @@ func open_agency(s: String, i: int) -> void:
 		col.add_child(p)
 
 
+## Los pedidos de esta fábrica se ven en la pestaña PEDIDOS.
 func open_orders() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Pedidos · %s" % company.ftype(f)["name"])
-	col.add_child(Kit.text("Logística: %s · temporada ×%.1f" % [company.logistics(f)["name"], company.season_mult(f)], 18, Color("5a648c")))
-	var orders: Array = f["orders"]
-	if orders.is_empty():
-		col.add_child(Kit.text("Sin pedidos ahora. Llegan más con el tiempo.", 22, Kit.NAVY))
-	for o: Dictionary in orders:
-		var p := Kit.panel(Kit.WHITE, 16, 4, 10, Kit.GREEN if bool(o["packed"]) else Color("d0d7e6"), 3)
-		var c := Kit.vbox(2)
-		var h := Kit.hbox(10)
-		var cl := Kit.text(str(o["client"]), 22, Kit.NAVY)
-		cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		h.add_child(cl)
-		h.add_child(Kit.text("≈ %d monedas" % company.order_value(f, o), 20, Color("d97a00")))
-		c.add_child(h)
-		var needs := Kit.hbox(6)
-		needs.alignment = BoxContainer.ALIGNMENT_BEGIN
-		for k: int in (o["need"] as Array).size():
-			var q: int = int(o["need"][k])
-			if q > 0:
-				needs.add_child(Kit.thumb(product_model(k), 40))
-				needs.add_child(Kit.text("×%d" % q, 20, Kit.NAVY))
-		needs.add_child(Kit.text("  ✔ Preparado" if bool(o["packed"]) else "", 18, Color("2a8a3a")))
-		c.add_child(needs)
-		if company.rush_left(o) > 0.0:
-			c.add_child(_rush_label(o))
-		if int(o.get("finished", 0)) > 0:
-			var fl := Kit.text("★ %d con acabado · +%d monedas" % [int(o["finished"]), company.finish_extra(f, o)], 18, Color("b8337f"))
-			fl.name = "Finished"
-			c.add_child(fl)
-		if bool(o.get("export", false)):
-			c.add_child(Kit.text("EXPORTACIÓN · sale en barco desde el puerto", 17, Color("1d6fb8")))
-		elif bool(o.get("rail", false)):
-			c.add_child(Kit.text("%s · sale en tren desde la terminal" % ("INTERNACIONAL" if bool(o.get("intl", false)) else "NACIONAL"), 17, Color("8a5a2b")))
-		elif bool(o.get("partial", false)):
-			c.add_child(Kit.text("ENVÍO PARCIAL · el resto del pedido sigue abierto", 17, Color("c9741f")))
-		p.add_child(c)
-		col.add_child(p)
-	for s: Dictionary in f["shipments"]:
-		col.add_child(Kit.text("Camión hacia %s · llega en %d s" % [s["client"], maxi(0, int(float(s["eta"]) - company.now()))], 20, Kit.NAVY))
-	var row := Kit.hbox(12)
-	var partners := Kit.button("PROVEEDOR Y LOGÍSTICA", Kit.BLUE, 18, 300, 60)
-	partners.name = "Partners"
-	partners.pressed.connect(open_partners)
-	row.add_child(partners)
-	if not company.port().is_empty():
-		var port_b := Kit.button("PUERTO", Color("1d6fb8"), 18, 140, 60)
-		port_b.name = "GoPort"
-		port_b.pressed.connect(func() -> void: app.show_port(int(company.port()["uid"])))
-		row.add_child(port_b)
-	col.add_child(row)
-
-
-## Cuenta atrás de la prima por rapidez.
-func _rush_label(o: Dictionary) -> Label:
-	var l := Kit.text("", 18, Color("1f8f4e"))
-	l.name = "Rush"
-	var upd := func() -> void:
-		var left: float = company.rush_left(o)
-		l.text = "+%d %% si sale antes de %s" % [int(float(Catalog.data()["rush"]["bonus"]) * 100.0), Plant.clock(left)] if left > 0.0 else "Sin prima, pero se cobra entero"
-	upd.call()
-	var tm := Timer.new()
-	tm.wait_time = 0.5
-	tm.autostart = true
-	tm.timeout.connect(upd)
-	l.add_child(tm)
-	return l
+	app.show_orders(uid)
 
 
 func open_partners() -> void:

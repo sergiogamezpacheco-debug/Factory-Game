@@ -125,6 +125,8 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 			for y: float in [0.9, 2.1]:
 				slab(n, Vector3(w - 0.9, 0.5, 0.06), Vector3(0, y, d / 2.0 - 0.38), Color("a8e4ff"))
 			slab(n, Vector3(w - 0.4, 0.2, d - 0.6), Vector3(0, 3.0, 0), Color("ff9f1c"))
+		"cafeteria":
+			CafeArt.building(n, Vector2(w, d), 3)
 		"reciclaje":
 			slab(n, Vector3(w - 0.4, 2.0, d - 1.4), Vector3(0, 0, -0.4), Color("3fcf5e"))
 			slab(n, Vector3(w - 0.2, 0.2, d - 1.2), Vector3(0, 2.0, -0.4), Color("25934a"))

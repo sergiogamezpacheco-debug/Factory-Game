@@ -14,6 +14,7 @@ const DAILY: Array = [
 	["export", "exports", 1, "Exporta un pedido por barco", "port"],
 	["repair", "repairs", 1, "Repara una avería", "faults"],
 	["recycle", "recycled", 20, "Recicla %d residuos", "recycle"],
+	["cafe", "cafe_served", 15, "Atiende a %d clientes en la cafetería", "cafe"],
 ]
 
 ## Temas semanales: [nombre, [[estadística, objetivo, texto], ...]]
@@ -37,6 +38,7 @@ const ACH: Array = [
 	["comercial", "Comercial estrella", "coins_sales", [10000, 100000, 1000000], "Monedas ganadas con ventas", false],
 	["arquitecto", "Arquitecto", "upgrades", [5, 25, 60], "Mejoras hechas", false],
 	["verde", "Verde de verdad", "recycled", [100, 1000, 10000], "Residuos reciclados", false],
+	["barista", "Maestro barista", "cafe_served", [50, 500, 5000], "Clientes atendidos en la cafetería", false],
 	["noctambulo", "Noctámbulo", "night_play", [1], "Juega a las 3 de la madrugada", true],
 	["marinero", "Marinero", "boat_departures", [50], "Barcos que han zarpado", true],
 ]
@@ -81,6 +83,8 @@ static func _available(c: Company, need: String) -> bool:
 			return not c.port().is_empty()
 		"faults":
 			return Plant.faults_on(c)
+		"cafe":
+			return not Cafe.building(c).is_empty()
 		"recycle":
 			return not Recycle.plant_building(c).is_empty()
 	return true

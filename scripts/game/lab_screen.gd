@@ -34,6 +34,8 @@ static func script_for(id: String) -> Script:
 			return DockingScreen
 		"crane":
 			return CraneScreen
+		"cafe":
+			return CafeShiftScreen
 		"recycle":
 			return RecycleSortScreen
 		"switch":
@@ -53,6 +55,7 @@ static func script_for(id: String) -> Script:
 func games(t: String) -> Array:
 	if t == "puerto":
 		return [
+			["Cafetería", "Turno en la barra", "Rosquillas con topping, cafés, bebidas, batidos y granizados según la comanda.", "donut", "cafe"],
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
 			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],
@@ -96,7 +99,7 @@ func build() -> void:
 			app.show_lab())
 		tabs.add_child(tb)
 	col.add_child(tabs)
-	col.add_child(Kit.text("Práctica · %s" % ("puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
+	col.add_child(Kit.text("Práctica · %s" % ("cafetería, puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	var list := Kit.vbox(12)
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)

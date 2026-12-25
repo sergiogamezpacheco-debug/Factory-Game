@@ -85,6 +85,8 @@ func _process(delta: float) -> void:
 func _look_key(bd: Dictionary) -> String:
 	if bd.has("factory"):
 		return "%d%s%s%d" % [int(bd["factory"]["level"]), str(Plant.building(bd["factory"])), str(bd["factory"].get("annex", {})), parked_cars(bd["factory"])]
+	if bd.has("cafe"):
+		return str(int(bd["cafe"]["level"]))
 	if bd.has("rail"):
 		return "%d%s" % [int(bd["rail"]["level"]), str(Railway.building(bd["rail"]))]
 	return ""
@@ -146,6 +148,9 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 				for x: float in [-6.0, 6.0]:
 					Build.slab(n, Vector3(0.3, 6.0, 0.3), Vector3(x, 0, 0.5), Color("ffc928"))
 					Kit.box3(n, Vector3(5.0, 0.25, 0.3), Vector3(x - 1.5, 6.0, 0.5), Color("ffc928"))
+		"cafeteria":
+			CafeArt.building(n, wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1)
+			n.set_meta("wd", wd)
 		"logistica":
 			SiteArt.logistics(n, wd)
 		_:

@@ -106,8 +106,12 @@ func _ready() -> void:
 		var fsc: FactoryScreen = app.screen
 		await shot("81_fabrica_%s" % tn)
 		fsc.open_orders()
-		await wait(0.4)
+		await wait(0.8)
+		check(app.screen is OrdersScreen, "VER PEDIDOS abre la pestaña de pedidos")
 		await shot("82_pedidos_%s" % tn)
+		app.show_factory(int(fb["uid"]))
+		await wait(0.8)
+		fsc = app.screen
 		fsc.open_section("produccion")
 		await wait(0.4)
 		check(find("Products") != null, "Producción enseña los productos")
