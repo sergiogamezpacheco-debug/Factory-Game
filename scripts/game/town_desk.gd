@@ -293,6 +293,8 @@ func premiere() -> void:
 	var lv: int = int(e["level"])
 	var id: String = str(b["kind"])
 	_look_at(b, 20.0, Vector3(3.0, 0, 4.5))
+	# La ficha de obras se cierra en este mismo instante y volvería a enseñar las burbujas
+	get_tree().create_timer(0.05).timeout.connect(func() -> void: ms.world.life.bubbles(false))
 	var o := ColorRect.new()
 	o.name = "Modal"
 	o.add_to_group("modal")

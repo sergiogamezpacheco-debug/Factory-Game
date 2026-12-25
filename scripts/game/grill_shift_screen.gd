@@ -25,6 +25,7 @@ var last_x: float = 0.0
 var falling: Node3D
 var fall_id: String = ""
 var swing_t: float = 0.0
+var swing_v: float = 1.0
 var people: Array[Node3D] = []
 var _round_shown: int = -1
 var _paid: bool = false
@@ -387,7 +388,7 @@ func process_game(delta: float) -> void:
 			_turn(i, true)
 	elif phase == "build" and falling != null:
 		swing_t += delta
-		falling.position.x = PLATE.x - cos(swing_t * (2.6 + job.layer_i * 0.25)) * 1.6
+		falling.position.x = PLATE.x - cos(swing_t * swing_v * (2.6 + job.layer_i * 0.25)) * 1.6
 	over.queue_redraw()
 
 

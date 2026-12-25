@@ -167,10 +167,18 @@ func _grill() -> void:
 		return
 	var shots: Dictionary = {}
 	var guard: int = 0
-	while not s.finished and guard < 4000:
+	# Con pocos fotogramas por segundo el dedo automático llega tarde: todo más despacio
+	s.swing_v = 0.3
+	s.time_left = 600.0
+	var slow: int = -1
+	while not s.finished and guard < 20000:
 		guard += 1
 		await frames(1)
 		if s.phase == "grill":
+			if slow != s.job.round_i:
+				slow = s.job.round_i
+				for p: Dictionary in s.job.patties:
+					p["v"] = float(p["v"]) * 0.4
 			for i: int in s.job.patties.size():
 				if s.phase == "grill" and not bool(s.job.patties[i]["out"]) and float(s.job.patties[i]["t"]) > 0.66:
 					if not shots.has("a"):
