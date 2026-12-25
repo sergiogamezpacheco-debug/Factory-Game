@@ -205,4 +205,17 @@ b, a = butter(2, [300 / (SR / 2), 1400 / (SR / 2)], btype="band")
 liq = lfilter(b, a, liq) * (0.7 + 0.3 * np.sin(2 * np.pi * 6 * np.arange(nl) / SR))
 liq[: int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR)); liq[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))
 save_ogg("sfx_pour", np.tile(liq, 2) * 0.6, None, 5)
+# Murmullo de cafetería: voces filtradas que suben y bajan, tazas y algún vapor de la máquina
+nc = 14 * SR; r = np.random.default_rng(12); tc = np.arange(nc) / SR
+cafe = np.zeros(nc)
+for v in range(9):
+    f0 = r.uniform(160, 420); bb, aa = butter(2, [f0 / (SR / 2), f0 * 3.2 / (SR / 2)], btype="band")
+    syll = np.interp(tc, np.arange(0, 14.2, .14), np.clip(r.normal(.35, .4, len(np.arange(0, 14.2, .14))), 0, 1))
+    talk = np.interp(tc, np.linspace(0, 14, 9), r.uniform(.1, 1, 9))
+    cafe += lfilter(bb, aa, r.standard_normal(nc)) * syll * talk * .5
+for k in range(12):
+    c = marimba(hz(["E7", "G7", "B7"][k % 3]), .35, .12); at = int(r.uniform(0, 13) * SR); cafe[at:at + len(c)] += c[: nc - at]
+fade = int(.6 * SR); w = np.linspace(0, 1, fade)
+cafe[:fade] = cafe[:fade] * w + cafe[-fade:] * (1 - w)
+save_ogg("amb_cafe", cafe[:-fade] / np.abs(cafe).max() * .7, None, 3)
 print("audio ok:", sorted(os.listdir(OUT)))

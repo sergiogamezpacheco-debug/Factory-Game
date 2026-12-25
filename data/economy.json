@@ -533,6 +533,137 @@
    ],
    "color": "2f74d8",
    "desc": "Disponible en el nivel 30."
+  },
+  {
+   "id": "floristeria",
+   "name": "Flores",
+   "level": 3,
+   "cost": 1100,
+   "size": [
+    4,
+    3
+   ],
+   "color": "3fae6a",
+   "season": "flowers",
+   "desc": "Rotación baja. Hay que regar y cuidar cada planta. Margen alto. Picos en San Valentín, comuniones y bodas.",
+   "attrs": {
+    "Rotación": 0.45,
+    "Velocidad": 0.4,
+    "Demanda": 0.6,
+    "Margen": 0.8
+   },
+   "process_seconds": 10.0,
+   "order_every": 65,
+   "order_size": [
+    5,
+    10
+   ],
+   "base_price": 10.5,
+   "upgrade_factor": 1.3,
+   "products": [
+    {
+     "id": "rosal",
+     "name": "Rosal",
+     "model": "pot_rosa",
+     "color": "e8304f",
+     "care": "fragil"
+    },
+    {
+     "id": "tulipanes",
+     "name": "Tulipanes",
+     "model": "pot_tulipan",
+     "color": "ffb01f",
+     "care": "fragil"
+    },
+    {
+     "id": "girasoles",
+     "name": "Girasoles",
+     "model": "pot_girasol",
+     "color": "ffc81f"
+    },
+    {
+     "id": "margaritas",
+     "name": "Margaritas",
+     "model": "pot_margarita",
+     "color": "fffdf6"
+    },
+    {
+     "id": "ramo_rosas",
+     "name": "Ramo de rosas",
+     "model": "p_rosas",
+     "color": "e8304f",
+     "level": 2,
+     "game": "bouquet",
+     "care": "fragil"
+    },
+    {
+     "id": "ramo_campo",
+     "name": "Ramo de campo",
+     "model": "p_margaritas",
+     "color": "7fc4e8",
+     "level": 2,
+     "game": "bouquet",
+     "care": "fragil"
+    },
+    {
+     "id": "ramo_novia",
+     "name": "Ramo de novia",
+     "model": "p_novia",
+     "color": "ffffff",
+     "level": 4,
+     "game": "bouquet",
+     "care": "fragil"
+    },
+    {
+     "id": "centro",
+     "name": "Centro de mesa",
+     "model": "p_centro",
+     "color": "ff8ad0",
+     "level": 4,
+     "game": "bouquet",
+     "care": "fragil"
+    }
+   ],
+   "big_item": {
+    "name": "Caja de plantas",
+    "model": "box"
+   },
+   "production": "garden",
+   "suppliers": [
+    {
+     "id": "semillero",
+     "name": "Semillero del Valle",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 5.4,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0.08
+    },
+    {
+     "id": "viveros",
+     "name": "Viveros Guadalhorce",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 7.0,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0.04
+    },
+    {
+     "id": "holanda",
+     "name": "Flores de Holanda",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 9.4,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0.01
+    }
+   ]
   }
  ],
  "infra": [
@@ -778,6 +909,13 @@
    "Hipermercados Llano",
    "Central de Compras Sur",
    "Logística Meseta"
+  ],
+  "flowers": [
+   "Lola Eventos",
+   "Hotel Miramar",
+   "Mercado de las Flores",
+   "Restaurante La Plaza",
+   "Ayuntamiento"
   ]
  },
  "worker": {
@@ -793,14 +931,77 @@
    "Irene",
    "Raúl",
    "Nuria",
-   "Diego"
+   "Diego",
+   "Carla",
+   "Hugo",
+   "Elena",
+   "Iván",
+   "Rocío",
+   "Omar",
+   "Noelia",
+   "Pablo"
   ],
   "hire_base": 120,
   "salary_base": 1.5,
   "recepcion_seconds": 4.0,
   "empaquetado_seconds": 20.0,
   "expedicion_seconds": 12.0,
-  "acabado_seconds": 5.0
+  "acabado_seconds": 5.0,
+  "specs": {
+   "rapido": {
+    "name": "Rápido",
+    "text": "+0,15 de velocidad",
+    "speed": 0.15,
+    "salary": 0.2
+   },
+   "preciso": {
+    "name": "Preciso",
+    "text": "+5 puntos de precisión",
+    "precision": 0.05,
+    "salary": 0.2
+   },
+   "manitas": {
+    "name": "Manitas",
+    "text": "Su sección se desgasta un 40 % menos",
+    "salary": 0.4
+   },
+   "jefe": {
+    "name": "Jefe de línea",
+    "text": "En Producción, sigue tu plan: qué fabricar y cuánto guardar",
+    "salary": 0.9
+   },
+   "comprador": {
+    "name": "Comprador",
+    "text": "En Recepción, compra mercancía solo cuando queda poca",
+    "salary": 0.9
+   },
+   "nocturno": {
+    "name": "Turno de noche",
+    "text": "+2 horas de trabajo con el juego cerrado",
+    "salary": 0.6
+   }
+  },
+  "levels": [
+   40,
+   110,
+   240,
+   480
+  ],
+  "offline_each": 0.5,
+  "offline_night": 2.0,
+  "offline_max": 8.0,
+  "women": [
+   "Ana",
+   "Marta",
+   "Lucía",
+   "Sara",
+   "Irene",
+   "Nuria",
+   "Carla",
+   "Elena",
+   "Rocío",
+   "Noelia"
+  ]
  },
  "upgrade_costs": [
   500,
@@ -831,23 +1032,35 @@
    "to": "01-06",
    "food": 1.0,
    "candy": 1.6,
-   "toys": 3.0
+   "toys": 3.0,
+   "flowers": 1.0
   },
   {
    "name": "Cuesta de enero",
    "from": "01-07",
-   "to": "02-10",
+   "to": "01-31",
    "food": 1.1,
    "candy": 0.8,
-   "toys": 0.5
+   "toys": 0.5,
+   "flowers": 0.7
+  },
+  {
+   "name": "San Valentín",
+   "from": "02-01",
+   "to": "02-14",
+   "food": 1.0,
+   "candy": 1.5,
+   "toys": 0.7,
+   "flowers": 3.0
   },
   {
    "name": "Carnaval",
-   "from": "02-11",
-   "to": "02-20",
+   "from": "02-15",
+   "to": "02-24",
    "food": 1.0,
    "candy": 1.5,
-   "toys": 1.2
+   "toys": 1.2,
+   "flowers": 1.0
   },
   {
    "name": "Semana Santa",
@@ -855,7 +1068,8 @@
    "to": "04-10",
    "food": 1.1,
    "candy": 1.8,
-   "toys": 1.0
+   "toys": 1.0,
+   "flowers": 1.4
   },
   {
    "name": "Día del Niño y comuniones",
@@ -863,7 +1077,8 @@
    "to": "05-31",
    "food": 1.0,
    "candy": 1.3,
-   "toys": 1.6
+   "toys": 1.6,
+   "flowers": 2.2
   },
   {
    "name": "Verano",
@@ -871,7 +1086,8 @@
    "to": "08-31",
    "food": 1.2,
    "candy": 1.3,
-   "toys": 0.8
+   "toys": 0.8,
+   "flowers": 1.6
   },
   {
    "name": "Vuelta al cole",
@@ -879,7 +1095,8 @@
    "to": "09-20",
    "food": 1.2,
    "candy": 1.1,
-   "toys": 0.9
+   "toys": 0.9,
+   "flowers": 0.9
   },
   {
    "name": "Halloween",
@@ -887,7 +1104,8 @@
    "to": "11-01",
    "food": 1.0,
    "candy": 2.5,
-   "toys": 1.2
+   "toys": 1.2,
+   "flowers": 2.0
   },
   {
    "name": "Black Friday",
@@ -895,7 +1113,8 @@
    "to": "11-30",
    "food": 1.0,
    "candy": 1.0,
-   "toys": 1.8
+   "toys": 1.8,
+   "flowers": 1.0
   },
   {
    "name": "Navidad",
@@ -903,12 +1122,14 @@
    "to": "12-31",
    "food": 1.2,
    "candy": 1.6,
-   "toys": 3.0
+   "toys": 3.0,
+   "flowers": 1.4
   }
  ],
  "weekend": {
   "candy": 1.15,
-  "toys": 1.15
+  "toys": 1.15,
+  "flowers": 1.25
  },
  "map": {
   "size": 48,
@@ -1942,6 +2163,18 @@
      "electronico": 60,
      "metal": 40
     }
+   },
+   "poda": {
+    "factory": "floristeria",
+    "name": "Restos de poda",
+    "color": "8b5a2b",
+    "fee": 0.8,
+    "mix": {
+     "organico": 35,
+     "carton": 30,
+     "plastico": 20,
+     "vidrio": 15
+    }
    }
   },
   "external": {
@@ -2214,6 +2447,84 @@
     "text": "Las secciones pueden automatizarse con robots",
     "fx": {}
    }
+  ],
+  "floristeria": [
+   {
+    "name": "Huerto",
+    "adds": "Bancales al aire libre y caseta",
+    "text": "Rosales, tulipanes, girasoles y margaritas",
+    "fx": {}
+   },
+   {
+    "name": "Huerto con riego",
+    "adds": "Depósito de agua y mesa de ramos",
+    "text": "Haces ramos de rosas y de campo. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Invernadero",
+    "adds": "Nave de cristal sobre los bancales",
+    "text": "Abre el puesto de Arreglo. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Invernadero de bodas",
+    "adds": "Arco de flores y taller de novias",
+    "text": "Ramos de novia y centros de mesa. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Invernadero climatizado",
+    "adds": "Ventiladores y calefacción",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Doble invernadero",
+    "adds": "Segunda nave de cristal",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Vivero",
+    "adds": "Tienda de plantas con exposición",
+    "text": "Las visitas dejan 8 monedas por minuto; 2 pedidos más a la vez",
+    "fx": {
+     "income_add": 8,
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Vivero ecológico",
+    "adds": "Paneles solares y compostador",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Jardín botánico",
+    "adds": "Cúpula de cristal con palmera",
+    "text": "Plantas de colección: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Vivero robotizado",
+    "adds": "Riego y poda con brazos",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
   ]
  },
  "annex_max_level": 3,
@@ -2370,6 +2681,56 @@
     "desc": "Prototipos y embalajes que venden más caro.",
     "fx": {
      "price_mult": 1.03
+    }
+   }
+  ],
+  "floristeria": [
+   {
+    "id": "semillas",
+    "name": "Almacén de tierra y semillas",
+    "level": 1,
+    "cost": 300,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Sacos de tierra, abono y bulbos en seco.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "camara",
+    "name": "Cámara de flor cortada",
+    "level": 2,
+    "cost": 900,
+    "look": "cold",
+    "text": "−20 % de cajas caducadas por nivel",
+    "desc": "Las flores aguantan frescas hasta que salen.",
+    "fx": {
+     "expired_mult": 0.8
+    }
+   },
+   {
+    "id": "lazos",
+    "name": "Taller de lazos y papel",
+    "level": 3,
+    "cost": 1300,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Papel, cintas y tarjetas hechas en casa.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "eventos",
+    "name": "Oficina de eventos",
+    "level": 4,
+    "cost": 1500,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Organiza bodas, comuniones y San Valentín.",
+    "fx": {
+     "orders_add": 1
     }
    }
   ]
@@ -2550,7 +2911,8 @@
   "units": {
    "alimentacion": 3,
    "golosinas": 10,
-   "jugueteria": 2
+   "jugueteria": 2,
+   "floristeria": 2
   }
  },
  "rush": {
@@ -2599,7 +2961,8 @@
      "liso"
     ]
    ],
-   "alimentacion": []
+   "alimentacion": [],
+   "floristeria": []
   }
  },
  "cafe": {
@@ -2863,5 +3226,262 @@
  },
  "orders": {
   "reject_wait": 60
+ },
+ "loyalty": {
+  "stars": [
+   5,
+   14,
+   30
+  ],
+  "bonus": 0.05,
+  "rep": [
+   0,
+   40,
+   100,
+   190,
+   320
+  ],
+  "rep_price": 0.02
+ },
+ "event_wait": 28800,
+ "events": [
+  {
+   "id": "navidad",
+   "name": "Taller de Navidad",
+   "type": "jugueteria",
+   "seasons": [
+    "Navidad",
+    "Reyes"
+   ],
+   "stat": "orders_jugueteria",
+   "target": 5,
+   "minutes": 25,
+   "rate": 2.0,
+   "price": 0.25,
+   "coins": 350,
+   "gems": 4,
+   "text": "Las cartas llegan a montones: el doble de pedidos de juguetes, un 25 % mejor pagados.",
+   "model": "xmas_tree"
+  },
+  {
+   "id": "halloween",
+   "name": "Noche de Halloween",
+   "type": "golosinas",
+   "seasons": [
+    "Halloween"
+   ],
+   "stat": "orders_golosinas",
+   "target": 5,
+   "minutes": 25,
+   "rate": 2.0,
+   "price": 0.25,
+   "coins": 350,
+   "gems": 4,
+   "text": "Truco o trato: el doble de pedidos de golosinas, un 25 % mejor pagados.",
+   "model": "pumpkin"
+  },
+  {
+   "id": "valentin",
+   "name": "San Valentín",
+   "type": "floristeria",
+   "seasons": [
+    "San Valentín"
+   ],
+   "stat": "orders_floristeria",
+   "target": 5,
+   "minutes": 25,
+   "rate": 2.0,
+   "price": 0.25,
+   "coins": 350,
+   "gems": 4,
+   "text": "Todo el mundo quiere un ramo: el doble de pedidos de flores, un 25 % mejor pagados.",
+   "model": "heart_arch"
+  },
+  {
+   "id": "madre",
+   "name": "Día de la Madre y comuniones",
+   "type": "floristeria",
+   "seasons": [
+    "Día del Niño y comuniones"
+   ],
+   "stat": "orders_floristeria",
+   "target": 4,
+   "minutes": 25,
+   "rate": 1.8,
+   "price": 0.2,
+   "coins": 300,
+   "gems": 3,
+   "text": "Ramos y centros de mesa para celebrar.",
+   "model": "p_centro"
+  },
+  {
+   "id": "bodas",
+   "name": "Temporada de bodas",
+   "type": "floristeria",
+   "seasons": [
+    "Verano"
+   ],
+   "stat": "orders_floristeria",
+   "target": 4,
+   "minutes": 25,
+   "rate": 1.8,
+   "price": 0.2,
+   "coins": 300,
+   "gems": 3,
+   "text": "Bodas todos los fines de semana.",
+   "model": "p_novia"
+  },
+  {
+   "id": "pascua",
+   "name": "Huevos y torrijas",
+   "type": "golosinas",
+   "seasons": [
+    "Semana Santa",
+    "Carnaval"
+   ],
+   "stat": "orders_golosinas",
+   "target": 4,
+   "minutes": 25,
+   "rate": 1.8,
+   "price": 0.2,
+   "coins": 300,
+   "gems": 3,
+   "text": "Chocolate y golosinas para la fiesta.",
+   "model": "p_huevo"
+  },
+  {
+   "id": "cole",
+   "name": "Vuelta al cole",
+   "type": "alimentacion",
+   "seasons": [
+    "Vuelta al cole"
+   ],
+   "stat": "orders_alimentacion",
+   "target": 6,
+   "minutes": 20,
+   "rate": 2.0,
+   "price": 0.2,
+   "coins": 300,
+   "gems": 3,
+   "text": "Los comedores escolares llenan la despensa.",
+   "model": "drink_leche"
+  },
+  {
+   "id": "ofertas",
+   "name": "Black Friday",
+   "type": "jugueteria",
+   "seasons": [
+    "Black Friday"
+   ],
+   "stat": "orders_jugueteria",
+   "target": 5,
+   "minutes": 20,
+   "rate": 2.0,
+   "price": 0.1,
+   "coins": 300,
+   "gems": 3,
+   "text": "Pedidos sin parar durante unos minutos.",
+   "model": "gift"
+  },
+  {
+   "id": "punta",
+   "name": "Hora punta en la cafetería",
+   "type": "cafeteria",
+   "seasons": [],
+   "stat": "cafe_served",
+   "target": 18,
+   "minutes": 15,
+   "rate": 3.0,
+   "price": 0.0,
+   "coins": 250,
+   "gems": 2,
+   "text": "Llega el triple de gente a la barra.",
+   "model": "donut"
+  },
+  {
+   "id": "gigante",
+   "name": "Pedidos relámpago",
+   "type": "alimentacion",
+   "seasons": [],
+   "stat": "orders_alimentacion",
+   "target": 5,
+   "minutes": 20,
+   "rate": 1.8,
+   "price": 0.1,
+   "coins": 250,
+   "gems": 2,
+   "text": "El supermercado repone estanterías.",
+   "model": "drink_zumo"
+  }
+ ],
+ "flower_events": [
+  {
+   "name": "Boda",
+   "chance": 0.12,
+   "seasons": [
+    "Verano",
+    "Día del Niño y comuniones"
+   ],
+   "kinds": [
+    6,
+    7,
+    4
+   ],
+   "price": 0.35,
+   "who": [
+    "Boda de Marta y Luis",
+    "Boda de Sara e Iván",
+    "Boda de Noa y Clara",
+    "Boda de Pablo y Eva"
+   ]
+  },
+  {
+   "name": "San Valentín",
+   "chance": 0.0,
+   "seasons": [
+    "San Valentín"
+   ],
+   "kinds": [
+    4,
+    6,
+    0
+   ],
+   "price": 0.3,
+   "who": [
+    "Enamorados del barrio",
+    "Cena de San Valentín",
+    "Hotel Miramar"
+   ]
+  },
+  {
+   "name": "Fiesta",
+   "chance": 0.12,
+   "seasons": [
+    "Navidad",
+    "Halloween"
+   ],
+   "kinds": [
+    7,
+    5,
+    2
+   ],
+   "price": 0.25,
+   "who": [
+    "Cumpleaños de Irene",
+    "Aniversario de los García",
+    "Inauguración del teatro"
+   ]
+  }
+ ],
+ "garden": {
+  "time": 110,
+  "pots": 6,
+  "per_pot": 3
+ },
+ "bouquet": {
+  "time": 110
+ },
+ "arrange": {
+  "leaves": 7
  }
 }

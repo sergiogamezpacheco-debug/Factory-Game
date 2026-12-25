@@ -83,6 +83,10 @@ var tutorial: int = 0
 var stats: Dictionary = {}
 ## Estado de misiones diarias, semanales y logros cobrados (ver Goals).
 var goals: Dictionary = {}
+## Puntos con cada cliente (Loyalty), evento corto en marcha (Events) y récords de minijuegos (Records).
+var loyal: Dictionary = {}
+var event: Dictionary = {}
+var records: Dictionary = {}
 
 
 func stat(key: String, n: int = 1) -> void:
@@ -180,7 +184,7 @@ func zone(id: String) -> Dictionary:
 
 
 func zone_open(id: String) -> bool:
-	return unlock_all or level >= int(zone(id).get("level", 1))
+	return unlock_all or level >= Loyalty.zone_level(self, int(zone(id).get("level", 1)))
 
 
 ## El edificio cabe en la parcela (las parcelas especiales solo admiten su instalación).
@@ -681,16 +685,11 @@ func upgrade(f: Dictionary) -> bool:
 
 
 # ---------------------------------------------------------------- trabajadores
-func candidates(n: int = 3) -> Array[Dictionary]:
-	var w: Dictionary = Catalog.data()["worker"]
-	var names: Array = w["names"]
+## Candidatos de la agencia. En Producción y Recepción siempre hay uno que sabe llevarlas solo.
+func candidates(n: int = 3, section: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i: int in n:
-		var speed: float = snappedf(rng.randf_range(0.7, 1.35), 0.05)
-		var precision: float = snappedf(rng.randf_range(0.7, 0.98), 0.01)
-		var quality: float = (speed - 0.7) / 0.65 * 0.6 + (precision - 0.7) / 0.28 * 0.4
-		out.append({"name": names[rng.randi_range(0, names.size() - 1)], "speed": speed, "precision": precision,
-				"salary": snappedf(float(w["salary_base"]) + quality * 2.0, 0.1), "hire": int(float(w["hire_base"]) + quality * 120.0)})
+		out.append(Staff.candidate(rng, {"produccion": "jefe", "recepcion": "comprador"}.get(section, "") if i == n - 1 else ""))
 	return out
 
 
@@ -1072,7 +1071,7 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 			var prime: int = int(round(value * float(Catalog.data()["rush"]["bonus"]))) if rush_left(o) > 0.0 else 0
 			last_rush += prime
 			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": value + prime,
-					"eta": now() + float(logistics(f)["time"]), "from": now(), "xp": int(o["xp"]), "bonus": stars * 0.03})
+					"eta": now() + float(logistics(f)["time"]), "from": now(), "xp": int(o["xp"]), "bonus": stars * 0.03, "rush": prime > 0})
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
 	if sent > 0:
@@ -1109,7 +1108,7 @@ func _reward(stars: int, lines: Array) -> Dictionary:
 
 # ---------------------------------------------------------------- pedidos y demanda
 func season_mult(f: Dictionary) -> float:
-	return Seasons.multiplier(str(ftype(f)["season"]), now())
+	return Seasons.multiplier(str(ftype(f)["season"]), now()) * Events.rate(self, str(f["type"]))
 
 
 func new_order(f: Dictionary, export: bool = false) -> Dictionary:
@@ -1127,11 +1126,29 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 	var kinds: int = 1 if total <= 4 else (2 if total <= 10 else 3)
 	var picks: Array[int] = Perks.kinds(f)
 	picks.shuffle()
+	var client: String = Loyalty.pick(self, clients)
+	var party: Dictionary = {} if export else _flower_event(f)
+	if not party.is_empty():
+		client = str((party["who"] as Array)[rng.randi_range(0, (party["who"] as Array).size() - 1)])
+		var chosen: Array[int] = []
+		for k: Variant in party["kinds"]:
+			if picks.has(int(k)):
+				chosen.append(int(k))
+		if chosen.is_empty():
+			party = {}
+		else:
+			picks = chosen
+			kinds = mini(kinds, picks.size())
+	var st: int = Loyalty.stars(self, client)
+	total = int(round(total * (1.0 + 0.08 * st)))
 	for n: int in total:
 		need[picks[n % kinds]] += 1
 	var sat: float = float(saturation.get(str(f["type"]), 0.0))
 	var price: float = float(t["base_price"]) * (1.0 + (mult - 1.0) * 0.3) * (1.0 - sat * 0.4) * rng.randf_range(0.95, 1.1) * Perks.mult(f, "price_mult")
-	var o: Dictionary = {"client": clients[rng.randi_range(0, clients.size() - 1)], "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
+	price *= (1.0 + Loyalty.price_bonus(self, client)) * Loyalty.rep_price(self) * Events.price(self, str(f["type"])) * (1.0 + float(party.get("price", 0.0)))
+	var o: Dictionary = {"client": client, "need": need, "unit_price": price, "xp": 10 + total, "packed": false}
+	if not party.is_empty():
+		o["event"] = party["name"]
 	if export:
 		var boat: Dictionary = Harbor.boat(port())
 		o["export"] = true
@@ -1141,6 +1158,17 @@ func new_order(f: Dictionary, export: bool = false) -> Dictionary:
 		var ru: Dictionary = Catalog.data()["rush"]
 		o["rush"] = now() + float(ru["base"]) + float(ru["per_unit"]) * total
 	return o
+
+
+## Encargo de flores para una celebración: bodas todo el año, más en su temporada; San Valentín en febrero.
+func _flower_event(f: Dictionary) -> Dictionary:
+	if str(f["type"]) != "floristeria":
+		return {}
+	var season: String = Seasons.name_at(now())
+	for e: Dictionary in Catalog.data()["flower_events"]:
+		if rng.randf() < (0.45 if (e["seasons"] as Array).has(season) else float(e["chance"])):
+			return e
+	return {}
 
 
 ## Segundos que quedan para cobrar la prima por rapidez (0 = ya no hay; llegar tarde no se castiga).
@@ -1206,6 +1234,7 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 	add_xp(int(s["xp"]))
 	var key: String = str(f["type"])
 	saturation[key] = minf(0.6, float(saturation.get(key, 0.0)) + float(s["units"]) / 150.0)
+	Loyalty.delivered(self, str(s["client"]), bool(s.get("rush", false)), damaged)
 	var extra: String = " (%d dañadas)" % damaged if damaged > 0 else ""
 	message.emit("%s ha pagado %d monedas%s" % [s["client"], paid, extra])
 
@@ -1224,6 +1253,8 @@ func tick(dt: float) -> void:
 			if (f["orders"] as Array).size() < max_orders(f):
 				(f["orders"] as Array).append(new_order(f))
 				dirty = true
+		if Staff.tick_autobuy(self, f):
+			dirty = true
 		if Plant.tick(self, f, dt):
 			dirty = true
 		if _tick_transit(f, t):
@@ -1276,6 +1307,8 @@ func tick(dt: float) -> void:
 	Recycle.tick(self, dt)
 	if Cafe.tick(self, dt):
 		dirty = true
+	if Events.tick(self):
+		dirty = true
 	Goals.tick(self)
 	while salary_debt >= 1.0:
 		salary_debt -= 1.0
@@ -1318,7 +1351,9 @@ func work_unit(f: Dictionary, section: String, wk: Dictionary, robot: bool = fal
 		for v: Variant in f["products"]:
 			prod1 += int(v)
 		stat("products_made", maxi(0, prod1 - prod0))
-	Plant.add_wear(self, f, section, float(Plant.cfg()["wear"]["unit"]), robot)
+	Plant.add_wear(self, f, section, float(Plant.cfg()["wear"]["unit"]) * (0.6 if Staff.has_spec(f, section, "manitas") else 1.0), robot)
+	if not robot and Staff.gain(wk, 6 if section in ["empaquetado", "expedicion"] else 1):
+		message.emit("%s sube a nivel %d: más rápido y preciso. Sueldo %.1f/min" % [wk["name"], int(wk["lv"]), float(wk["salary"])])
 	return true
 
 
@@ -1374,6 +1409,11 @@ func _most_needed(f: Dictionary) -> int:
 				add_at(deficit, k, int(o["need"][k]))
 	var open: Array[int] = Perks.kinds(f)
 	var best: int = open[rng.randi_range(0, open.size() - 1)]
+	var plan: Dictionary = Staff.plan(f)
+	if open.has(int(plan["kind"])):
+		best = int(plan["kind"])
+		if at(f["products"], best) < int(plan["keep"]):
+			return best
 	var gap: int = 0
 	for k: int in deficit.size():
 		var g: int = deficit[k] - at(f["products"], k)
@@ -1384,9 +1424,10 @@ func _most_needed(f: Dictionary) -> int:
 
 
 func catch_up(seconds: float) -> void:
-	var left: float = clampf(seconds, 0.0, float(Catalog.data()["offline_cap_seconds"]))
+	var left: float = clampf(seconds, 0.0, Staff.offline_seconds(self))
+	var unit: float = 5.0 if left <= 7200.0 else 10.0
 	while left > 0.0:
-		var step: float = minf(left, 5.0)
+		var step: float = minf(left, unit)
 		tick(step)
 		left -= step
 
@@ -1401,7 +1442,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals}
+			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals, "loyal": loyal, "event": event, "records": records}
 
 
 static func from_dict(d: Dictionary) -> Company:
@@ -1419,6 +1460,9 @@ static func from_dict(d: Dictionary) -> Company:
 	c.salary_debt = float(d.get("salary_debt", 0.0))
 	c.stats = d.get("stats", {})
 	c.goals = d.get("goals", {})
+	c.loyal = d.get("loyal", {})
+	c.event = d.get("event", {})
+	c.records = d.get("records", {})
 	for raw: Dictionary in d["buildings"]:
 		var b: Dictionary = raw.duplicate(true)
 		b["cell"] = Vector2i(int(raw["cell"][0]), int(raw["cell"][1]))
@@ -1458,6 +1502,11 @@ static func from_dict(d: Dictionary) -> Company:
 		if b.has("cafe"):
 			Cafe.load_cafe(b["cafe"])
 			(b["cafe"] as Dictionary).erase("busy")
+		for part: String in ["factory", "port", "rail"]:
+			if b.has(part):
+				for sn: String in b[part].get("sections", {}):
+					for pu: Dictionary in b[part]["sections"][sn]:
+						Staff.ensure(pu["worker"])
 		c.buildings.append(b)
 	for bb: Dictionary in c.buildings:
 		if str(bb["kind"]) == "reciclaje" and not bb.has("recycle"):
@@ -1475,7 +1524,7 @@ static func from_dict(d: Dictionary) -> Company:
 	var coins0: int = c.coins
 	c.catch_up(gone)
 	if gone >= 300.0:
-		c.away = {"secs": gone, "counted": minf(gone, float(Catalog.data()["offline_cap_seconds"])), "coins": c.coins - coins0}
+		c.away = {"secs": gone, "counted": minf(gone, Staff.offline_seconds(c)), "coins": c.coins - coins0}
 		for key: String in ["products_made", "orders_shipped", "coins_sales", "boxes_checked", "cafe_served", "recycled"]:
 			c.away[key] = c.stat_value(key) - int(before.get(key, 0))
 	c.trips.clear()

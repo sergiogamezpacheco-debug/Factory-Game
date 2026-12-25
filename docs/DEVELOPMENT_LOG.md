@@ -293,3 +293,14 @@ Petición del usuario: hacer los pedidos con decisiones, una cafetería con mini
 - **Modelos nuevos** (`tools/models_v2.py`): seis clientes (de pie, sentados y celebrando), dos camareros, rosquilla, taza, refresco y granizado. `python3 tools/models_v2.py <prefijo>` genera solo esos.
 - **Común a todas las pantallas:** cortinilla al cambiar, contador de monedas animado con monedas que vuelan, números rojos en FÁBRICA (averías) y PEDIDOS (listos para empaquetar o cargar) y resumen «Mientras no estabas» tras 5 minutos fuera.
 - Prueba nueva `tests/test_cafe.tscn` y casos en `test_economy`.
+
+## 2026-12-25 — v0.21: flores, temporadas y gente
+El usuario elige sobre las 29 propuestas: aplica D5 a D8, K1, K6, L1, L2, L3, L5 y L7, pide una fábrica de flores e imágenes de D1, D2, D3, D4, K7, L4 y L6 (`mockups/pro_study.tscn`, no están en el juego).
+- **Fábrica de flores** (`floristeria`, nivel 3): de huerto a invernadero (nivel 3) y vivero (nivel 7), dibujada en `scripts/game/flower_art.gd`. Producción: regar y cuidar (`garden_screen.gd`) o hacer ramos (`bouquet_screen.gd`). Acabado: podar y pulverizar (`arrange_screen.gd`). Encargos de bodas, San Valentín y fiestas (`flower_events`).
+- **Temporadas reales** (`season_decor.gd`): suelo, adornos, copos, pétalos u hojas según la fecha; lluvia por tramos de tres horas; gente y perros por las aceras. San Valentín pasa a ser temporada (1-14 de febrero).
+- **Eventos cortos** (`scripts/logic/events.gd`, datos `events`): Navidad → Juguetería, Halloween → Golosinas, San Valentín, comuniones y bodas → Flores… Los empieza el jugador, 15-25 minutos, uno cada 8 horas.
+- **Trabajadores** (`scripts/logic/staff.gd`): especialidad, experiencia (5 niveles) y sueldo calculado con sus atributos. Jefe de línea = plan de producción; comprador = compra automática; turno de noche = más horas sin jugar. Sin jugar: 2 h + 0,5 h por empleado + 2 h por turno de noche, máximo 8 h.
+- **Clientes fieles y reputación** (`scripts/logic/loyalty.gd`): puntos por entregar a tiempo y sin roturas; llegar tarde no resta. Pestaña Reputación en Misiones y logros: sube el precio y abre distritos antes.
+- **Récords, medallas y reto del día** (`scripts/logic/records.gd`) en MINIJUEGOS.
+- **Opciones** (`autoload/options.gd`): calidad automática, baja, media o alta; texto grande, letras en los colores, modo zurdo y contador de fotogramas. Música según el sitio y murmullo en la cafetería.
+- Pruebas nuevas: `tests/test_flowers.tscn` y `tests/test_people.tscn`, y casos en `test_economy`.

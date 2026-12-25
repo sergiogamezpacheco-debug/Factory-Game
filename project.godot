@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Sort Factory"
-config/version="0.20"
+config/version="0.21"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/icon.svg"
@@ -13,6 +13,7 @@ config/quit_on_go_back=false
 
 GameManager="*res://autoload/game_manager.gd"
 Game="*res://autoload/game.gd"
+Options="*res://autoload/options.gd"
 Sfx="*res://autoload/sfx.gd"
 Tutor="*res://autoload/tutor.gd"
 

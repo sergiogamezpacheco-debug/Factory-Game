@@ -215,6 +215,8 @@ static func _theme(id: String) -> Dictionary:
 			return {"wall": Color("ffc2dc"), "acc": Color("a65be0"), "ink": Color("ffe14a"), "decor": "lollipop", "glass": Color("ffd6f2")}
 		"jugueteria":
 			return {"wall": Color("bfe3ff"), "acc": Color("2f74d8"), "ink": Color("ffffff"), "decor": "toy_teddy", "glass": Color("c8f0ff")}
+	if id == "floristeria":
+		return {"wall": Color("dff3d8"), "acc": Color("3fae6a"), "ink": Color("ffffff"), "decor": "pot_rosa", "glass": Color("c8f0e8")}
 	var t: Dictionary = Catalog.factory_type(id)
 	var col := Color(str(t["color"]))
 	return {"wall": col.lightened(0.55), "acc": col, "ink": Color("ffffff"), "decor": "box", "glass": Color("9fdcff")}

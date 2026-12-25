@@ -21,6 +21,12 @@ const TEXTS: Dictionary = {
 	"maqueta": ["Montaje del avión", "Arrastra cada pieza a su silueta. Tócala para girarla.", ""],
 	"juego_mesa": ["Contenido", "Elige una pieza y toca los huecos de la caja que la llevan en la ficha.", ""],
 }
+const BOUQUETS: Dictionary = {
+	"ramo_rosas": ["Ramo", "Pon las flores del encargo, elige el papel y ata el lazo dando vueltas."],
+	"ramo_campo": ["Ramo", "Margaritas, girasoles y lavanda según el encargo."],
+	"ramo_novia": ["Ramo de novia", "Rosas, orquídeas y margaritas: sin equivocarte de flor."],
+	"centro": ["Centro de mesa", "Reparte tulipanes, orquídeas y girasoles y remátalo con un lazo."],
+}
 const TOOLS: Dictionary = {
 	"bombon": [["BLANCO", "fff3dc"], ["AVELLANA", "d99a4e"], ["FRESA", "ff5f8f"]],
 	"muneca": [["ROSA", "ff6fae"], ["AZUL", "3f8cf0"], ["AMARILLO", "ffc928"], ["VERDE", "35b96b"]],
@@ -69,6 +75,11 @@ var turned_now: float = 0.0
 ## Tipo de tanda de cada producto ("" = se hace en la línea normal de la fábrica).
 static func game_of(type: String, kind: int) -> String:
 	return str(Catalog.product(kind, type).get("game", ""))
+
+
+## Pantalla que lo fabrica: los ramos tienen la suya.
+static func script_for(type: String, kind: int) -> Script:
+	return BouquetScreen if game_of(type, kind) == "bouquet" else SpecialScreen
 
 
 func section() -> String:

@@ -107,7 +107,8 @@ static func world(parent: Node, bg: Color, ambient: Color, sun_dir: Vector3 = Ve
 	sun.rotation_degrees = sun_dir
 	sun.light_color = Color("ffe9c4")
 	sun.light_energy = 0.8
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Options.shadows()
+	sun.add_to_group("sun")
 	sun.shadow_opacity = 0.75
 	sun.shadow_blur = 2.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -347,7 +348,7 @@ static func text(t: String, size: int, color: Color = WHITE, outline: int = 0, o
 	l.text = t
 	var ls := LabelSettings.new()
 	ls.font = font()
-	ls.font_size = maxi(size, MIN_TEXT)
+	ls.font_size = maxi(size, MIN_TEXT) if not Options.big_text else int(maxi(size, MIN_TEXT) * (1.18 if size < 26 else 1.06))
 	ls.font_color = color
 	ls.outline_size = outline
 	ls.outline_color = outline_color

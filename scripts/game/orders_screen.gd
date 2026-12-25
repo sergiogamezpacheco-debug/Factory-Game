@@ -199,11 +199,16 @@ func _card(b: Dictionary, o: Dictionary) -> Control:
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	cl.clip_text = true
 	h.add_child(cl)
+	var fans: int = Loyalty.stars(company, str(o["client"]))
+	if fans > 0:
+		h.add_child(Kit.text("★".repeat(fans), 24, Color("ffb400")))
 	h.add_child(Kit.icon("coin", 32))
 	h.add_child(Kit.text(fmt(company.order_value(f, o)), 26, Color("c25b00")))
 	c.add_child(h)
 	var tags := Kit.hbox(8)
 	tags.alignment = BoxContainer.ALIGNMENT_BEGIN
+	if o.has("event"):
+		tags.add_child(_tag("♥ %s" % o["event"], Color("d6336c")))
 	if company.rush_left(o) > 0.0:
 		tags.add_child(_rush(o))
 	if int(o.get("finished", 0)) > 0:

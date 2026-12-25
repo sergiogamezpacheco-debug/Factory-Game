@@ -272,6 +272,8 @@ func _props() -> void:
 func _machines() -> void:
 	var p: Vector3 = Vector3(-4.6, 0, 1.6)
 	match ptype():
+		"floristeria":
+			FlowerArt.machines(root)
 		"alimentacion":
 			Kit.m3("station_blue", root, Vector3(-6.6, 0, 1.6), 1.0, 0.0)
 			Kit.m3("station_red", root, Vector3(-3.0, 0, 1.6), 1.0, 0.0)
@@ -464,6 +466,8 @@ func _finish_station() -> void:
 				drum.create_tween().set_loops().tween_property(drum, "rotation:x", TAU, 2.5).from(0.0)
 			for x: float in [-0.85, 0.85]:
 				Build.slab(dyn, Vector3(0.16, 1.9, 1.5), Vector3(x, 0, 1.6), Color("8b3f73"))
+		"floristeria":
+			FlowerArt.finish(dyn)
 		"jugueteria":
 			# Cabina de pintura
 			for x: float in [-1.0, 1.0]:
@@ -847,9 +851,9 @@ static func _minigame_for(s: String, c: Company, fc: Dictionary) -> Script:
 		"recepcion":
 			return ReceptionScreen
 		"produccion":
-			return FillingScreen if str(c.ftype(fc)["production"]) == "filling" else CraftScreen
+			return {"filling": FillingScreen, "garden": GardenScreen}.get(str(c.ftype(fc)["production"]), CraftScreen)
 		"acabado":
-			return FinishScreen
+			return ArrangeScreen if str(fc["type"]) == "floristeria" else FinishScreen
 		"empaquetado":
 			return PackingScreen
 		_:
@@ -872,7 +876,7 @@ static func launch(to: App, c: Company, at_uid: int, s: String, kind: int = -1) 
 		kind = c.needed_kind(fc, [], Perks.kinds(fc))
 		if kind >= 0 and SpecialScreen.game_of(t, kind) == "":
 			kind = -1
-	to.show_minigame(SpecialScreen if kind >= 0 and SpecialScreen.game_of(t, kind) != "" else _minigame_for(s, c, fc), at_uid, kind)
+	to.show_minigame(SpecialScreen.script_for(t, kind) if kind >= 0 and SpecialScreen.game_of(t, kind) != "" else _minigame_for(s, c, fc), at_uid, kind)
 
 
 func open_section(s: String) -> void:
@@ -882,7 +886,7 @@ func open_section(s: String) -> void:
 	var explain: Dictionary = {
 		"recepcion": "Revisa las cajas que llegan del proveedor con el albarán y rechaza las defectuosas.",
 		"produccion": "Convierte la mercancía revisada en productos.",
-		"acabado": "Opcional: %s. Cada unidad con acabado se paga un %d %% más; las demás se venden igual." % [{"golosinas": "reboza las golosinas", "jugueteria": "pinta los juguetes", "alimentacion": "etiqueta los envases"}.get(ptype(), "remata los productos"), int(round(float(company.finish_cfg()["bonus"]) * 100.0))],
+		"acabado": "Opcional: %s. Cada unidad con acabado se paga un %d %% más; las demás se venden igual." % [{"golosinas": "reboza las golosinas", "jugueteria": "pinta los juguetes", "alimentacion": "etiqueta los envases", "floristeria": "poda y pulveriza las plantas"}.get(ptype(), "remata los productos"), int(round(float(company.finish_cfg()["bonus"]) * 100.0))],
 		"empaquetado": "Prepara los pedidos de los clientes con los productos fabricados.",
 		"expedicion": "Carga el camión con los pedidos preparados y envíalos.",
 	}
@@ -915,12 +919,13 @@ func open_section(s: String) -> void:
 			h.pressed.connect(open_agency.bind(s, i))
 			row.add_child(h)
 		else:
-			row.add_child(Kit.icon("person", 40))
+			row.add_child(Kit.thumb("person_%d" % int(wk.get("look", 0)), 62))
 			var info := Kit.vbox(2)
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			info.add_child(Kit.text("%s · vel. ×%.2f · precisión %d %%" % [wk["name"], float(wk["speed"]), int(float(wk["precision"]) * 100)], 18, Kit.NAVY))
-			var bar := Bar.new(260, 14, Kit.GREEN)
-			bar.value = float(list[i]["carry"])
+			info.add_child(Kit.text("%s · nivel %d%s" % [wk["name"], int(wk.get("lv", 1)), " · " + str(Staff.spec_of(wk).get("name", "")) if str(wk.get("spec", "")) != "" else ""], 20, Kit.NAVY))
+			info.add_child(Kit.text("vel. ×%.2f · precisión %d %% · %.1f/min" % [float(wk["speed"]), int(float(wk["precision"]) * 100), float(wk["salary"])], 18, Color("5a648c")))
+			var bar := Bar.new(260, 14, Color("ffbe1f"))
+			bar.value = 1.0 if int(wk.get("lv", 1)) >= Staff.MAX_LEVEL else float(wk.get("exp", 0)) / Staff.exp_needed(wk)
 			info.add_child(bar)
 			row.add_child(info)
 			var fire := Kit.button("DESPEDIR", Kit.RED, 16, 130, 50)
@@ -932,6 +937,7 @@ func open_section(s: String) -> void:
 			row.add_child(fire)
 		p.add_child(row)
 		col.add_child(p)
+	_auto_row(col, s)
 	var actions := Kit.hbox(12)
 	if s == "recepcion":
 		var buys := Kit.hbox(10)
@@ -989,6 +995,64 @@ func open_section(s: String) -> void:
 		er.add_child(ord)
 		er.add_child(tb)
 		col.add_child(er)
+
+
+## Producción automática: con jefe de línea eliges qué fabrican y cuánto guardar; con comprador, cuándo compra.
+func _auto_row(col: VBoxContainer, s: String) -> void:
+	if s not in ["produccion", "recepcion"]:
+		return
+	var spec: String = "jefe" if s == "produccion" else "comprador"
+	var p := Kit.panel(Color("f1e8fb"), 14, 3, 8)
+	var v := Kit.vbox(6)
+	p.add_child(v)
+	col.add_child(p)
+	if not Staff.has_spec(f, s, spec):
+		var l := Kit.text("Contrata un %s: %s" % [Staff.specs()[spec]["name"], "elegirás qué fabrican solos y cuánto guardar." if s == "produccion" else "comprará mercancía cuando quede poca."], 18, Color("6b3fa0"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(590, 0)
+		v.add_child(l)
+		return
+	var row := Kit.hbox(6)
+	if s == "recepcion":
+		v.add_child(Kit.text("El comprador pide otro lote si quedan menos de…", 18, Color("6b3fa0")))
+		for q: int in [0, 15, 30, 60]:
+			var on: bool = Staff.autobuy(f) == q
+			var b := Kit.button("NO" if q == 0 else "%d uds" % q, Color("8b3fd1") if on else Color("a9a3bf"), 19, 138, 54)
+			b.name = "Auto_%d" % q
+			b.pressed.connect(func() -> void:
+				f["autobuy"] = q
+				company.changed.emit()
+				open_section(s))
+			row.add_child(b)
+		v.add_child(row)
+		return
+	var plan: Dictionary = Staff.plan(f)
+	v.add_child(Kit.text("El jefe de línea fabrica primero…", 18, Color("6b3fa0")))
+	for k: int in [-1] + Perks.kinds(f):
+		var on: bool = int(plan["kind"]) == k
+		var c := Kit.panel(Color("8b3fd1") if on else Kit.WHITE, 12, 3, 4, Color("8b3fd1"), 2)
+		c.name = "Plan_%d" % k
+		var inner: Control = Kit.text("LO QUE\nFALTE", 18, Kit.WHITE if on else Color("6b3fa0")) if k < 0 else Kit.thumb(product_model(k), 50)
+		c.add_child(inner)
+		Kit.tappable(c, func() -> void:
+			f["plan"] = {"kind": k, "keep": int(plan["keep"]) if int(plan["keep"]) > 0 else 20}
+			company.changed.emit()
+			open_section(s))
+		row.add_child(c)
+	v.add_child(row)
+	if int(plan["kind"]) >= 0:
+		var r2 := Kit.hbox(6)
+		r2.add_child(Kit.text("Guardar", 18, Color("6b3fa0")))
+		for q: int in [10, 20, 40, 80]:
+			var on2: bool = int(plan["keep"]) == q
+			var b2 := Kit.button("%d" % q, Color("8b3fd1") if on2 else Color("a9a3bf"), 19, 110, 50)
+			b2.name = "Keep_%d" % q
+			b2.pressed.connect(func() -> void:
+				f["plan"] = {"kind": int(plan["kind"]), "keep": q}
+				company.changed.emit()
+				open_section(s))
+			r2.add_child(b2)
+		v.add_child(r2)
 
 
 ## Productos terminados que hay en el almacén y los que llegan con los próximos niveles.
@@ -1106,17 +1170,23 @@ func open_agency(s: String, i: int) -> void:
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, "Agencia de empleo")
 	col.add_child(Kit.text("Puesto %d de %s" % [i + 1, Company.SECTION_NAMES[s]], 22, Color("5a648c")))
-	var cands: Array[Dictionary] = company.candidates()
+	var cands: Array[Dictionary] = company.candidates(3, s)
 	for n: int in cands.size():
 		var c: Dictionary = cands[n]
 		var p := Kit.panel(Kit.WHITE, 16, 4, 10)
 		var row := Kit.hbox(10)
-		row.add_child(Kit.thumb("worker_idle", 56))
+		row.add_child(Kit.thumb("person_%d" % int(c["look"]), 92))
 		var info := Kit.vbox(2)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nm := Kit.text(str(c["name"]), 24, Kit.NAVY)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		info.add_child(nm)
+		var sd: Dictionary = Staff.spec_of(c)
+		var sl := Kit.text("★ %s: %s" % [sd["name"], str(sd["text"])], 18, Color("8b3fd1"))
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sl.custom_minimum_size = Vector2(330, 0)
+		info.add_child(sl)
 		info.add_child(Kit.attr("Velocidad", (float(c["speed"]) - 0.6) / 0.8, Kit.BLUE, "×%.2f" % float(c["speed"]), 110, 130, 70))
 		info.add_child(Kit.attr("Precisión", float(c["precision"]), Kit.GREEN, "%d %%" % int(float(c["precision"]) * 100), 110, 130, 70))
 		info.add_child(Kit.text("Sueldo %.1f monedas/min" % float(c["salary"]), 18, Kit.NAVY))

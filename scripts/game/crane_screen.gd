@@ -87,6 +87,7 @@ func setup_world() -> void:
 	for i: int in 3:
 		var col: Color = {"red": Color("e8494f"), "purple": Color("a65be0"), "blue": Color("2f74d8")}[CraneJob.ROW_COLORS[i]]
 		Kit.box3(self, Vector3(4.0, 0.03, 1.3), Vector3(0, 0.32, CraneJob.ROWS[i]), col)
+		_mark(self, CraneJob.ROW_COLORS[i], Vector3(1.75, 0.36, CraneJob.ROWS[i]))
 		var l := Kit.label3(self, ROW_NAMES[i], Vector3(4.2, 0.36, CraneJob.ROWS[i]), 80, Color("ffffff"))
 		l.rotation.x = -PI / 2.0
 	if job.has_train:
@@ -123,6 +124,7 @@ func setup_world() -> void:
 		var level: int = int(total[m["from"]]) - 1 - k
 		var y: float = (1.4 if m["kind"] != "export" else 0.3) + level * 0.64
 		var c: Node3D = Kit.m3(COLOR_MODEL.get(str(m["color"]), "container_green"), self, Vector3(0, y, float(m["from"])), 1.25)
+		_mark(c, str(m["color"]), Vector3(0, 0.62, 0))
 		waiting.append(c)
 	Kit.m3("worker_tablet", self, Vector3(-3.5, 0.3, 8.6), 1.1, 0.4)
 	cam = Kit.camera(self, Vector3(5.0, 13.5, 13.5), Vector3(0.6, 1.4, 0.4), 52.0)
@@ -212,3 +214,13 @@ func results() -> Dictionary:
 		for l: Variant in finish_real(moved, job.stars()):
 			lines.append(str(l))
 	return {"stars": job.stars(), "lines": lines}
+
+
+## Letra de cada color, para quien no los distingue.
+func _mark(n: Node3D, color: String, at: Vector3) -> void:
+	if Options.symbol(color) == "":
+		return
+	var l := Kit.label3(n, Options.symbol(color), at, 110, Color.WHITE)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.outline_size = 26
+	l.no_depth_test = true

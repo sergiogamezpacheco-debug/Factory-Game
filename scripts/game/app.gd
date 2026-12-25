@@ -100,6 +100,7 @@ func _open(s: Screen) -> void:
 	s.app = self
 	Sfx.hum(false)
 	Sfx.ambient("")
+	Sfx.place(_place_of(s))
 	if screen != null:
 		screen.queue_free()
 	screen = s
@@ -171,3 +172,25 @@ func show_minigame(script: Script, uid: int = -1, kind: int = -1) -> void:
 	s.uid = uid
 	s.make_kind = kind
 	_open(s)
+
+
+## Música de cada sitio.
+func _place_of(s: Screen) -> String:
+	if s is CafeScreen or s is CafeShiftScreen:
+		return "cafe"
+	if s is MinigameScreen:
+		return "juego"
+	if s is FactoryScreen or s is PortScreen or s is RailScreen or s is RecycleScreen:
+		return "fabrica"
+	return "mapa"
+
+
+## Reto del día: el minijuego de hoy con la misma partida para todos.
+func show_daily() -> void:
+	var d: Dictionary = Records.daily(Game.company, LabScreen.DAILY_POOL)
+	lab_type = str(d["type"])
+	var s: MinigameScreen = LabScreen.script_for(str(d["id"])).new()
+	s.daily = true
+	seed(int(d["seed"]))
+	_open(s)
+	randomize()

@@ -91,8 +91,9 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		var w: float = 8.0
 		var d: float = 6.0
 		var cp := Vector3(-w / 2.0 + 0.7, 0, -d / 2.0 + 0.7)
-		Build.cyl(body, 0.3, 4.2, cp, Color("9aa3b8"), 0.24, 10)
-		Build.cyl(body, 0.31, 0.3, cp + Vector3(0, 3.6, 0), Color("e8494f"), -1.0, 10)
+		if str(bd["kind"]) != "floristeria":
+			Build.cyl(body, 0.3, 4.2, cp, Color("9aa3b8"), 0.24, 10)
+			Build.cyl(body, 0.31, 0.3, cp + Vector3(0, 3.6, 0), Color("e8494f"), -1.0, 10)
 		var sm := CPUParticles3D.new()
 		var sp := SphereMesh.new()
 		sp.radius = 0.35

@@ -1159,6 +1159,284 @@ def slush():
 
 MODELS.update({"donut": donut, "donut_plain": lambda: donut(False), "cup_coffee": cup_coffee, "soda": soda, "slush": slush})
 
+# ---------------- personajes fijos, flores, calle y temporadas (v0.21) ----------------
+PALETTE.update({"blazer": "#2b4a9b", "blazer_l": "#4c72cf", "overall": "#2f6fc0", "tee_w": "#f4f1ea", "cap_o": "#ff8a1f", "jacket": "#e2383f", "apron_v": "#7a4bc2", "florist": "#ff9ec4", "hoodie": "#22b0a0",
+                "stem": "#7cc065", "leaf": "#8fd873", "leaf_d": "#69b356", "rose": "#e8304f", "rose_d": "#b81c3a", "tulip": "#ffb01f", "tulip_v": "#a259e0", "petal": "#fffdf6", "sunf": "#ffc81f", "sunf_d": "#6b3f1c",
+                "lav": "#9a6be8", "clay": "#e8a07c", "clay_d": "#c97d58", "soil": "#5b3a26", "wrap": "#ffd9e6", "wrap_k": "#d9b07a", "ribbon": "#ff5f8f", "cactus": "#3fa36a", "orq": "#ff8ad0", "tin": "#7fc4e8", "tin_d": "#4e97c4",
+                "bun": "#e2a04c", "bun_l": "#f7dca0", "patty": "#6b3a22", "cheese": "#ffc62e", "lettuce": "#7fcf3f", "tomato": "#e8402f", "crumb": "#fbe8c4", "bread": "#cf8a3c", "bread_d": "#a8662a", "pump": "#ff8a1f", "pump_d": "#d9660f", "snow": "#f4f9ff", "carrot": "#ff8a2a", "pine": "#2f8f4a", "pine_l": "#3fae5c"})
+
+def _glasses(m):
+    for x in (-.115, .115):
+        g2 = Mesh(); ring(g2, .085, .016, (0, 0, 0), "dark", seg=14, sides=6)
+        m.add(g2, (x, 1.32, .33), rx=math.pi / 2)
+    m.rbox((.06, .018, .018), (0, 1.33, .34), "dark", .006)
+
+def carmen(pose="talk"):
+    m = person("blazer", "pants", "hair_bk", "skin_m", "bun", "idle" if pose == "talk" else pose)
+    m.rbox((.2, .34, .05), (0, .82, .175), "white", .04); m.rbox((.07, .26, .05), (0, .8, .2), "gold", .02)
+    _glasses(m)
+    if pose == "talk":
+        t = Mesh(); t.rbox((.34, .44, .04), (0, 0, 0), "wood", .03); t.rbox((.28, .36, .02), (0, -.01, .03), "white", .02)
+        m.add(t, (.42, .62, .16), rx=-.2)
+    return m
+
+def paco(pose="idle"):
+    m = person("tee_w", "overall", "hair_br", "skin", "short", pose)
+    m.rbox((.44, .46, .06), (0, .66, .175), "overall", .04); m.rbox((.6, .3, .4), (0, .52, 0), "overall", .12)
+    for x in (-.17, .17):
+        m.rbox((.07, .34, .4), (x, .9, 0), "overall", .03)
+    m.rbox((.2, .13, .04), (0, .68, .21), "blazer", .02)
+    m.ball((.36, .22, .35), (0, 1.48, -.02), "cap_o", seg=18); m.rbox((.44, .05, .28), (0, 1.43, .3), "cap_o", .03)
+    m.rbox((.24, .07, .06), (0, 1.215, .31), "hair_br", .03)
+    w = Mesh(); w.rbox((.07, .5, .05), (0, 0, 0), "steel", .02); w.rbox((.2, .14, .05), (0, .28, 0), "steel", .03); w.rbox((.08, .12, .07), (0, .33, 0), "tee_w", .01)
+    m.add(w, (.44, .55, .1), rz=-.2)
+    return m
+
+def noa(pose="idle"):
+    m = person("jacket", "jean", "hair_rd", "skin", "long", pose)
+    m.rbox((.05, .5, .03), (0, .73, .185), "white", .01); m.rbox((.57, .06, .38), (0, .62, 0), "yellow", .02)
+    m.ball((.36, .22, .35), (0, 1.48, -.02), "jacket", seg=18); m.rbox((.44, .05, .28), (0, 1.43, .3), "jacket", .03)
+    if pose == "idle":
+        m.add(box(), (0, .5, .36), s=.5)
+    return m
+
+def julio(pose="idle"):
+    m = person("tee_g", "khaki", "hair_gr", "skin", "beard", pose, True); _glasses(m); return m
+
+def lola(pose="idle"):
+    m = person("florist", "jean", "hair_bk", "skin_d", "curly", pose, True)
+    for a in range(5):
+        t = a * 2 * math.pi / 5
+        m.ball((.05, .05, .03), (.24 + .06 * math.cos(t), 1.6 + .06 * math.sin(t), .2), "sunf", seg=8, rings=6)
+    m.ball((.04, .04, .04), (.24, 1.6, .22), "sunf_d", seg=8, rings=6)
+    return m
+
+def nico(pose="idle"):
+    m = person("hoodie", "pants", "hair_bl", "skin_m", "short", pose)
+    m.ball((.2, .1, .14), (0, 1.0, .1), "hoodie", seg=12)
+    h = Mesh(); ring(h, .36, .03, (0, 0, 0), "dark", seg=18, sides=6)
+    m.add(h, (0, 1.34, -.02), rx=math.pi / 2)
+    for x in (-.35, .35):
+        m.ball((.07, .11, .11), (x, 1.3, .0), "red", seg=10)
+    return m
+
+for nm, f in {"carmen": carmen, "paco": paco, "noa": noa, "julio": julio, "lola": lola, "nico": nico}.items():
+    MODELS["c_" + nm] = f
+    MODELS["c_%s_cheer" % nm] = lambda f=f: f("cheer")
+
+# Flores sueltas: tallo de 1 de alto y la corola arriba
+def _stem(m, h=.8, leaves=2):
+    cyl(m, .025, h, (0, 0, 0), "stem", seg=8)
+    for k in range(leaves):
+        l = Mesh(); l.ball((.13, .02, .055), (.12, 0, 0), "leaf", seg=8, rings=6)
+        m.add(l, (0, .25 + k * .2, 0), ry=k * 2.6 + .4, rz=.5)
+
+def flower(kind, leaves=2):
+    m = Mesh(); _stem(m, leaves=leaves); y = .84
+    if kind == "rosa":
+        m.ball((.15, .13, .15), (0, y, 0), "rose", seg=14)
+        for k in range(5):
+            t = k * 2 * math.pi / 5; m.ball((.09, .1, .05), (math.cos(t) * .11, y + .01, math.sin(t) * .11), "rose_d" if k % 2 else "rose", seg=8, rings=6)
+        m.ball((.07, .05, .07), (0, y + .12, 0), "rose_d", seg=8, rings=6)
+    elif kind in ("tulipan", "tulipan_v"):
+        c = "tulip" if kind == "tulipan" else "tulip_v"
+        m.lathe([(0, 0), (.1, .02), (.14, .12), (.11, .26), (.06, .25), (0, .12)], (0, y - .06, 0), c, 14)
+        for k in range(3):
+            t = k * 2 * math.pi / 3; m.ball((.07, .13, .05), (math.cos(t) * .08, y + .1, math.sin(t) * .08), c, seg=8, rings=6)
+    elif kind in ("girasol", "margarita"):
+        big = kind == "girasol"; n = 12 if big else 9; r = .2 if big else .14
+        d = Mesh()
+        for k in range(n):
+            t = k * 2 * math.pi / n; p2 = Mesh(); p2.ball((.09 if big else .07, .02, .045), (r, 0, 0), "sunf" if big else "petal", seg=8, rings=5)
+            d.add(p2, (0, 0, 0), ry=t)
+        d.ball((.14 if big else .07, .05, .14 if big else .07), (0, .02, 0), "sunf_d" if big else "sunf", seg=12)
+        m.add(d, (0, y + .04, .03), rx=.5)
+    elif kind == "lavanda":
+        for k in range(7):
+            m.ball((.05 - k * .004,) * 3, (0, .55 + k * .07, 0), "lav", seg=8, rings=5)
+    elif kind == "orquidea":
+        for k in range(3):
+            yy = .55 + k * .16; xx = .07 * (k % 2 * 2 - 1)
+            for j in range(5):
+                t = j * 2 * math.pi / 5 + .3; m.ball((.065, .05, .025), (xx + math.cos(t) * .07, yy + math.sin(t) * .07, .05), "orq", seg=8, rings=5)
+            m.ball((.03, .03, .03), (xx, yy, .08), "yellow", seg=6, rings=5)
+    return m
+
+FLOWERS = ["rosa", "tulipan", "tulipan_v", "girasol", "margarita", "lavanda", "orquidea"]
+for f in FLOWERS:
+    MODELS["fl_" + f] = lambda f=f: flower(f)
+
+def pot_empty():
+    m = Mesh()
+    m.lathe([(0, 0), (.2, 0), (.27, .3), (.31, .3), (.31, .38), (.26, .38), (.26, .34), (0, .34)], color="clay", seg=20)
+    cyl(m, .255, .05, (0, .31, 0), "soil", seg=18)
+    return m
+
+def potted(kind, n=3):
+    m = pot_empty()
+    for k in range(n):
+        t = k * 2 * math.pi / n + .4; r = .1 if n > 1 else 0
+        m.add(flower(kind), (math.cos(t) * r, .33, math.sin(t) * r), rx=.2 * math.sin(t), rz=-.2 * math.cos(t), s=.95 if n < 5 else .8)
+    return m
+
+def bouquet(kinds, wrap="wrap"):
+    m = Mesh(); n = len(kinds)
+    for k, f in enumerate(kinds):
+        t = k * 2.4; a = .1 + .16 * math.sqrt(k); r = -math.sin(a) * .39
+        m.add(flower(f, 0), (math.cos(t) * r, -.12, math.sin(t) * r), rx=a * math.sin(t), rz=-a * math.cos(t), s=1.12)
+    for k in range(9):
+        t = k * 2 * math.pi / 9; l = Mesh(); l.ball((.13, .02, .08), (0, 0, 0), "leaf_d" if k % 2 else "leaf", seg=8, rings=5)
+        m.add(l, (math.cos(t) * .36, .7, math.sin(t) * .36), ry=-t, rz=.15)
+    m.lathe([(.06, 0), (.1, .3), (.4, .72), (.37, .72), (.07, .3), (.03, 0)], color=wrap, seg=14)
+    ring(m, .1, .03, (0, .27, 0), "ribbon", seg=12, sides=6)
+    for x in (-.1, .1):
+        m.ball((.09, .05, .03), (x, .29, .12), "ribbon", seg=8, rings=5)
+    return m
+
+def centro():
+    m = Mesh(); m.lathe([(0, 0), (.34, 0), (.42, .22), (.38, .22), (0, .16)], color="wrap_k", seg=20)
+    for k in range(11):
+        t = k * 2.4; r = .1 * math.sqrt(k)
+        m.add(flower(["rosa", "margarita", "orquidea", "tulipan"][k % 4]), (math.cos(t) * r, .02, math.sin(t) * r), rx=1.5 * r * math.sin(t), rz=-1.5 * r * math.cos(t), s=.7 - r * .3)
+    return m
+
+def cactus():
+    m = pot_empty(); m.ball((.15, .3, .15), (0, .58, 0), "cactus", seg=12); m.ball((.08, .15, .08), (.19, .6, 0), "cactus", seg=10); m.ball((.06, .06, .06), (0, .9, 0), "orq", seg=8, rings=6)
+    return m
+
+def bonsai():
+    m = Mesh(); m.rbox((.8, .16, .5), (0, .1, 0), "blazer", .05); m.rbox((.7, .05, .42), (0, .18, 0), "soil", .02)
+    t = Mesh(); cyl(t, .06, .5, (0, 0, 0), "bread_d", seg=8); m.add(t, (0, .16, 0), rz=.35); 
+    for e in ((-.2, .66, 0, .26), (.12, .62, .05, .2), (-.02, .84, -.02, .22)):
+        m.ball((e[3], e[3] * .55, e[3] * .9), e[:3], "leaf_d", seg=12)
+    return m
+
+def sprout(n):
+    m = Mesh()
+    for k in range(2 + n):
+        l = Mesh(); l.ball((.08 + n * .03, .02, .05), (.08 + n * .03, 0, 0), "leaf", seg=8, rings=5); m.add(l, (0, .06 + k * .07, 0), ry=k * 2.2, rz=.6)
+    cyl(m, .02, .12 + n * .1, (0, 0, 0), "stem", seg=6)
+    return m
+
+def watering():
+    m = Mesh(); m.lathe([(0, 0), (.24, 0), (.24, .4), (.2, .42), (0, .4)], color="tin", seg=18)
+    s2 = Mesh(); cyl(s2, .045, .5, (0, 0, 0), "tin_d", seg=8); m.add(s2, (.18, .12, 0), rz=-.9)
+    r2 = Mesh(); r2.lathe([(0, 0), (.04, 0), (.11, .07), (0, .07)], color="tin_d", seg=12); m.add(r2, (.56, .42, 0), rz=-.9)
+    h = Mesh(); ring(h, .17, .028, (0, 0, 0), "tin_d", seg=14, sides=6); m.add(h, (-.22, .28, 0), rx=math.pi / 2)
+    return m
+
+MODELS.update({"pot_empty": pot_empty, "p_lavanda": lambda: potted("lavanda", 5), "p_cactus": cactus, "p_bonsai": bonsai, "p_orquidea": lambda: potted("orquidea", 2),
+               "p_rosas": lambda: bouquet(["rosa"] * 9), "p_tulipanes": lambda: bouquet(["tulipan", "tulipan_v"] * 5), "p_girasoles": lambda: bouquet(["girasol"] * 7, "wrap_k"),
+               "p_margaritas": lambda: bouquet(["margarita"] * 11, "tin"), "p_novia": lambda: bouquet(["rosa", "margarita", "margarita", "rosa", "margarita", "tulipan_v", "margarita", "rosa", "margarita", "margarita", "tulipan_v"], "white"),
+               "p_centro": centro, "sprout_1": lambda: sprout(0), "sprout_2": lambda: sprout(2), "watering": watering})
+for f in ("rosa", "tulipan", "girasol", "margarita"):
+    MODELS["pot_" + f] = lambda f=f: potted(f)
+
+# Panadería y food truck
+def bun_top():
+    m = Mesh(); m.lathe([(0, 0), (.42, 0), (.46, .08), (.4, .24), (.2, .34), (0, .36)], color="bun", seg=24)
+    for k in range(16):
+        t = k * 2.4; r = .07 * math.sqrt(k); y = .37 - r * r * 1.1; m.ball((.03, .014, .018), (math.cos(t) * r, y, math.sin(t) * r), "bun_l", seg=6, rings=4)
+    return m
+
+def disc(r, h, c, wavy=False):
+    m = Mesh()
+    if wavy:
+        for k in range(14):
+            t = k * 2 * math.pi / 14; m.ball((.13, .035, .11), (math.cos(t) * r * .82, .04 + .025 * (k % 2), math.sin(t) * r * .82), c, seg=8, rings=5)
+    m.lathe([(0, 0), (r, 0), (r + .02, h / 2), (r, h), (0, h)], color=c, seg=22)
+    return m
+
+def cheese():
+    m = Mesh(); m.rbox((.8, .04, .8), (0, .02, 0), "cheese", .01)
+    for x, z in ((-.38, -.38), (.38, .38), (.38, -.38), (-.38, .38)):
+        m.ball((.07, .06, .07), (x, -.01, z), "cheese", seg=8, rings=5)
+    return m
+
+def fries():
+    m = Mesh(); m.rbox((.4, .34, .2), (0, .17, 0), "red", .04)
+    for k in range(9):
+        m.rbox((.05, .4, .05), (-.16 + (k % 5) * .08, .38 + .04 * (k % 3), -.04 + .08 * (k // 5)), "cheese", .01, rz=.08 * ((k % 3) - 1))
+    return m
+
+def loaf():
+    m = Mesh(); m.ball((.52, .24, .3), (0, .2, 0), "bread", seg=18)
+    for x in (-.24, 0, .24):
+        c = Mesh(); c.rbox((.06, .03, .36), (0, 0, 0), "crumb", .012); m.add(c, (x, .42 - abs(x) * .16, 0), ry=.4)
+    return m
+
+def croissant():
+    m = Mesh()
+    for k in range(7):
+        t = -1.15 + k * 2.3 / 6; r = .17 - abs(k - 3) * .032
+        m.ball((r * .8, r, r), (math.sin(t) * .36, .15, .2 - math.cos(t) * .3), "bun" if k % 2 else "bread", seg=10)
+    return m
+
+def baguette():
+    m = Mesh(); m.ball((.16, .12, .7), (0, .12, 0), "bread", seg=14)
+    for z in (-.4, -.15, .1, .35):
+        c = Mesh(); c.rbox((.2, .02, .06), (0, 0, 0), "crumb", .008); m.add(c, (0, .235, z), ry=.5)
+    return m
+
+MODELS.update({"bun_top": bun_top, "bun_bottom": lambda: disc(.43, .12, "bun"), "patty": lambda: disc(.44, .13, "patty"), "patty_raw": lambda: disc(.42, .12, "pink"), "cheese": cheese, "lettuce": lambda: disc(.4, .05, "lettuce", True),
+               "tomato": lambda: disc(.36, .06, "tomato"), "fries": fries, "loaf": loaf, "croissant": croissant, "baguette": baguette, "dough_ball": lambda: (lambda m: (m.ball((.4, .26, .4), (0, .22, 0), "crumb", seg=18), m)[1])(Mesh())})
+
+# Decoración de temporada
+def xmas_tree():
+    m = Mesh(); cyl(m, .12, .5, (0, 0, 0), "wood_d", seg=8)
+    for k in range(4):
+        y = .35 + k * .45; r = .85 - k * .19; m.lathe([(0, 0), (r, 0), (r * .45, .5), (0, .62)], (0, y, 0), "pine" if k % 2 else "pine_l", 14)
+        for j in range(5):
+            t = j * 2 * math.pi / 5 + k; m.ball((.07,) * 3, (math.cos(t) * r * .92, y + .05, math.sin(t) * r * .92), ["red", "gold", "tin"][(j + k) % 3], seg=8, rings=6)
+    m.ball((.14, .14, .06), (0, 2.38, 0), "gold", seg=10)
+    return m
+
+def snowman():
+    m = Mesh(); m.ball((.42, .38, .42), (0, .36, 0), "snow", seg=16); m.ball((.3, .28, .3), (0, .9, 0), "snow", seg=14); m.ball((.22, .21, .22), (0, 1.32, 0), "snow", seg=14)
+    ring(m, .2, .06, (0, 1.14, 0), "red", seg=14, sides=6); eyes(m, 1.38, .19, .08, .03)
+    n = Mesh(); n.lathe([(0, 0), (.04, 0), (0, .2)], color="carrot", seg=8); m.add(n, (0, 1.31, .2), rx=math.pi / 2)
+    cyl(m, .24, .03, (0, 1.48, 0), "dark", seg=14); cyl(m, .16, .24, (0, 1.5, 0), "dark", seg=14)
+    return m
+
+def pumpkin():
+    m = Mesh()
+    for k in range(8):
+        t = k * 2 * math.pi / 8; m.ball((.2, .3, .2), (math.cos(t) * .2, .3, math.sin(t) * .2), "pump" if k % 2 else "pump_d", seg=10)
+    cyl(m, .05, .18, (0, .54, 0), "stem", seg=6)
+    for x in (-.14, .14):
+        m.rbox((.1, .1, .04), (x, .38, .39), "cheese", .02)
+    m.rbox((.3, .07, .04), (0, .2, .39), "cheese", .02)
+    return m
+
+def heart_arch():
+    m = Mesh(); n = 34
+    for k in range(n):
+        t = 2 * math.pi * k / n; x = .075 * 16 * math.sin(t) ** 3; y = .075 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+        m.ball((.17,) * 3, (x, y + 1.4, .05 * (k % 2)), ["rose", "ribbon", "petal"][k % 3], seg=8, rings=6)
+    return m
+
+MODELS.update({"xmas_tree": xmas_tree, "snowman": snowman, "pumpkin": pumpkin, "heart_arch": heart_arch})
+
+def dog():
+    m = Mesh(); m.rbox((.24, .26, .52), (0, .34, 0), "wood", .1); m.ball((.17, .16, .17), (0, .56, .3), "wood", seg=12); m.rbox((.13, .1, .16), (0, .5, .46), "crumb", .04)
+    m.ball((.03, .03, .03), (0, .54, .55), "dark", seg=6, rings=5); eyes(m, .6, .43, .07, .025)
+    for x in (-.14, .14):
+        m.ball((.05, .12, .08), (x, .56, .26), "bread_d", seg=8)
+    for x in (-.08, .08):
+        for z in (-.18, .18):
+            m.rbox((.08, .24, .08), (x, .12, z), "wood", .03)
+    m.rbox((.06, .22, .06), (0, .5, -.3), "wood", .02, rx=.5) if False else m.ball((.04, .13, .04), (0, .52, -.27), "wood", seg=6)
+    return m
+MODELS["dog"] = dog
+
+# Las plantas y los ramos, al tamaño de los demás productos
+def small(f, k):
+    def g2():
+        m = Mesh(); m.add(f(), (0, 0, 0), s=k); return m
+    return g2
+for nm in ("pot_rosa", "pot_tulipan", "pot_girasol", "pot_margarita", "p_rosas", "p_tulipanes", "p_girasoles", "p_margaritas", "p_novia", "p_centro", "p_lavanda", "p_orquidea", "p_cactus"):
+    MODELS[nm] = small(MODELS[nm], .66)
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     only = sys.argv[1:]

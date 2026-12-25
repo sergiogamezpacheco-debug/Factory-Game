@@ -544,6 +544,7 @@ func _initialize() -> void:
 	check(int(Company.from_dict(dg).goals["ach"]["halcon"]) == 1, "los logros se guardan")
 
 	_cafe_and_orders()
+	_people_and_seasons()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -615,3 +616,110 @@ func _cafe_and_orders() -> void:
 	var sv: Dictionary = cc.to_dict()
 	sv["saved_at"] = float(sv["saved_at"]) - 3600.0
 	check(Company.from_dict(sv).away.has("coins") and cload.away.is_empty(), "resumen al volver tras una hora")
+
+
+func _unix(t: String) -> float:
+	return float(Time.get_unix_time_from_datetime_string(t))
+
+
+func _people_and_seasons() -> void:
+	# Trabajadores: sueldo según atributos, experiencia y especialidad
+	var c := Company.create()
+	c.rng.seed = 3
+	c.coins = 90000
+	c.level = 12
+	c.unlock_all = true
+	var base: Dictionary = {"name": "Ana", "speed": 0.8, "precision": 0.75, "spec": "", "lv": 1, "exp": 0}
+	var fast: Dictionary = base.duplicate()
+	fast["speed"] = 1.3
+	var boss: Dictionary = base.duplicate()
+	boss["spec"] = "jefe"
+	check(Staff.salary(fast) > Staff.salary(base) and Staff.salary(boss) > Staff.salary(base), "el sueldo sube con los atributos y la especialidad")
+	base["salary"] = Staff.salary(base)
+	var s0: float = float(base["salary"])
+	check(not Staff.gain(base, 10) and Staff.gain(base, 40) and int(base["lv"]) == 2 and float(base["speed"]) > 0.8 and float(base["salary"]) > s0, "aprende trabajando: sube de nivel y de sueldo")
+	check(str(c.candidates(3, "produccion")[2]["spec"]) == "jefe" and str(c.candidates(3, "recepcion")[2]["spec"]) == "comprador", "la agencia ofrece jefe de línea y comprador")
+	var fb: Dictionary = c.place("floristeria", c.plot_rect(c.free_plots_for("floristeria")[0]).position, 0)
+	var f: Dictionary = fb["factory"]
+	check(Catalog.products("floristeria").size() == 8 and Perks.kinds(f).size() == 4, "flores: 4 plantas al empezar y 8 productos en total")
+	# Producción automática: depende de los empleados
+	f["plan"] = {"kind": 2, "keep": 10}
+	f["autobuy"] = 30
+	f["orders"] = []
+	f["order_timer"] = -99999.0
+	f["stock"] = 0
+	f["incoming"] = 0
+	f["transit"] = []
+	check(int(Staff.plan(f)["kind"]) == -1 and Staff.autobuy(f) == 0, "sin jefe ni comprador no hay plan ni compra automática")
+	f["sections"]["produccion"][0]["worker"] = Staff.candidate(c.rng, "jefe")
+	f["sections"]["recepcion"][0]["worker"] = Staff.candidate(c.rng, "comprador")
+	check(c._most_needed(f) == 2, "el jefe de línea sigue el plan")
+	check(Staff.tick_autobuy(c, f) and c.transit_boxes(f) > 0 and not Staff.tick_autobuy(c, f), "el comprador pide un lote y espera a que llegue")
+	# Horas sin jugar: según la plantilla
+	var h0: float = Staff.offline_seconds(Company.create())
+	var h1: float = Staff.offline_seconds(c)
+	f["sections"]["empaquetado"][0]["worker"] = Staff.candidate(c.rng, "nocturno")
+	check(h0 == 7200.0 and h1 == 10800.0 and Staff.offline_seconds(c) == 19800.0, "trabajo sin jugar: 2 h, 3 h con dos empleados y 5,5 h con turno de noche")
+	# Clientes fieles
+	for i: int in 3:
+		Loyalty.delivered(c, "Hotel Miramar", true, 0)
+	check(Loyalty.stars(c, "Hotel Miramar") == 1 and Loyalty.price_bonus(c, "Hotel Miramar") > 0.0, "a tiempo y sin roturas: cliente conocido")
+	Loyalty.delivered(c, "Hotel Miramar", false, 0)
+	check(Loyalty.points(c, "Hotel Miramar") == 7, "llegar tarde no resta")
+	Loyalty.delivered(c, "Hotel Miramar", false, 2)
+	check(Loyalty.points(c, "Hotel Miramar") == 6, "tarde y con roturas resta")
+	c.loyal = {"A": 40, "B": 40, "C": 40}
+	check(Loyalty.rep_level(c) >= 2 and Loyalty.zone_level(c, 8) < 8 and Loyalty.rep_price(c) > 1.0, "la reputación paga mejor y abre distritos antes")
+	# Temporadas y eventos
+	c.time_offset += _unix("2027-02-10T12:00:00") - c.now()
+	check(Seasons.name_at(c.now()) == "San Valentín" and Seasons.multiplier("flowers", c.now()) >= 3.0, "San Valentín triplica las flores")
+	check(str(Events.offer(c)["id"]) == "valentin", "evento de San Valentín para la fábrica de flores")
+	var party: int = 0
+	f["level"] = 4
+	for i: int in 60:
+		party += 1 if c.new_order(f).has("event") else 0
+	check(party > 15, "encargos de San Valentín y bodas (%d de 60)" % party)
+	var r0: float = c.season_mult(f)
+	check(Events.start(c) and c.season_mult(f) == r0 * 2.0 and not Events.start(c), "el evento dobla los pedidos y no se repite")
+	var coins: int = c.coins
+	var gems: int = c.gems
+	c.stat("orders_floristeria", 5)
+	check(Events.tick(c) and c.coins > coins and c.gems == gems + 4 and not Events.tick(c), "premio una sola vez al llegar al objetivo")
+	check(Events.wait_left(c) > 20000.0, "el siguiente evento tarda ocho horas")
+	c.time_offset += _unix("2026-10-28T12:00:00") - c.now()
+	check(Events.offer(c).is_empty() and str(Events.missing(c)["id"]) == "halloween", "Halloween pide la fábrica de golosinas")
+	# Récords y reto del día
+	check(not Records.add(c, "garden", 2, 30.0) and Records.add(c, "garden", 3, 12.0) and not Records.add(c, "garden", 1, 5.0), "récord solo si mejora el anterior")
+	check(int(Records.of(c, "garden")["stars"]) == 3 and Records.medals(c)[2] == 1, "medalla de oro")
+	var pool: Array = [["a", "x"], ["b", "y"], ["c", "z"]]
+	check(Records.daily(c, pool)["seed"] == Records.daily(c, pool)["seed"] and not Records.finish_daily(c, 2) and Records.finish_daily(c, 3) and not Records.finish_daily(c, 3), "reto del día: 3 estrellas y una vez al día")
+	var l: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(int(l.loyal["A"]) == 40 and int(l.records["garden"]["score"]) == 312 and str(l.event["id"]) == "valentin", "se guardan clientes, récords y evento")
+	var lf: Dictionary = l.factories()[0]["factory"]
+	check(str(lf["sections"]["produccion"][0]["worker"]["spec"]) == "jefe" and int(lf["plan"]["kind"]) == 2, "se guardan la especialidad y el plan")
+	# Minijuegos de flores
+	var g := GardenJob.new(5, 3)
+	for i: int in 1200:
+		var w: int = -1
+		for k: int in 3:
+			if str(g.plants[k]["bad"]) != "":
+				g.clean(k)
+			if not bool(g.plants[k]["done"]) and float(g.plants[k]["water"]) < 0.55 and w < 0:
+				w = k
+		g.step(0.05, w)
+	check(g.done() and g.perfect == 3 and g.stars() == 3, "plantas bien cuidadas florecen (%d)" % g.good)
+	var dry := GardenJob.new(5, 3)
+	for i: int in 1200:
+		dry.step(0.05, -1)
+	check(dry.good == 0, "sin regar no florece ninguna")
+	var bq := BouquetJob.new(4, "ramo_novia", 1)
+	for e: Array in bq.want:
+		for i: int in int(e[1]):
+			bq.add(str(e[0]))
+	check(bq.full() and not bq.add("girasol") and bq.wrap(bq.paper) and bq.tie(TAU * 2.0) and bq.finish() == "bien", "ramo con una flor de más: bien, no perfecto")
+	var ar := ArrangeJob.new(4, 1)
+	for i: int in ar.leaves.size():
+		if bool(ar.leaves[i]["dry"]):
+			ar.cut(i)
+	ar.mist = 0.7
+	check(ar.dry_left() == 0 and ar.finish() == "perfecto", "cortar solo lo seco y pulverizar en verde")

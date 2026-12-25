@@ -20,6 +20,8 @@ var kinds: Array[int] = []
 ## Producto elegido en Producción (-1 = lo que falte para los pedidos).
 var make_kind: int = -1
 var finished: bool = false
+## Reto del día: misma partida para todos.
+var daily: bool = false
 ## Pausado mientras se pregunta si salir.
 var paused: bool = false
 var _timer_l: Label
@@ -195,11 +197,20 @@ func end_game(reason: String) -> void:
 	if self is LoadingScreen:
 		Sfx.play("truck")
 	var r: Dictionary = results()
+	var best: bool = Records.add(company, record_key(), int(r["stars"]), time_left)
+	if daily:
+		Records.finish_daily(company, int(r["stars"]))
 	await get_tree().create_timer(0.7).timeout
 	var col := Kit.modal(ui, reason, 660.0, false)
 	var stars := StarRow.new(56.0)
 	stars.filled = int(r["stars"])
 	col.add_child(stars)
+	if best:
+		var bl := Kit.text("¡NUEVO RÉCORD! %d puntos" % Records.score(int(r["stars"]), time_left), 26, Color("d6336c"))
+		bl.name = "Record"
+		col.add_child(bl)
+	if daily:
+		col.add_child(Kit.text("¡Reto del día superado!" if int(r["stars"]) >= 3 else "Reto del día: hacen falta 3 estrellas", 22, Color("8b3fd1")))
 	for line: String in r["lines"]:
 		var l := Kit.text(line, 24, Kit.NAVY)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -218,6 +229,14 @@ func end_game(reason: String) -> void:
 	again.pressed.connect(func() -> void: app.show_minigame(get_script(), uid if from_factory or from_port or from_plant or from_rail or from_cafe else -1, make_kind))
 	row.add_child(again)
 	col.add_child(row)
+
+
+## Nombre del minijuego en la tabla de récords.
+func record_key() -> String:
+	var k: String = str((get_script() as Script).resource_path).get_file().trim_suffix("_screen.gd")
+	if self is SpecialScreen or self is BouquetScreen:
+		return "%s_%s_%d" % [k, type_id, make_kind]
+	return "%s_%s" % [k, type_id] if k in ["reception", "packing", "loading", "craft", "finish"] else k
 
 
 func can_retry() -> bool:
@@ -340,6 +359,7 @@ const BACKDROPS: Dictionary = {
 	"alimentacion": ["7f9bad", "6b8799", "b4ccd6", "3f7a91", "6f7d94"],
 	"golosinas": ["c98f63", "a8714a", "f3c6d8", "b86a92", "a8713c"],
 	"jugueteria": ["d9a866", "b98544", "ffe2a6", "5a86c9", "a8713c"],
+	"floristeria": ["b9b08a", "a39a74", "cfe8d6", "5f9a72", "a8713c"],
 }
 
 

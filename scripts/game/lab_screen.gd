@@ -2,16 +2,21 @@ class_name LabScreen
 extends Screen
 ## Minijuegos de las secciones de cada fábrica de nivel 1, en modo práctica.
 
-const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["puerto", "Otros"]]
+const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["floristeria", "Flores"], ["puerto", "Otros"]]
 const PRODUCTION: Dictionary = {
 	"alimentacion": ["Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
 	"golosinas": ["Cocina y moldeado", "Cuece hasta el punto justo y vierte en el molde a tiempo.", "lollipop", "craft"],
+	"floristeria": ["Riego y cuidados", "Riega hasta la franja verde y quita bichos y hojas secas.", "pot_rosa", "garden"],
 	"jugueteria": ["Montaje", "Infla, rellena o atornilla sin pasarte y remata en el momento justo.", "toy_teddy", "craft"],
 }
+
+## Minijuegos que pueden salir en el reto del día.
+const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"]]
 
 const FINISH: Dictionary = {
 	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
 	"golosinas": ["Rebozado", "Frota para cubrir cada golosina de azúcar, ácido o chocolate.", "gummy"],
+	"floristeria": ["Arreglo", "Corta las hojas secas y pulveriza cada planta.", "pot_girasol", "arrange"],
 	"jugueteria": ["Pintura", "Pinta cada juguete con el aerosol sin que chorree.", "toy_car_blue"],
 }
 
@@ -26,6 +31,10 @@ static func script_for(id: String) -> Script:
 			return ReceptionScreen
 		"filling":
 			return FillingScreen
+		"garden":
+			return GardenScreen
+		"arrange":
+			return ArrangeScreen
 		"finish":
 			return FinishScreen
 		"craft":
@@ -68,14 +77,14 @@ func games(t: String) -> Array:
 	var out: Array = [
 		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
 		["Producción", prod[0], prod[1], prod[2], prod[3]],
-		["Acabado", fin[0], fin[1], fin[2], "finish"],
+		["Acabado", fin[0], fin[1], fin[2], fin[3] if fin.size() > 3 else "finish"],
 		["Empaquetado", "Preparar pedido", "Elige la caja justa, encaja, cierra, precinta y pega la etiqueta correcta.", "open_box", "packing"],
 		["Expedición", "Cargar el camión", "Coloca cada caja en la zona de su parada y reparte el peso.", "truck", "loading"],
 	]
 	for k: int in Catalog.products(t).size():
 		if SpecialScreen.game_of(t, k) != "":
 			var p: Dictionary = Catalog.product(k, t)
-			var tx: Array = SpecialScreen.TEXTS[str(p["id"])]
+			var tx: Array = SpecialScreen.BOUQUETS.get(str(p["id"]), SpecialScreen.TEXTS.get(str(p["id"]), []))
 			out.append([p["name"], tx[0], tx[1], p["model"], "special_%d" % k, k])
 	return out
 
@@ -91,7 +100,7 @@ func build() -> void:
 	var col := Kit.vbox(12)
 	var tabs := Kit.hbox(8)
 	for td: Array in TYPES:
-		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 18, 160, 58)
+		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 17, 130, 58)
 		tb.name = "LabTab_" + str(td[0])
 		var tid: String = td[0]
 		tb.pressed.connect(func() -> void:
@@ -101,6 +110,7 @@ func build() -> void:
 	col.add_child(tabs)
 	col.add_child(Kit.text("Práctica · %s" % ("cafetería, puerto, tren y reciclaje" if app.lab_type == "puerto" else "secciones de %s" % Catalog.factory_type(app.lab_type)["name"]), 26, Kit.WHITE, 8))
 	var list := Kit.vbox(12)
+	list.add_child(_daily_card())
 	for g: Array in games(app.lab_type):
 		var p := Kit.panel(Kit.WHITE, 20, 5, 12)
 		var row := Kit.hbox(12)
@@ -116,14 +126,57 @@ func build() -> void:
 		d.custom_minimum_size = Vector2(330, 0)
 		info.add_child(d)
 		row.add_child(info)
-		var b := Kit.button("JUGAR", Kit.ORANGE, 24, 130, 70)
+		var rec: Dictionary = Records.of(company, _key(g))
+		if not rec.is_empty():
+			var ml := Kit.text("%s · récord %d" % [["", "Bronce", "Plata", "Oro"][int(rec["stars"])], int(rec["score"])], 19, [Color.WHITE, Color("a8642a"), Color("6f7f9f"), Color("c98a00")][int(rec["stars"])])
+			ml.name = "Medal"
+			ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			info.add_child(ml)
+		var b := Kit.button("ENTRAR", Kit.ORANGE, 22, 130, 70)
 		b.name = "Lab_" + str(g[4])
 		var id: String = g[4]
 		var kind: int = int(g[5]) if g.size() > 5 else -1
-		b.pressed.connect(func() -> void: app.show_minigame(SpecialScreen if kind >= 0 else script_for(id), -1, kind))
+		b.pressed.connect(func() -> void: app.show_minigame(SpecialScreen.script_for(app.lab_type, kind) if kind >= 0 else script_for(id), -1, kind))
 		row.add_child(b)
 		p.add_child(row)
 		list.add_child(p)
 	col.add_child(Kit.scroll(list, screen_h() - 124.0 - 58.0 - 34.0 - 24.0 - 130.0))
 	Kit.place(ui, col, Vector2(20, 124), Vector2(680, 0))
 	nav(4)
+
+
+## Clave del récord de cada tarjeta.
+func _key(g: Array) -> String:
+	var id: String = str(g[4])
+	if g.size() > 5:
+		return "%s_%s_%d" % [str(SpecialScreen.script_for(app.lab_type, int(g[5])).resource_path).get_file().trim_suffix("_screen.gd"), app.lab_type, int(g[5])]
+	var k: String = str(script_for(id).resource_path).get_file().trim_suffix("_screen.gd")
+	return "%s_%s" % [k, app.lab_type] if k in ["reception", "packing", "loading", "craft", "finish"] else k
+
+
+func _daily_card() -> Control:
+	var d: Dictionary = Records.daily(company, DAILY_POOL)
+	var g: Array = []
+	for x: Array in games(str(d["type"])):
+		if str(x[4]) == str(d["id"]):
+			g = x
+	var p := Kit.panel(Color("fff3c4"), 20, 6, 12, Color("ffb400"), 5)
+	var row := Kit.hbox(12)
+	row.add_child(Kit.thumb(str(g[3]), 90))
+	var v := Kit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for e: Array in [["RETO DEL DÍA", 26, Color("c25b00")], ["%s · %s" % [g[0], g[1]], 21, Kit.NAVY], ["Hecho. Mañana, otro" if bool(d["done"]) else "Consigue 3 estrellas: +3 gemas y monedas", 18, Color("5a648c")]]:
+		var l := Kit.text(str(e[0]), int(e[1]), e[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(l)
+	var m: Array[int] = Records.medals(company)
+	var ml := Kit.text("Tus medallas: %d oro · %d plata · %d bronce" % [m[2], m[1], m[0]], 18, Color("5a648c"))
+	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(ml)
+	row.add_child(v)
+	var b := Kit.button("✔" if bool(d["done"]) else "ENTRAR", Kit.GREEN if bool(d["done"]) else Color("d6336c"), 22, 130, 74)
+	b.name = "Daily"
+	b.pressed.connect(func() -> void: app.show_daily())
+	row.add_child(b)
+	p.add_child(row)
+	return p

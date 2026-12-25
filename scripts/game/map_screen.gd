@@ -100,12 +100,22 @@ func build() -> void:
 	top_bar()
 	var t: float = company.now()
 	var chip := Kit.panel(Color("d9480f"), 16, 3, 6)
-	chip.add_child(Kit.text("%s · Alim. ×%.1f · Golos. ×%.1f · Jugu. ×%.1f" % [Seasons.name_at(t), Seasons.multiplier("food", t), Seasons.multiplier("candy", t), Seasons.multiplier("toys", t)], 18, Kit.WHITE, 5))
+	chip.add_child(Kit.text("%s · Alim. ×%.1f · Golos. ×%.1f · Jugu. ×%.1f · Flores ×%.1f" % [Seasons.name_at(t), Seasons.multiplier("food", t), Seasons.multiplier("candy", t), Seasons.multiplier("toys", t), Seasons.multiplier("flowers", t)], 18, Kit.WHITE, 5))
 	Kit.place(ui, chip, Vector2(14, 120))
 	catalog_b = Kit.button("CONSTRUIR", Kit.ORANGE, 30, 260, 88)
 	catalog_b.name = "Catalog"
 	catalog_b.pressed.connect(open_catalog)
-	Kit.place(ui, catalog_b, Vector2(440, screen_h() - 220))
+	Kit.place(ui, catalog_b, Vector2(20 if Options.left_hand else 440, screen_h() - 220))
+	event_b = Kit.button("", Color("d6336c"), 22, 250, 88)
+	event_b.name = "Event"
+	event_b.pressed.connect(open_event)
+	Kit.place(ui, event_b, Vector2(450 if Options.left_hand else 20, screen_h() - 220), Vector2(250, 88))
+	var et := Timer.new()
+	et.wait_time = 1.0
+	et.autostart = true
+	et.timeout.connect(_event_text)
+	add_child(et)
+	_event_text()
 	_build_place_bar()
 	nav(0)
 	if company.pending_note != "":
@@ -116,6 +126,73 @@ func build() -> void:
 		company.away = {}
 	if open_catalog_on_start:
 		open_catalog.call_deferred()
+
+
+var event_b: Button
+
+
+## Botón del evento corto de la temporada: disponible, en marcha o esperando al siguiente.
+func _event_text() -> void:
+	var on: Dictionary = Events.active(company)
+	var of: Dictionary = Events.offer(company)
+	event_b.visible = placing == "" and (not on.is_empty() or not of.is_empty() or not Events.missing(company).is_empty()) and company.has_factory()
+	if not on.is_empty():
+		event_b.text = "%s\n%d/%d · %s" % [str(on["name"]).left(20), Events.progress(company), int(on["target"]), Plant.clock(Events.time_left(company))]
+		event_b.add_theme_font_size_override("font_size", 18)
+	elif Events.wait_left(company) > 0.0:
+		event_b.visible = false
+	else:
+		event_b.text = "¡EVENTO!"
+		event_b.add_theme_font_size_override("font_size", 26)
+
+
+func open_event() -> void:
+	Kit.close_modals(ui)
+	var e: Dictionary = Events.active(company)
+	var on: bool = not e.is_empty()
+	if not on:
+		e = Events.offer(company)
+	if e.is_empty():
+		e = Events.missing(company)
+	if e.is_empty():
+		return
+	var own: bool = Events.owns(company, str(e["type"]))
+	var col := Kit.modal(ui, str(e["name"]))
+	var pic := CenterContainer.new()
+	pic.add_child(Kit.thumb(str(e["model"]), 190))
+	col.add_child(pic)
+	var t := Kit.text(str(e["text"]), 22, Kit.NAVY)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(600, 0)
+	col.add_child(t)
+	var what: String = "Atiende a %d clientes" % int(e["target"]) if str(e["type"]) == "cafeteria" else "Envía %d pedidos de %s" % [int(e["target"]), Catalog.item(str(e["type"]))["name"]]
+	col.add_child(Kit.text("%s en %d minutos" % [what, int(e["minutes"])], 24, Color("c25b00")))
+	if on:
+		var bar := Bar.new(560, 30, Kit.GREEN)
+		bar.value = float(Events.progress(company)) / float(e["target"])
+		col.add_child(bar)
+		col.add_child(Kit.text("%d de %d · quedan %s" % [Events.progress(company), int(e["target"]), Plant.clock(Events.time_left(company))], 22, Kit.NAVY))
+	var pr := Kit.hbox(10)
+	pr.add_child(Kit.icon("coin", 46))
+	pr.add_child(Kit.text("+%s" % fmt(Events.prize(company, e)), 32, Color("d97a00")))
+	pr.add_child(Kit.icon("gem", 42))
+	pr.add_child(Kit.text("+%d" % int(e["gems"]), 32, Color("8b3fd1")))
+	col.add_child(pr)
+	if on:
+		return
+	if not own:
+		col.add_child(Kit.text("Necesitas: %s" % Catalog.item(str(e["type"]))["name"], 22, Kit.RED))
+		return
+	var go := Kit.button("EMPEZAR", Kit.GREEN, 30, 340, 86)
+	go.name = "EventStart"
+	go.pressed.connect(func() -> void:
+		Events.start(company)
+		Sfx.play("mission")
+		Kit.close_modals(ui)
+		_event_text())
+	var gr := Kit.hbox(0)
+	gr.add_child(go)
+	col.add_child(gr)
 
 
 ## «Mientras no estabas»: lo que ha hecho la empresa con el juego cerrado.
@@ -149,6 +226,11 @@ func _welcome(a: Dictionary) -> void:
 	cr.add_child(Kit.text("%s%s" % ["+" if net >= 0 else "", fmt(net)], 46, Color("d97a00") if net >= 0 else Kit.RED))
 	col.add_child(cr)
 	col.add_child(Kit.text("Ventas menos sueldos" if net >= 0 else "Los sueldos han costado más que las ventas", 18, Color("5a648c")))
+	var lim: float = Staff.offline_seconds(company) / 3600.0
+	var ln := Kit.text("Tu gente trabaja sola hasta %s h. %s" % [_dec(lim).trim_suffix(",0"), "Es el máximo." if lim >= float(Staff.cfg()["offline_max"]) else "Contrata más empleados o un turno de noche para llegar a 8 h."], 19, Color("2f74d8"))
+	ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ln.custom_minimum_size = Vector2(600, 0)
+	col.add_child(ln)
 	var ok := Kit.button("¡A TRABAJAR!", Kit.GREEN, 26, 320, 80)
 	ok.name = "WelcomeOk"
 	ok.pressed.connect(func() -> void: Kit.close_modals(ui))

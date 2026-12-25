@@ -79,7 +79,7 @@ static func waiting(k: Dictionary) -> int:
 
 ## Clientes nuevos por minuto: más con buena valoración.
 static func arrivals_per_min(k: Dictionary) -> float:
-	return float(level_def(k)["arrivals"]) * lerpf(0.6, 1.5, clampf(float(k["rating"]) / 5.0, 0.0, 1.0))
+	return float(level_def(k)["arrivals"]) * float(k.get("rush", 1.0)) * lerpf(0.6, 1.5, clampf(float(k["rating"]) / 5.0, 0.0, 1.0))
 
 
 static func staff_max(k: Dictionary) -> int:
@@ -178,6 +178,7 @@ static func tick(c: Company, dt: float) -> bool:
 	if b.is_empty():
 		return false
 	var k: Dictionary = b["cafe"]
+	k["rush"] = Events.rate(c, "cafeteria")
 	var before: int = waiting(k)
 	k["queue"] = minf(float(queue_cap(k)), float(k["queue"]) + arrivals_per_min(k) * dt / 60.0)
 	var dirty: bool = waiting(k) != before

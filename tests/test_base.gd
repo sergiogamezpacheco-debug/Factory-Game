@@ -49,6 +49,16 @@ func release(p: Vector2) -> void:
 	await frames(2)
 
 
+## Mueve el dedo ya apoyado.
+func move(a: Vector2, b: Vector2) -> void:
+	var st: Transform2D = get_viewport().get_screen_transform()
+	var d := InputEventScreenDrag.new()
+	d.position = st * b
+	d.relative = st.basis_xform(b - a)
+	Input.parse_input_event(d)
+	await frames(1)
+
+
 func swipe(a: Vector2, b: Vector2, steps: int = 8) -> void:
 	var st: Transform2D = get_viewport().get_screen_transform()
 	_ev(true, a)

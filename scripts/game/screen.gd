@@ -218,8 +218,8 @@ func open_goals(tab: String = "diarias") -> void:
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, "Misiones y logros")
 	var tabs := Kit.hbox(8)
-	for t: Array in [["diarias", "Diarias"], ["semanal", "Semanal"], ["logros", "Logros"]]:
-		var tb := Kit.button(str(t[1]), Kit.BLUE if t[0] == tab else Color("8d98b8"), 20, 190, 54)
+	for t: Array in [["diarias", "Diarias"], ["semanal", "Semanal"], ["logros", "Logros"], ["fama", "Reputación"]]:
+		var tb := Kit.button(str(t[1]), Kit.BLUE if t[0] == tab else Color("8d98b8"), 18, 148, 54)
 		tb.name = "GoalTab_" + str(t[0])
 		var tid: String = t[0]
 		tb.pressed.connect(func() -> void: open_goals(tid))
@@ -247,6 +247,8 @@ func open_goals(tab: String = "diarias") -> void:
 							Goals.claim_weekly(company)
 							Sfx.play("mission")
 							open_goals("semanal")))
+		"fama":
+			_reputation(col)
 		_:
 			var sc := ScrollContainer.new()
 			sc.custom_minimum_size = Vector2(620, 640)
@@ -268,6 +270,51 @@ func open_goals(tab: String = "diarias") -> void:
 							open_goals("logros")))
 			sc.add_child(list)
 			col.add_child(sc)
+
+
+## Reputación del polígono: de dónde sale, qué da y los clientes con sus estrellas.
+func _reputation(col: VBoxContainer) -> void:
+	var lims: Array = Loyalty.cfg()["rep"]
+	var lv: int = Loyalty.rep_level(company)
+	var pts: int = Loyalty.reputation(company)
+	col.add_child(Kit.text("Nivel %d · %d puntos" % [lv, pts], 28, Kit.NAVY))
+	var bar := Bar.new(560, 26, Color("ffbe1f"), true)
+	bar.value = 1.0 if lv >= lims.size() else float(pts - int(lims[lv - 1])) / float(int(lims[lv]) - int(lims[lv - 1]))
+	col.add_child(bar)
+	col.add_child(Kit.text("Ahora: +%d %% en todos los pedidos · distritos %d nivel%s antes" % [int(round((Loyalty.rep_price(company) - 1.0) * 100.0)), lv - 1, "" if lv == 2 else "es"] if lv > 1 else "Con el nivel 2: +2 % en todos los pedidos y los distritos se abren un nivel antes", 18, Color("2a8a3a")))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 22)
+	for p: Array in Loyalty.parts(company):
+		var r := Kit.hbox(8)
+		r.custom_minimum_size = Vector2(290, 30)
+		var a := Kit.text(str(p[0]), 19, Kit.NAVY)
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		r.add_child(a)
+		r.add_child(Kit.text("+%d" % int(p[1]), 21, Color("c25b00")))
+		g.add_child(r)
+	col.add_child(g)
+	col.add_child(Kit.text("Clientes: entrega a tiempo y sin roturas para ganar estrellas", 18, Color("5a648c")))
+	var list := Kit.vbox(6)
+	var names: Array = company.loyal.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return int(company.loyal[a]) > int(company.loyal[b]))
+	if names.is_empty():
+		list.add_child(Kit.text("Todavía no has entregado ningún pedido", 20, Kit.NAVY))
+	for n: String in names:
+		var st: int = Loyalty.stars(company, n)
+		var pn := Kit.panel(Kit.WHITE, 14, 3, 8, Color("ffb400") if st == 3 else Color("d0d7e6"), 2)
+		var row := Kit.hbox(8)
+		row.add_child(Kit.thumb("person_%d" % (absi(hash(n)) % 6), 48))
+		var nm := Kit.text(n, 20, Kit.NAVY)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(nm)
+		row.add_child(Kit.text("★".repeat(st) + "☆".repeat(3 - st), 26, Color("ffb400")))
+		row.add_child(Kit.text("+%d %%" % int(round(Loyalty.price_bonus(company, n) * 100.0)), 20, Color("2a8a3a")))
+		pn.add_child(row)
+		list.add_child(pn)
+	col.add_child(Kit.scroll(list, 430.0))
 
 
 func _goal_row(text: String, prog: int, target: int, prize: String, done: bool, claimed: bool, claim: Callable) -> Control:
@@ -311,9 +358,13 @@ func open_settings() -> void:
 		Kit.close_modals(ui)
 		app.show_map())
 	col.add_child(ub)
+	var ob := Kit.button("GRÁFICOS Y ACCESIBILIDAD", Color("8b3fd1"), 22, 520, 70)
+	ob.name = "Options"
+	ob.pressed.connect(open_options)
+	col.add_child(ob)
 	col.add_child(Kit.text("Sonido", 24, Kit.NAVY))
 	var tr := Kit.hbox(8)
-	for td: Array in Sfx.TRACKS + [["off", "Sin música"]]:
+	for td: Array in [["auto", "Según el sitio"]] + Sfx.TRACKS + [["off", "Sin música"]]:
 		var tid: String = td[0]
 		var on_t: bool = Sfx.track == tid
 		var tb := Kit.button(td[1], Kit.BLUE if on_t else Color("8d98b8"), 17, 0, 60)
@@ -352,6 +403,33 @@ func open_settings() -> void:
 		Game.save()
 		toast("+50.000 monedas"))
 	col.add_child(mb)
+
+
+func open_options() -> void:
+	Kit.close_modals(ui)
+	var col := Kit.modal(ui, "Gráficos y accesibilidad")
+	col.add_child(Kit.text("Calidad gráfica", 24, Kit.NAVY))
+	var q := Kit.hbox(8)
+	for k: String in ["auto", "baja", "media", "alta"]:
+		var b := Kit.button(str(Options.LEVEL_NAMES[k]), Kit.BLUE if Options.quality == k else Color("8d98b8"), 18, 0, 60)
+		b.name = "Q_" + k
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			Options.set_quality(k)
+			open_options())
+		q.add_child(b)
+	col.add_child(q)
+	col.add_child(Kit.text("Ahora: %s. En automático baja sola si el móvil va lento." % str(Options.LEVELS[Options.level()]), 18, Color("5a648c")))
+	for e: Array in [["big_text", "TEXTO GRANDE"], ["symbols", "LETRAS EN LOS COLORES"], ["left_hand", "MODO ZURDO"], ["show_fps", "VER FOTOGRAMAS POR SEGUNDO"]]:
+		var on: bool = bool(Options.get(str(e[0])))
+		var b := Kit.button("%s: %s" % [e[1], "SÍ" if on else "NO"], Kit.GREEN if on else Color("8d98b8"), 20, 520, 62)
+		b.name = "Opt_" + str(e[0])
+		b.pressed.connect(func() -> void:
+			Options.set(str(e[0]), not on)
+			Options.save()
+			open_options())
+		col.add_child(b)
+	col.add_child(Kit.text("El texto y el modo zurdo se aplican al cambiar de pantalla.", 18, Color("5a648c")))
 
 
 func _chip(row: HBoxContainer, kind: String) -> Label:

@@ -18,6 +18,9 @@ static func cyl(n: Node3D, r: float, h: float, pos: Vector3, col: Color, top: fl
 
 
 static func model(n: Node3D, id: String, w: float, d: float, level: int) -> void:
+	if id == "floristeria":
+		FlowerArt.building(n, w, d, level)
+		return
 	var th: Dictionary = Build._theme(id)
 	var acc: Color = th["acc"]
 	if level <= 2:

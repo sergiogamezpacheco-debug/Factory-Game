@@ -9,6 +9,7 @@ var company: Company
 var scenery: Node3D
 var buildings_node: Node3D
 var life: MapLife
+var season: SeasonDecor
 ## Fábrica que se está viendo por dentro (-1 en el mapa): su nave no se dibuja, su patio sí.
 var inside: int = -1
 var _signature: String = "-"
@@ -25,6 +26,12 @@ func setup(c: Company, host: Node, inside_uid: int = -1) -> void:
 	life = MapLife.new()
 	add_child(life)
 	life.setup(self, host)
+	season = SeasonDecor.new()
+	add_child(season)
+	season.setup(self)
+	var wt: String = SeasonDecor.weather(c.now(), season.look)
+	if wt != "" and host is Screen:
+		(host as Screen).ui.add_child(SeasonDecor.SkyFx.new(wt))
 
 
 func cell_size() -> float:
@@ -72,6 +79,7 @@ func redraw(extra: String = "") -> bool:
 		_draw_wasteland()
 	_draw_lots()
 	life.apply_daytime()
+	season.redraw()
 	return true
 
 

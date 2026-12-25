@@ -14,6 +14,8 @@ const DAILY: Array = [
 	["export", "exports", 1, "Exporta un pedido por barco", "port"],
 	["repair", "repairs", 1, "Repara una avería", "faults"],
 	["recycle", "recycled", 20, "Recicla %d residuos", "recycle"],
+	["flowers", "orders_floristeria", 3, "Envía %d pedidos de flores", "flowers"],
+	["event", "events_won", 1, "Supera el evento de la temporada", "event"],
 	["cafe", "cafe_served", 15, "Atiende a %d clientes en la cafetería", "cafe"],
 ]
 
@@ -39,6 +41,10 @@ const ACH: Array = [
 	["arquitecto", "Arquitecto", "upgrades", [5, 25, 60], "Mejoras hechas", false],
 	["verde", "Verde de verdad", "recycled", [100, 1000, 10000], "Residuos reciclados", false],
 	["barista", "Maestro barista", "cafe_served", [50, 500, 5000], "Clientes atendidos en la cafetería", false],
+	["florista", "Mano verde", "orders_floristeria", [20, 200, 2000], "Pedidos de flores enviados", false],
+	["puntual", "Siempre a tiempo", "on_time", [25, 250, 2500], "Entregas con prima por rapidez", false],
+	["fiestas", "Alma de la fiesta", "events_won", [3, 15, 50], "Eventos de temporada superados", false],
+	["retos", "Rey del reto", "daily_won", [5, 30, 100], "Retos del día superados", false],
 	["noctambulo", "Noctámbulo", "night_play", [1], "Juega a las 3 de la madrugada", true],
 	["marinero", "Marinero", "boat_departures", [50], "Barcos que han zarpado", true],
 ]
@@ -83,6 +89,10 @@ static func _available(c: Company, need: String) -> bool:
 			return not c.port().is_empty()
 		"faults":
 			return Plant.faults_on(c)
+		"event":
+			return not Events.offer(c).is_empty()
+		"flowers":
+			return Events.owns(c, "floristeria")
 		"cafe":
 			return not Cafe.building(c).is_empty()
 		"recycle":

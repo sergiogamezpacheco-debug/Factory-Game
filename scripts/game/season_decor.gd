@@ -1,0 +1,273 @@
+class_name SeasonDecor
+extends Node3D
+## El polígono según la época real del año: Navidad con nieve, Halloween con calabazas, San Valentín con
+## flores, primavera, verano y otoño. También pone gente y perros paseando por las aceras.
+
+var ms: MapWorld
+var company: Company
+var walkers: Array[Dictionary] = []
+var look: String = ""
+var rng := RandomNumberGenerator.new()
+var _t: float = 0.0
+var _sig: String = "-"
+
+
+func setup(map: MapWorld) -> void:
+	ms = map
+	company = map.company
+	look = season_of(company.now())
+
+
+## Época del año por fecha real.
+static func season_of(unix: float) -> String:
+	var forced: String = OS.get_environment("SF_SEASON")
+	if forced != "":
+		return forced
+	var d: Dictionary = Time.get_date_dict_from_unix_time(int(unix))
+	var md: int = int(d["month"]) * 100 + int(d["day"])
+	if md >= 1201 or md <= 106:
+		return "navidad"
+	if md <= 131:
+		return "invierno"
+	if md <= 214:
+		return "valentin"
+	if md <= 319:
+		return "invierno"
+	if md <= 614:
+		return "primavera"
+	if md <= 920:
+		return "verano"
+	return "halloween" if md >= 1020 and md <= 1102 else "otono"
+
+
+## Tiempo de hoy: algunos tramos de tres horas llueve (en Navidad nieva).
+static func weather(unix: float, lk: String) -> String:
+	if lk == "navidad":
+		return "nieve"
+	var h: int = absi(hash("tiempo%d" % int(unix / 10800.0))) % 100
+	if h < int({"invierno": 30, "otono": 28, "primavera": 18, "halloween": 15}.get(lk, 4)) and OS.get_environment("SF_SEASON") == "":
+		return "lluvia"
+	return str({"valentin": "corazones", "primavera": "petalos", "otono": "hojas", "halloween": "hojas"}.get(lk, ""))
+
+
+func redraw() -> void:
+	var sig: String = look
+	for b: Dictionary in company.buildings:
+		sig += str(b.get("plot", "")) + str(b["kind"])
+	if sig == _sig:
+		return
+	_sig = sig
+	for c: Node in get_children():
+		remove_child(c)
+		c.queue_free()
+	walkers.clear()
+	rng.seed = 11
+	_ground()
+	_props()
+	_people()
+
+
+## Hierba libre: ni calles, ni vías, ni parcelas construidas, ni agua.
+func _free_cells(n: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var roads: Dictionary = company.road_cells()
+	var busy: Array[Rect2i] = []
+	for b: Dictionary in company.buildings:
+		busy.append(company.brect(b).grow(0))
+	for s: Dictionary in company.map_def()["scenery"]:
+		busy.append(Company.rect_of(s["r"]))
+	for r: Dictionary in company.map_def()["rails"]:
+		busy.append(Company.rect_of(r["r"]).grow(1))
+	var guard: int = 0
+	while out.size() < n and guard < n * 6:
+		guard += 1
+		var p := Vector2(rng.randf_range(1.0, 47.0), rng.randf_range(3.0, float(company.sea_y()) - 1.0))
+		var c := Vector2i(p)
+		var ok: bool = not company.is_water(c)
+		for q: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			ok = ok and not roads.has(c + q)
+		for r: Rect2i in busy:
+			ok = ok and not r.has_point(c)
+		if ok:
+			out.append(p)
+	return out
+
+
+func _disc(col: Color) -> Mesh:
+	var m := CylinderMesh.new()
+	m.top_radius = 1.0
+	m.bottom_radius = 1.0
+	m.height = 0.02
+	m.radial_segments = 14
+	m.rings = 1
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = col
+	mt.roughness = 1.0
+	m.material = mt
+	return m
+
+
+func _patches(n: int, col: Color, lo: float, hi: float) -> void:
+	var xf: Array[Transform3D] = []
+	var i: int = 0
+	for p: Vector2 in _free_cells(int(n * Options.detail())):
+		i += 1
+		xf.append(Transform3D(Basis.from_scale(Vector3(rng.randf_range(lo, hi), 1, rng.randf_range(lo, hi) * 0.8)), ms.cell_to_world(p) + Vector3(0, 0.13 + (i % 5) * 0.004, 0)))
+	var d: Mesh = _disc(col)
+	Kit.multi_mesh(self, d, xf, (d as CylinderMesh).material)
+
+
+func _scatter(model: String, n: int, s: float) -> void:
+	var xf: Array[Transform3D] = []
+	for p: Vector2 in _free_cells(int(n * Options.detail())):
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s * rng.randf_range(0.8, 1.2)), ms.cell_to_world(p) + Vector3(0, 0.1, 0)))
+	Kit.multi(self, model, xf)
+
+
+func _ground() -> void:
+	match look:
+		"navidad":
+			_patches(420, Color("eef5fb"), 0.7, 2.4)
+		"invierno":
+			_patches(60, Color("dfeaf2"), 0.4, 1.2)
+		"primavera", "valentin":
+			_scatter("fl_margarita", 90, 0.8)
+			_scatter("fl_rosa" if look == "valentin" else "fl_tulipan", 80, 0.8)
+		"otono", "halloween":
+			_patches(130, Color("d98a3a"), 0.15, 0.5)
+			_patches(110, Color("c25a2a"), 0.12, 0.4)
+		"verano":
+			_scatter("fl_girasol", 60, 1.0)
+
+
+## Adornos de la plaza y delante de cada edificio.
+func _props() -> void:
+	var hub: Vector3 = ms.rect_center(_hub())
+	var list: Array = {
+		"navidad": [["xmas_tree", Vector3(3.2, 0, 3.4), 2.0], ["snowman", Vector3(6.2, 0, 1.0), 1.2], ["gift", Vector3(1.8, 0, 4.6), 1.1], ["gift", Vector3(4.8, 0, 4.7), 0.9]],
+		"halloween": [["pumpkin", Vector3(3.2, 0, 3.4), 2.2], ["pumpkin", Vector3(5.2, 0, 3.8), 1.3], ["pumpkin", Vector3(1.6, 0, 4.4), 1.1]],
+		"valentin": [["heart_arch", Vector3(3.2, 0.2, 3.9), 2.1], ["p_rosas", Vector3(5.4, 0, 4.0), 1.6], ["p_rosas", Vector3(1.0, 0, 4.0), 1.6]],
+		"primavera": [["p_centro", Vector3(3.2, 0, 3.6), 2.2]],
+		"verano": [["pot_girasol", Vector3(3.2, 0, 3.6), 1.9], ["pot_girasol", Vector3(4.6, 0, 3.8), 1.6]],
+	}.get(look, [])
+	for e: Array in list:
+		Kit.m3(str(e[0]), self, hub + (e[1] as Vector3), float(e[2]), 0.6)
+	var gate: String = {"navidad": "xmas_tree", "halloween": "pumpkin", "valentin": "p_rosas", "primavera": "pot_tulipan", "verano": "pot_girasol"}.get(look, "")
+	if gate == "":
+		return
+	var i: int = 0
+	for b: Dictionary in company.buildings:
+		if not (b.has("factory") or b.has("cafe")) or int(b["uid"]) == ms.inside:
+			continue
+		i += 1
+		var r: Rect2i = company.brect(b)
+		var dir := Vector3(company.road_side(b).x, 0, company.road_side(b).y)
+		var side := Vector3(dir.z, 0, -dir.x)
+		var c: Vector3 = ms.rect_center(r)
+		var half := Vector2(r.size) * ms.cell_size() / 2.0
+		var dep: float = absf(dir.x) * half.x + absf(dir.z) * half.y
+		var wid: float = absf(side.x) * half.x + absf(side.z) * half.y
+		Kit.m3(gate, self, c + dir * (dep - 0.9) + side * (wid - 1.0), {"xmas_tree": 0.85, "pumpkin": 0.9}.get(gate, 1.3), 0.6)
+		if look == "navidad" and i % 2 == 0:
+			Kit.m3("snowman", self, c + dir * (dep - 0.9) - side * (wid - 1.0), 0.85, 0.8)
+
+
+func _hub() -> Rect2i:
+	for s: Dictionary in company.map_def()["scenery"]:
+		if str(s["t"]) == "centro":
+			return Company.rect_of(s["r"])
+	return Rect2i(20, 14, 8, 6)
+
+
+## Gente por la acera: cada persona va y viene por delante de una parcela ocupada o de la plaza.
+func _people() -> void:
+	var fronts: Array = []
+	for b: Dictionary in company.buildings:
+		if b.has("factory") or b.has("cafe"):
+			fronts.append([company.brect(b), company.road_side(b)])
+	fronts.append([_hub(), Vector2i(0, 1)])
+	fronts.append([_hub(), Vector2i(1, 0)])
+	var n: int = mini(int(12 * Options.detail()), fronts.size() * 2 + 1)
+	for i: int in n:
+		var fr: Array = fronts[i % fronts.size()]
+		var r: Rect2i = fr[0]
+		var d := Vector3((fr[1] as Vector2i).x, 0, (fr[1] as Vector2i).y)
+		var side := Vector3(d.z, 0, -d.x)
+		var half := Vector2(r.size) * ms.cell_size() / 2.0
+		var dep: float = absf(d.x) * half.x + absf(d.z) * half.y + 0.22
+		var wid: float = absf(side.x) * half.x + absf(side.z) * half.y - 0.6
+		var c: Vector3 = ms.rect_center(r)
+		var node := Node3D.new()
+		add_child(node)
+		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, 0.95)
+		if i % 4 == 1:
+			Kit.m3("dog", node, Vector3(0.55, 0, 0.35), 0.95)
+		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.7, 1.1) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0})
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for w: Dictionary in walkers:
+		var n: Node3D = w["node"]
+		if float(w["wait"]) > 0.0:
+			w["wait"] = float(w["wait"]) - delta
+			continue
+		w["t"] = float(w["t"]) + delta * float(w["v"]) * float(w["dir"])
+		if float(w["t"]) >= 1.0 or float(w["t"]) <= 0.0:
+			w["t"] = clampf(float(w["t"]), 0.0, 1.0)
+			w["dir"] = -float(w["dir"])
+			w["wait"] = rng.randf_range(0.5, 3.0)
+		var a: Vector3 = w["a"]
+		var b: Vector3 = w["b"]
+		var dir: Vector3 = (b - a).normalized() * float(w["dir"])
+		n.position = a.lerp(b, float(w["t"])) + Vector3(0, absf(sin(_t * 7.0 + float(w["v"]) * 90.0)) * 0.05, 0)
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 6.0))
+
+
+## Copos, pétalos, hojas, corazones o lluvia por delante del mapa.
+class SkyFx:
+	extends Control
+	var kind: String = ""
+	var bits: Array[Dictionary] = []
+
+	func _init(k: String) -> void:
+		kind = k
+		name = "Sky"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		var n: int = int({"nieve": 70, "lluvia": 90}.get(k, 22) * Options.detail())
+		for i: int in n:
+			bits.append({"p": Vector2(randf() * 720.0, randf() * 1400.0), "s": randf_range(0.6, 1.4), "a": randf() * TAU})
+
+	func _process(delta: float) -> void:
+		for b: Dictionary in bits:
+			var s: float = b["s"]
+			b["a"] = float(b["a"]) + delta * 1.6
+			var v := Vector2(sin(float(b["a"])) * 26.0, 62.0 * s)
+			if kind == "lluvia":
+				v = Vector2(-150.0, 1150.0 * s)
+			var p: Vector2 = (b["p"] as Vector2) + v * delta
+			if p.y > size.y + 20.0:
+				p = Vector2(randf() * 900.0, -20.0)
+			b["p"] = Vector2(fposmod(p.x + 20.0, 940.0) - 20.0, p.y)
+		queue_redraw()
+
+	func _draw() -> void:
+		for i: int in bits.size():
+			var b: Dictionary = bits[i]
+			var p: Vector2 = b["p"]
+			var s: float = b["s"]
+			match kind:
+				"nieve":
+					draw_circle(p, 3.6 * s, Color(1, 1, 1, 0.85))
+				"lluvia":
+					draw_line(p, p + Vector2(-4, 26) * s, Color(0.75, 0.88, 1.0, 0.5), 2.0)
+				"corazones":
+					var c := Color("ff5f8f") if i % 2 == 0 else Color("ff9ec4")
+					draw_circle(p + Vector2(-4, 0) * s, 5.0 * s, c)
+					draw_circle(p + Vector2(4, 0) * s, 5.0 * s, c)
+					draw_colored_polygon(PackedVector2Array([p + Vector2(-8.5, 2) * s, p + Vector2(8.5, 2) * s, p + Vector2(0, 13) * s]), c)
+				_:
+					draw_set_transform(p, float(b["a"]), Vector2(1.0, 0.5 + 0.4 * absf(sin(float(b["a"])))))
+					draw_circle(Vector2.ZERO, 7.0 * s, [Color("ffc4dc"), Color("ffe2ee")][i % 2] if kind == "petalos" else [Color("e08a2e"), Color("c9502a"), Color("e8b93a")][i % 3])
+					draw_set_transform(Vector2.ZERO)

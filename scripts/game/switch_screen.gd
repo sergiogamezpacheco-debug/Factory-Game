@@ -64,7 +64,7 @@ func _rail(a: Vector3, b: Vector3) -> void:
 func setup_ui() -> void:
 	var row := Kit.hbox(14)
 	for i: int in 3:
-		var b := Kit.button("VÍA\n%s" % NAMES[i], COLORS[i], 24, 210, 110)
+		var b := Kit.button("VÍA %s\n%s" % [Options.symbol(["red", "blue", "green"][i]), NAMES[i]], COLORS[i], 24, 210, 110)
 		b.name = "Track%d" % i
 		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		var k: int = i
@@ -115,6 +115,10 @@ func process_game(delta: float) -> void:
 			add_child(n)
 			Kit.box3(n, Vector3(1.0, 0.25, 2.2), Vector3(0, 0.25, 0), Color("4b5468"))
 			Kit.m3(MODELS[int(w["color"])], n, Vector3(0, 0.38, 0), 1.45, PI / 2.0)
+			if Options.symbols:
+				var sl := Kit.label3(n, Options.symbol(["red", "blue", "green"][int(w["color"])]), Vector3(0, 1.5, 0), 120, Color.WHITE)
+				sl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				sl.outline_size = 26
 			nodes[w["id"]] = n
 		(nodes[w["id"]] as Node3D).position = _at(w)
 	if sw.done() and sw.wagons.is_empty():

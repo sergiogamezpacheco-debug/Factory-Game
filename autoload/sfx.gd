@@ -12,7 +12,10 @@ var hum_player: AudioStreamPlayer
 var _amb: String = ""
 var pool: Array[AudioStreamPlayer] = []
 var cache: Dictionary = {}
-var track: String = "marimba"
+var track: String = "auto"
+## Con "auto" cada sitio tiene su música: [pista, velocidad].
+const PLACES: Dictionary = {"mapa": ["marimba", 1.0], "fabrica": ["kalimba", 1.0], "juego": ["marimba", 1.09], "cafe": ["piano", 1.0]}
+var place_id: String = "mapa"
 ## Vibrar en aciertos y fallos solo cuando el teléfono está en silencio o en vibración.
 var vibrate_on: bool = true
 var sfx_on: bool = true
@@ -25,7 +28,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var cfg := ConfigFile.new()
 	if cfg.load(CFG) == OK:
-		track = str(cfg.get_value("audio", "track", "marimba"))
+		# Antes solo había una pista para todo: se pasa a música por sitios una vez
+		track = str(cfg.get_value("audio", "track", "auto")) if cfg.has_section_key("audio", "places") else ("off" if str(cfg.get_value("audio", "track", "")) == "off" else "auto")
 		sfx_on = bool(cfg.get_value("audio", "sfx", true))
 		vibrate_on = bool(cfg.get_value("audio", "vibrate", true))
 	music = AudioStreamPlayer.new()
@@ -51,6 +55,7 @@ func _ready() -> void:
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "track", track)
+	cfg.set_value("audio", "places", true)
 	cfg.set_value("audio", "sfx", sfx_on)
 	cfg.set_value("audio", "vibrate", vibrate_on)
 	cfg.save(CFG)
@@ -111,12 +116,33 @@ func play_music() -> void:
 	if track == "off":
 		music.stop()
 		return
-	var st := _stream("music_" + track) as AudioStreamOggVorbis
+	var pl: Array = PLACES[place_id] if track == "auto" else [track, 1.0]
+	var st := _stream("music_" + str(pl[0])) as AudioStreamOggVorbis
 	if st == null:
+		return
+	music.pitch_scale = float(pl[1])
+	if music.playing and music.stream == st:
 		return
 	st.loop = true
 	music.stream = st
 	music.play()
+
+
+## Cambio de sitio: la música baja, cambia y vuelve a subir.
+func place(p: String) -> void:
+	if p == place_id:
+		if p == "cafe":
+			ambient("amb_cafe")
+		return
+	place_id = p
+	if p == "cafe":
+		ambient("amb_cafe")
+	if track != "auto":
+		return
+	var tw := create_tween()
+	tw.tween_property(music, "volume_db", -34.0, 0.25)
+	tw.tween_callback(play_music)
+	tw.tween_property(music, "volume_db", -11.0, 0.6)
 
 
 func set_sfx(on: bool) -> void:
