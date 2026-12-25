@@ -140,7 +140,12 @@ func _on_changed() -> void:
 		call_deferred("_deferred_refresh")
 
 
+## Con el dedo en la pantalla se espera a que lo levante: si no, la ficha que se está tocando se
+## redibuja a medias y el toque se pierde. Como mucho dos segundos (minijuegos de mantener pulsado).
 func _deferred_refresh() -> void:
+	var t0: int = Time.get_ticks_msec()
+	while is_inside_tree() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Time.get_ticks_msec() - t0 < 2000:
+		await get_tree().process_frame
 	_pending = false
 	if is_inside_tree():
 		refresh()

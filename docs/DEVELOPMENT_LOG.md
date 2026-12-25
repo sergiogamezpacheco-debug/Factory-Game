@@ -304,3 +304,4 @@ El usuario elige sobre las 29 propuestas: aplica D5 a D8, K1, K6, L1, L2, L3, L5
 - **Récords, medallas y reto del día** (`scripts/logic/records.gd`) en MINIJUEGOS.
 - **Opciones** (`autoload/options.gd`): calidad automática, baja, media o alta; texto grande, letras en los colores, modo zurdo y contador de fotogramas. Música según el sitio y murmullo en la cafetería.
 - Pruebas nuevas: `tests/test_flowers.tscn` y `tests/test_people.tscn`, y casos en `test_economy`.
+- **Toques perdidos:** `Screen` ya no redibuja mientras hay un dedo en la pantalla; antes, un cambio a mitad del toque lo anulaba.
