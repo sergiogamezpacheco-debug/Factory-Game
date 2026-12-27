@@ -194,6 +194,8 @@ func _people() -> void:
 			fronts.append([company.brect(b), company.road_side(b)])
 	fronts.append([_hub(), Vector2i(0, 1)])
 	fronts.append([_hub(), Vector2i(1, 0)])
+	# Vistos desde dentro de una fábrica miden lo mismo que sus trabajadores
+	var size: float = Kit.FOLK if ms.inside < 0 else 0.88 / FactoryScreen.OUTSIDE
 	var n: int = mini(int(12 * Options.detail()), fronts.size() * 2 + 1)
 	for i: int in n:
 		var fr: Array = fronts[i % fronts.size()]
@@ -206,9 +208,9 @@ func _people() -> void:
 		var c: Vector3 = ms.rect_center(r)
 		var node := Node3D.new()
 		add_child(node)
-		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, Kit.FOLK)
+		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, size)
 		if i % 4 == 1:
-			Kit.m3("dog", node, Vector3(0.34, 0, 0.2), Kit.FOLK)
+			Kit.m3("dog", node, Vector3(0.65, 0, 0.4) * size, size)
 		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.5, 0.75) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0})
 
 
