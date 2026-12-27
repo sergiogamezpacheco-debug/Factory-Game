@@ -237,7 +237,7 @@ func _detail() -> void:
 		if slow:
 			pv.add_child(Kit.text("%s · FRENA A TODA LA FÁBRICA" % str(br["text"]).trim_prefix("Frena: "), 19, Color("b81c3a")))
 			var bs := Kit.hbox(10)
-			for e: Array in [["FixHire", "CONTRATAR", Color("8b3fd1"), "section:" + sec], ["FixUpgrade", "MEJORAR", Kit.GREEN, "section:" + sec], ["FixEnter", "ENTRAR", Kit.ORANGE, ""]]:
+			for e: Array in [["FixHire", "CONTRATAR", Color("8b3fd1"), "section:" + sec], ["FixUpgrade", "MEJORAR", Kit.GREEN, "upgrade"], ["FixEnter", "ENTRAR", Kit.ORANGE, ""]]:
 				if e[0] == "FixHire" and not _free_spot(f, sec):
 					continue
 				var panel: String = e[3]
