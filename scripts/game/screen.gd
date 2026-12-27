@@ -36,11 +36,10 @@ func refresh() -> void:
 		_show_coins()
 		_update_badges()
 		_gems.text = str(company.gems)
-		_level.text = "NIVEL %d · %s" % [company.level, title()]
+		_level.text = "Nivel %d" % company.level
+		_show_pay()
 		_xp.value = float(company.xp) / float(company.xp_needed())
 		Sfx.watch(company.level, company.coins)
-		if _dot != null:
-			_dot.visible = Goals.pending(company) > 0
 
 
 ## El contador de monedas sube poco a poco y, al cobrar, las monedas vuelan hasta él.
@@ -79,7 +78,7 @@ func _fly_coins(n: int) -> void:
 		tw.tween_property(ic, "scale", Vector2.ONE, 0.12).set_delay(i * 0.04).set_trans(Tween.TRANS_BACK)
 		tw.tween_property(ic, "position", target, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(ic.queue_free)
-	var chip := _coins.get_parent().get_parent() as Control
+	var chip := _coins.get_parent() as Control
 	chip.pivot_offset = chip.size / 2.0
 	var pt := chip.create_tween()
 	pt.tween_interval(0.5)
@@ -94,7 +93,7 @@ var _badges: Dictionary = {}
 func _update_badges() -> void:
 	if _badges.is_empty():
 		return
-	var n: Dictionary = {1: company.faults(), 2: company.orders_to_do()}
+	var n: Dictionary = {2: company.orders_to_do()}
 	for i: int in n:
 		var b: Control = _badges[i]
 		b.visible = int(n[i]) > 0
@@ -166,69 +165,99 @@ static func fmt(n: int) -> String:
 
 
 # ---------------------------------------------------------------- barra superior y navegación
+var biz: Biz:
+	get:
+		return Biz.of(self)
+var _week_l: Label
+var _week_chip: PanelContainer
+
+
+## Arriba, lo mismo en todas las pantallas: tu empresa, tu dinero, tus gemas y los pagos de la semana.
 func top_bar() -> void:
-	var bar := Kit.panel(Kit.BLUE, 0, 6, 8, Kit.BLUE_D, 0)
-	var st: StyleBoxFlat = bar.get_theme_stylebox("panel")
-	st.corner_radius_bottom_left = 26
-	st.corner_radius_bottom_right = 26
-	Kit.place(ui, bar, Vector2.ZERO, Vector2(720, 112))
-	var row := Kit.hbox(10)
-	bar.add_child(row)
-	var logo := Kit.vbox(-14)
-	logo.add_child(Kit.text("SORT", 38, Color("ffd21f"), 12, Color("8a1d22")))
-	logo.add_child(Kit.text("FACTORY", 30, Color("ff5a3c"), 11, Kit.NAVY))
-	logo.rotation_degrees = -4
-	row.add_child(logo)
-	var lv := Kit.vbox(6)
-	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_level = Kit.text("", 17, Kit.WHITE, 6)
-	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_level.clip_text = true
-	_level.custom_minimum_size = Vector2(110, 0)
-	lv.add_child(_level)
-	_xp = Bar.new(110, 18, Color("ffc21f"))
-	lv.add_child(_xp)
-	row.add_child(lv)
-	_coins = _chip(row, "coin")
-	_gems = _chip(row, "gem")
-	var gear := Button.new()
-	gear.name = "Settings"
-	gear.flat = true
-	gear.custom_minimum_size = Vector2(52, 52)
-	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var gi := Kit.icon("gear", 46)
-	gi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gear.add_child(gi)
-	gear.pressed.connect(open_settings)
-	var trophy := Button.new()
-	trophy.name = "Goals"
-	trophy.flat = true
-	trophy.custom_minimum_size = Vector2(50, 52)
-	trophy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ti := Kit.icon("trophy", 46)
-	ti.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trophy.add_child(ti)
-	_dot = ColorRect.new()
-	_dot.color = Color("ff3b3b")
-	_dot.size = Vector2(14, 14)
-	_dot.position = Vector2(36, 2)
-	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trophy.add_child(_dot)
-	trophy.pressed.connect(open_goals)
-	row.add_child(trophy)
-	row.add_child(gear)
+	var face := round_btn("Profile", 92, "c_carmen", Kit.BLUE, "", "", func() -> void: app.show_company())
+	Kit.place(ui, face, Vector2(10, 8))
+	var tag := Kit.panel(Color(0.09, 0.13, 0.3, 0.9), 14, 0, 3, Color.WHITE, 2)
+	_level = Kit.text("", 18, Color("ffe27a"))
+	tag.add_child(_level)
+	Kit.place(ui, tag, Vector2(6, 84), Vector2(100, 0))
+	_xp = Bar.new(92, 12, Color("ffc21f"))
+	Kit.place(ui, _xp, Vector2(10, 112), Vector2(92, 12))
+	_coins = _chip("Coins", Kit.icon("coin", 50), Vector2(140, 18), 176)
+	_gems = _chip("Gems", Kit.icon("gem", 48), Vector2(358, 18), 116)
+	_week_l = _chip("Payroll", Kit.thumb("person_1", 52), Vector2(516, 18), 192)
+	_week_chip = _week_l.get_parent() as PanelContainer
+	Kit.tappable(_week_chip, func() -> void: biz.payroll())
 
 
-var _dot: ColorRect
+func _chip(n: String, pic: Control, at: Vector2, w: float) -> Label:
+	var p := Kit.panel(Color(0.09, 0.13, 0.3, 0.9), 24, 0, 6, Color.WHITE, 2)
+	p.name = n
+	var t := Kit.text("", 24, Kit.WHITE, 5)
+	p.add_child(t)
+	Kit.place(ui, p, at, Vector2(w, 48))
+	Kit.place(ui, pic, at + Vector2(-20, -2), pic.custom_minimum_size)
+	_through(pic)
+	return t
+
+
+## Lo que toca pagar esta semana y cuándo.
+func _show_pay() -> void:
+	if _week_l == null:
+		return
+	var p: Dictionary = Payroll.pending(company)
+	var red: bool = company.owed > 0 or int(p["total"]) > company.coins + company.till_total()
+	var days: int = int(ceil(Payroll.seconds_left(company) / 86400.0))
+	_week_l.text = "ATRASOS" if company.owed > 0 else "%s%s · %d d" % ["−" if int(p["total"]) > 0 else "", short(int(p["total"])), days]
+	(_week_chip.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("c4283a") if red else Color(0.09, 0.13, 0.3, 0.9)
+
+
+static func short(n: int) -> String:
+	return fmt(n) if n < 100000 else "%d mil" % (n / 1000)
+
+
+## Botón redondo: dibujo (o «=texto»), nombre debajo y número rojo si hay algo pendiente.
+func round_btn(n: String, d: float, pic: String, col: Color, t: String, num: String, cb: Callable) -> Control:
+	var h := Control.new()
+	h.name = n
+	h.custom_minimum_size = Vector2(d, d)
+	h.size = Vector2(d, d)
+	h.draw.connect(func() -> void:
+		var m := Vector2(d, d) / 2.0
+		h.draw_circle(m + Vector2(0, d * 0.05), d / 2.0, Color(0, 0, 0, 0.3))
+		h.draw_circle(m, d / 2.0, Color.WHITE)
+		h.draw_circle(m, d / 2.0 - d * 0.05, col)
+		h.draw_circle(m - Vector2(0, d * 0.06), d / 2.0 - d * 0.1, col.lightened(0.28)))
+	var s: float = d * 0.62
+	if pic.begins_with("="):
+		Kit.place(h, Kit.text(pic.substr(1), int(d * 0.5), Kit.WHITE, 8, col.darkened(0.5)), Vector2(0, d * 0.14), Vector2(d, d * 0.62))
+	else:
+		var tex: Texture2D = Kit.icon_texture(pic) if pic.begins_with("b_") else null
+		Kit.place(h, Kit._icon_rect(s, tex) if tex != null else (Kit.icon(pic, s) if pic in ["coin", "gem", "gear", "trophy", "timer", "person"] else Kit.thumb(pic, s)), Vector2((d - s) / 2.0, d * 0.13), Vector2(s, s))
+	if t != "":
+		Kit.place(h, Kit.text(t, 23 if d > 120.0 else 19, Kit.WHITE, 9), Vector2(-50, d - 24), Vector2(d + 100, 28))
+	if num != "":
+		var b := Kit.panel(Kit.RED, 18, 0, 5, Color.WHITE, 3)
+		var l := Kit.text(num, 20, Kit.WHITE)
+		l.custom_minimum_size = Vector2(24, 0)
+		b.add_child(l)
+		Kit.place(h, b, Vector2(d - 34, -6))
+	_through(h)
+	Kit.tappable(h, cb)
+	return h
+
+
+## Tarjetas de encima de las misiones de hoy (las pone el mapa).
+func _book_cards(_col: VBoxContainer) -> void:
+	pass
 
 
 ## Misiones diarias, cadena semanal y logros.
 func open_goals(tab: String = "diarias") -> void:
 	Goals.tick(company)
 	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Misiones y logros")
+	var col := Kit.modal(ui, "Misiones")
 	var tabs := Kit.hbox(8)
-	for t: Array in [["diarias", "Diarias"], ["semanal", "Semanal"], ["logros", "Logros"], ["fama", "Reputación"]]:
+	for t: Array in [["diarias", "HOY"], ["semanal", "SEMANA"], ["logros", "LOGROS"], ["fama", "FAMA"]]:
 		var tb := Kit.button(str(t[1]), Kit.BLUE if t[0] == tab else Color("8d98b8"), 18, 148, 54)
 		tb.name = "GoalTab_" + str(t[0])
 		var tid: String = t[0]
@@ -237,7 +266,8 @@ func open_goals(tab: String = "diarias") -> void:
 	col.add_child(tabs)
 	match tab:
 		"diarias":
-			col.add_child(Kit.text("Se renuevan a medianoche · las 3 dan +5 💎", 18, Color("5a648c")))
+			_book_cards(col)
+			col.add_child(Kit.text("Cambian a medianoche · las tres dan 5 gemas", 18, Color("5a648c")))
 			for m: Dictionary in Goals.daily(company):
 				col.add_child(_goal_row(str(m["text"]), int(m["progress"]), int(m["target"]), "+%d monedas · +%d exp" % [m["coins"], m["xp"]], bool(m["done"]), bool(m["claimed"]),
 						func() -> void:
@@ -420,6 +450,13 @@ func open_settings() -> void:
 		Game.save()
 		toast("+50.000 monedas"))
 	col.add_child(mb)
+	var wb := Kit.button("CERRAR LA SEMANA AHORA", Kit.ORANGE, 22, 520, 66)
+	wb.name = "EndWeek"
+	wb.pressed.connect(func() -> void:
+		Payroll.settle(company)
+		Game.save()
+		biz.week_report())
+	col.add_child(wb)
 
 
 func open_options() -> void:
@@ -449,59 +486,33 @@ func open_options() -> void:
 	col.add_child(Kit.text("El texto y el modo zurdo se aplican al cambiar de pantalla.", 18, Color("5a648c")))
 
 
-func _chip(row: HBoxContainer, kind: String) -> Label:
-	var p := Kit.panel(Color("16306e"), 20, 0, 4)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var r := Kit.hbox(2)
-	r.add_child(Kit.icon(kind, 34))
-	var t := Kit.text("", 22, Kit.WHITE, 6)
-	t.custom_minimum_size = Vector2(62 if kind == "coin" else 34, 0)
-	r.add_child(t)
-	p.add_child(r)
-	row.add_child(p)
-	return t
+## Abajo a la izquierda, volver al MAPA; en el centro, dónde estás. `orders`: atajo a PEDIDOS a la derecha.
+func nav(_active: int, t: String = "", orders: bool = false) -> void:
+	var y: float = screen_h() - 116.0
+	Kit.place(ui, round_btn("Nav0", 94, "tree", Kit.BLUE, "MAPA", "", _nav_pressed.bind(0)), Vector2(606 if Options.left_hand else 20, y))
+	if t != "":
+		Kit.place(ui, Kit.text(t, 34, Kit.WHITE, 12), Vector2(130, y + 24), Vector2(460, 50))
+	if orders:
+		_orders_btn(94, Vector2(20 if Options.left_hand else 606, y))
 
 
-func nav(active: int) -> void:
-	var bar := Kit.panel(Kit.BLUE, 0, 0, 0, Kit.BLUE_D, 0)
-	Kit.place(ui, bar, Vector2(0, screen_h() - 112), Vector2(720, 112))
-	var row := Kit.hbox(0)
-	bar.add_child(row)
-	var items: Array = [["tree", "MAPA"], ["station_red", "FÁBRICA"], ["box", "PEDIDOS"], ["rack", "CONSTRUIR"], ["drink_zumo", "MINIJUEGOS"]]
-	for i: int in items.size():
-		var cell := Kit.panel(Color("5aa0ff") if i == active else Color(0, 0, 0, 0), 0, 0, 2)
-		(cell.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
-		cell.custom_minimum_size = Vector2(144, 112)
-		var col := Kit.vbox(-2)
-		col.add_child(Kit.thumb(items[i][0], 60, 0.5, 25.0))
-		col.add_child(Kit.text(items[i][1], 19, Kit.WHITE, 6))
-		cell.add_child(col)
-		cell.name = "Nav%d" % i
-		Kit.tappable(cell, _nav_pressed.bind(i))
-		row.add_child(cell)
-		if i in [1, 2]:
-			var bd: Control = _badge()
-			bd.name = "Badge%d" % i
-			Kit.place(ui, bd, Vector2(144.0 * i + 92.0, screen_h() - 110.0))
-			_badges[i] = bd
+func _orders_btn(d: float, at: Vector2) -> Control:
+	var b := round_btn("Nav2", d, "truck", Kit.ORANGE, "PEDIDOS", "", _nav_pressed.bind(2))
+	Kit.place(ui, b, at)
+	var bd: Control = _badge()
+	bd.name = "Badge2"
+	Kit.place(b, bd, Vector2(d - 34.0, -4))
+	_badges[2] = bd
+	return b
 
 
 func _nav_pressed(i: int) -> void:
-	match i:
-		0:
-			app.show_map()
-		1, 2:
-			if company.has_factory():
-				if i == 2:
-					app.show_orders()
-				else:
-					app.show_factory(app.factory_uid)
-			else:
-				toast("Primero coloca una fábrica con CONSTRUIR, en el mapa")
-		3:
-			app.show_map(true)
-		4:
-			app.show_lab()
+	if i == 0:
+		app.show_map()
+	elif company.has_factory():
+		app.show_orders()
+	else:
+		toast("Primero construye una fábrica")
 
 
 # ---------------------------------------------------------------- fichas comunes

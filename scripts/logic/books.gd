@@ -3,7 +3,7 @@ extends RefCounted
 ## Cuentas de la empresa por horas y por negocio. Las obras se apuntan aparte: son inversión, no gasto de la hora.
 
 const HOURS: int = 8
-const NAMES: Dictionary = {"ventas": "Ventas", "sueldos": "Sueldos", "mercancia": "Mercancía", "reparto": "Reparto", "averias": "Averías y revisiones", "residuos": "Retirada de residuos", "obras": "Obras y fichajes"}
+const NAMES: Dictionary = {"ventas": "Ventas", "sueldos": "Sueldos", "mercancia": "Mercancía", "reparto": "Reparto", "averias": "Averías y revisiones", "residuos": "Retirada de residuos", "luz": "Luz de los robots", "obras": "Obras y fichajes"}
 
 
 static func hour(c: Company) -> int:
@@ -14,6 +14,8 @@ static func hour(c: Company) -> int:
 static func add(c: Company, uid: int, cat: String, n: float) -> void:
 	if n == 0.0:
 		return
+	if cat == "ventas":
+		c.week["in"] = float(c.week.get("in", 0.0)) + n
 	var h: String = str(hour(c))
 	if not c.books.has(h):
 		c.books[h] = {}
@@ -76,6 +78,8 @@ static func rates(c: Company, f: Dictionary) -> Dictionary:
 
 ## Qué frena a la fábrica: {section, text, action}. Sin freno, section = "".
 static func brake(c: Company, f: Dictionary) -> Dictionary:
+	if c.till_full(c.building_of(f)):
+		return {"section": "expedicion", "text": "Caja llena: cóbrala en el mapa", "bad": true}
 	for s: String in Company.CHAIN:
 		if Plant.blocked(f, s):
 			return {"section": s, "text": "Avería en %s" % Company.SECTION_NAMES[s], "bad": true}

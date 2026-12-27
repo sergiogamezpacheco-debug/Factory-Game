@@ -183,6 +183,7 @@ func _ready() -> void:
 	app.show_map()
 	await wait(0.6)
 	check(find("Badge2").visible and c.orders_to_do() == 2, "número rojo en PEDIDOS (%d)" % c.orders_to_do())
+	app.show_map()
 	await tap_named("Nav2")
 	await wait(0.8)
 	check(app.screen is OrdersScreen, "abre PEDIDOS con todas las fábricas")

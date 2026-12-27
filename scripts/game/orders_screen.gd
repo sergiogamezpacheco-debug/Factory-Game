@@ -54,7 +54,7 @@ func build() -> void:
 	var sc := Kit.scroll(list_box, screen_h() - 200.0 - 122.0)
 	sc.name = "List"
 	Kit.place(ui, sc, Vector2(20, 200), Vector2(680, screen_h() - 200.0 - 122.0))
-	nav(2)
+	nav(2, "PEDIDOS")
 
 
 ## Pedidos (o envíos) de cada filtro: [edificio, pedido].

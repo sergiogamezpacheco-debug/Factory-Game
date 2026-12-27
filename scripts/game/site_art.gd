@@ -186,10 +186,36 @@ static func _pylon(n: Node3D, at: Vector3) -> void:
 
 
 
+## Banco central: escalinata, columnas, frontón y una moneda dorada.
+static func bank(n: Node3D, at: Vector3) -> void:
+	var stone := Color("f4efe2")
+	for i: int in 3:
+		box(n, Vector3(6.2 - i * 0.35, 0.22, 4.6 - i * 0.35), at + Vector3(0, i * 0.22, 0), Color("d9d2c0"))
+	var y: float = 0.66
+	box(n, Vector3(4.6, 2.9, 3.0), at + Vector3(0, y, -0.3), Color("cfe3d8"))
+	box(n, Vector3(1.0, 1.9, 0.08), at + Vector3(0, y, 1.22), Color("8a5a2b"))
+	for x: float in [-1.55, 1.55]:
+		box(n, Vector3(0.7, 1.3, 0.06), at + Vector3(x, y + 0.7, 1.21), Color("5aaef0"))
+	for i: int in 5:
+		cyl(n, 0.24, 2.9, at + Vector3(-2.3 + i * 1.15, y, 1.75), stone, 0.2, 12)
+	for x: float in [-2.45, 2.45]:
+		for z: float in [-1.5, 0.0]:
+			cyl(n, 0.24, 2.9, at + Vector3(x, y, z), stone, 0.2, 12)
+	box(n, Vector3(5.6, 0.45, 4.3), at + Vector3(0, y + 2.9, 0.1), stone)
+	for i: int in 6:
+		box(n, Vector3(5.4 - i * 0.85, 0.26, 4.0 - i * 0.12), at + Vector3(0, y + 3.35 + i * 0.26, 0.1), Color("2f8f6b") if i > 0 else stone)
+	var coin := cyl(n, 0.62, 0.16, at + Vector3(0, y + 4.0, 2.2), Color("ffcf2e"), -1.0, 20)
+	coin.rotation.x = PI / 2.0
+	var l := Kit.label3(n, "BANCO CENTRAL", at + Vector3(0, 7.4, 0), 80, Color("ffffff"))
+	l.outline_size = 20
+	l.outline_modulate = Color("1d2b5e")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+
 static func hub(n: Node3D, wd: Vector2) -> void:
 	# Plaza con oficina central (torre), fuente, césped, árboles, bancos y banderas
 	box(n, Vector3(wd.x, 0.08, wd.y), Vector3.ZERO, Color("e3d6b8"))
-	for q: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+	for q: Vector2 in [Vector2(-1, 1), Vector2(1, 1)]:
 		var c := Vector3(q.x * wd.x * 0.25, 0.08, q.y * wd.y * 0.25)
 		box(n, Vector3(wd.x * 0.36, 0.1, wd.y * 0.32), c, Color("7fcc5a"))
 		box(n, Vector3(wd.x * 0.38, 0.14, 0.12), c + Vector3(0, 0, wd.y * 0.16), Color("ffffff"))
@@ -206,6 +232,7 @@ static func hub(n: Node3D, wd: Vector2) -> void:
 	l.outline_size = 20
 	l.outline_modulate = Color("1d2b5e")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bank(n, Vector3(wd.x * 0.27, 0.08, -wd.y * 0.24))
 	cyl(n, 1.5, 0.45, Vector3(0, 0.08, 0), Color("c3c9d4"), -1.0, 20)
 	cyl(n, 1.3, 0.06, Vector3(0, 0.5, 0), Color("4fc3ff"), -1.0, 20)
 	cyl(n, 0.25, 1.4, Vector3(0, 0.5, 0), Color("eef1f8"), 0.1, 8)

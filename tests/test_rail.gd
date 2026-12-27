@@ -58,12 +58,11 @@ func _ready() -> void:
 	await tap_named("InfoBack")
 	await tap_named("Enter")
 	await wait(1.0)
-	await tap_named("Yard")
+	await tap_named("Crew")
 	await wait(0.4)
-	await shot("66_patio")
-	await tap_named("Annex_almacen")
-	await wait(0.3)
-	check(Perks.annex_level(f, "almacen") == 1, "monta el almacén en el patio")
+	await shot("66_equipo")
+	check(find("Hire_mecanico") != null and find("Hire_produccion_0") != null, "EQUIPO enseña todos los puestos")
+	check(Perks.annex_level(f, "almacen") >= 1, "el patio sube solo con la fábrica")
 	# Aspecto de los niveles en el mapa
 	var lv: int = 0
 	for set_lv: Array in [[2, 2, 2], [4, 5, 5], [7, 7, 7], [9, 9, 9], [10, 10, 10]]:
@@ -87,7 +86,7 @@ func _ready() -> void:
 	for fl: Array in [[fa, 1], [fg, 4], [fj, 7]]:
 		fl[0]["factory"]["level"] = int(fl[1])
 		fl[0]["factory"]["annex"] = {}
-		ms._open_building(fl[0])
+		ms.biz.info(fl[0])
 		await wait(0.9)
 		check(ms.ui.find_child("Picture", true, false) != null, "la ficha dibuja el edificio con su nivel")
 		await shot("80_ficha_nivel_%d" % int(fl[1]))

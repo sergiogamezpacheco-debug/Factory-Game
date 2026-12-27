@@ -84,11 +84,11 @@ static func _full(c: Company, f: Dictionary) -> void:
 		return
 	var id: String = waste_id(str(f["type"]))
 	var fee: int = pickup_fee(f)
-	c.coins = maxi(0, c.coins - fee)
+	Payroll.bill(c, "residuos", fee)
 	Books.add(c, c.uid_of(f), "residuos", -fee)
 	f["waste"] = {id: 0.0}
 	c.add_trip("residuos", c.uid_of(f), 20.0, false, 3)
-	c.message.emit("Retirada de residuos (%s): -%d monedas. %s" % [str(waste_def(id)["name"]).to_lower(), fee,
+	c.message.emit("Retirada de residuos (%s): %d monedas a la factura de la semana. %s" % [str(waste_def(id)["name"]).to_lower(), fee,
 			"Con una planta de reciclaje los aprovecharías." if pb.is_empty() else "Tu planta de reciclaje está llena."])
 
 
@@ -301,20 +301,13 @@ static func upgrade(c: Company, p: Dictionary) -> bool:
 
 static func hire_sorter(c: Company, p: Dictionary, name: String) -> bool:
 	var s: Dictionary = cfg()["sorter"]
-	if not (p["sorter"] as Dictionary).is_empty() or c.coins < int(s["hire"]):
+	if not (p["sorter"] as Dictionary).is_empty() or c.coins < Payroll.hire_fee(float(s["salary"])):
 		return false
-	c.coins -= int(s["hire"])
+	c.coins -= Payroll.hire_fee(float(s["salary"]))
 	p["sorter"] = {"name": name, "salary": float(s["salary"]), "speed": float(s["speed"]), "precision": float(s["precision"])}
 	c.stat("hires")
 	c.changed.emit()
 	return true
-
-
-static func costs_per_min(c: Company) -> float:
-	var b: Dictionary = plant_building(c)
-	if b.is_empty() or (b["recycle"]["sorter"] as Dictionary).is_empty():
-		return 0.0
-	return float(b["recycle"]["sorter"]["salary"])
 
 
 ## Camión de residuos a la planta cuando una fábrica llena medio contenedor, y el clasificador trabajando.

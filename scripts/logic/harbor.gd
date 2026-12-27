@@ -411,7 +411,7 @@ static func tick(c: Company, dt: float) -> bool:
 				if c.rng.randf() > eff:
 					damaged += 1
 			var paid: int = int(round(float(v["value"]) * (1.0 - float(damaged) / maxf(1.0, float(v["units"])))))
-			c.coins += paid
+			c.till_add(int(b["uid"]), paid)
 			Books.add(c, int(b["uid"]), "ventas", paid)
 			c.add_xp(int(v["xp"]))
 			c.message.emit("Exportación: %s ha pagado %d monedas" % [v["client"], paid])

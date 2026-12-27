@@ -25,7 +25,7 @@ static func salary(w: Dictionary) -> float:
 
 
 static func hire_cost(w: Dictionary) -> int:
-	return int(float(cfg()["hire_base"]) + salary(w) * 28.0)
+	return Payroll.hire_fee(salary(w))
 
 
 ## Candidato al azar. `want` obliga a una especialidad.

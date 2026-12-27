@@ -4085,5 +4085,57 @@
     "tip": 0.6
    }
   }
+ },
+ "payroll": {
+  "full_hours": 20,
+  "register": 60,
+  "advance": 0.08,
+  "arrears_speed": 0.5
+ },
+ "till": {
+  "base": 1500,
+  "per_level": 1500,
+  "flat": {
+   "puerto": 12000,
+   "tren": 20000
+  },
+  "show": 0.01
+ },
+ "bank": {
+  "level": 2,
+  "max_loans": 2,
+  "terms": [
+   2,
+   4,
+   8
+  ],
+  "surcharge": 0.1,
+  "min": 500,
+  "grades": [
+   {
+    "id": "A",
+    "from": 75,
+    "rate": 0.015,
+    "name": "Excelente"
+   },
+   {
+    "id": "B",
+    "from": 55,
+    "rate": 0.025,
+    "name": "Buena"
+   },
+   {
+    "id": "C",
+    "from": 35,
+    "rate": 0.04,
+    "name": "Justa"
+   },
+   {
+    "id": "D",
+    "from": 0,
+    "rate": 0.06,
+    "name": "Floja"
+   }
+  ]
  }
 }

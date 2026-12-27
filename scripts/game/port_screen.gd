@@ -324,31 +324,7 @@ func open_section(s: String) -> void:
 
 
 func open_agency(s: String, i: int) -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Agencia de empleo")
-	col.add_child(Kit.text("Puesto %d de %s" % [i + 1, Company.SECTION_NAMES[s]], 22, Color("5a648c")))
-	var cands: Array[Dictionary] = company.candidates()
-	for n: int in cands.size():
-		var c: Dictionary = cands[n]
-		var pn := Kit.panel(Kit.WHITE, 16, 4, 10)
-		var row := Kit.hbox(10)
-		row.add_child(Kit.thumb("worker_idle", 56))
-		var info := Kit.vbox(2)
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_child(Kit.text(str(c["name"]), 24, Kit.NAVY))
-		info.add_child(Kit.attr("Velocidad", (float(c["speed"]) - 0.6) / 0.8, Kit.BLUE, "×%.2f" % float(c["speed"]), 110, 130, 70))
-		info.add_child(Kit.attr("Precisión", float(c["precision"]), Kit.GREEN, "%d %%" % int(float(c["precision"]) * 100), 110, 130, 70))
-		info.add_child(Kit.text("Sueldo %.1f monedas/min" % float(c["salary"]), 18, Kit.NAVY))
-		row.add_child(info)
-		var h := Kit.button("CONTRATAR\n%d" % int(c["hire"]), Kit.GREEN, 18, 140, 76)
-		h.name = "Cand%d" % n
-		h.disabled = company.coins < int(c["hire"])
-		h.pressed.connect(func() -> void:
-			company.hire(p, s, i, c)
-			open_section(s))
-		row.add_child(h)
-		pn.add_child(row)
-		col.add_child(pn)
+	biz.agency(p, s, i, func() -> void: open_section(s))
 
 
 func open_boats() -> void:
@@ -408,24 +384,4 @@ func open_boats() -> void:
 
 
 func open_upgrade() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Mejorar puerto")
-	col.add_child(Kit.text("Nivel actual: %d" % int(p["level"]), 24, Kit.NAVY))
-	var cost: int = Harbor.upgrade_cost(p)
-	if cost < 0:
-		col.add_child(Kit.text("Nivel máximo alcanzado", 22, Kit.NAVY))
-	else:
-		for bd: Dictionary in Harbor.boats():
-			if int(bd["port_level"]) == int(p["level"]) + 1:
-				col.add_child(Kit.text("• Desbloquea el %s (%d cajas)" % [str(bd["name"]).to_lower(), int(bd["capacity"])], 20, Kit.NAVY))
-		col.add_child(Kit.text("• Más puestos de trabajo en el muelle", 20, Kit.NAVY))
-	var row := Kit.hbox(12)
-	if cost >= 0:
-		var up := Kit.button("MEJORAR · %s" % fmt(cost), Kit.GREEN, 24, 300, 70)
-		up.name = "DoUpgrade"
-		up.disabled = company.coins < cost
-		up.pressed.connect(func() -> void:
-			Harbor.upgrade(company, p)
-			app.show_port(uid))
-		row.add_child(up)
-	col.add_child(row)
+	biz.upgrade(company.factory_by_uid(uid))

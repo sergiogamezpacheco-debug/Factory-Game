@@ -69,7 +69,7 @@ func _initialize() -> void:
 	check(c.ship_packed(f, 3) == 1 and (f["shipments"] as Array).size() == 1, "expedición envía lo preparado")
 	c.time_offset += 200.0
 	c.tick(0.01)
-	check(c.coins > coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
+	check(c.till_total() > 0 and c.coins == coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
 
 	# Acabado: opcional, desde el nivel 3 y con extra en el precio
 	var ca := Company.create()
@@ -79,7 +79,7 @@ func _initialize() -> void:
 	check(not Plant.factory_reqs(ca, fa).any(func(r: Dictionary) -> bool: return str(r["text"]).contains("Acabado")), "acabado no cuenta para subir de nivel")
 	fa["level"] = 3
 	Plant.ensure(fa)
-	check(ca.can_play(fa, "acabado") and (fa["sections"]["acabado"] as Array).size() == 1, "acabado abierto en el nivel 3")
+	check(ca.can_play(fa, "acabado") and (fa["sections"]["acabado"] as Array).size() == Plant.puestos_for(fa, "acabado"), "acabado abierto en el nivel 3")
 	fa["orders"] = [{"client": "Kiosco", "need": [6, 0, 0, 0, 0, 0, 0, 0], "unit_price": 10.0, "xp": 20, "packed": false}]
 	check(int(ca.finish_queue(fa)[0][0]) == 0, "primero lo que piden los pedidos")
 	var plain: int = ca.order_value(fa, fa["orders"][0])
@@ -98,10 +98,10 @@ func _initialize() -> void:
 	var olda: Dictionary = sa["buildings"][0]["factory"]
 	olda.erase("finished")
 	olda["sections"].erase("acabado")
-	olda["slevel"].erase("acabado")
+	olda.erase("synced")
 	olda["wear"].erase("acabado")
 	var gained: Dictionary = Company.from_dict(sa).factories()[0]["factory"]
-	check((gained["sections"]["acabado"] as Array).size() == 1 and int(gained["slevel"]["acabado"]) == 1 and (gained["finished"] as Array).size() == 8, "partida antigua: gana el puesto de Acabado")
+	check((gained["sections"]["acabado"] as Array).size() == Plant.puestos_for(gained, "acabado") and (gained["finished"] as Array).size() == 8, "partida antigua: gana el puesto de Acabado")
 
 	# Prima por rapidez: +20 % antes de su hora, sin castigo después
 	var cru := Company.create()
@@ -197,11 +197,11 @@ func _initialize() -> void:
 	var coins_e: int = cp.coins
 	cp.time_offset += 200.0
 	cp.tick(0.1)
-	check(cp.coins > coins_e and (pp["voyages"] as Array).is_empty(), "el cliente extranjero paga")
+	check(cp.coins + cp.till_total() > coins_e and (pp["voyages"] as Array).is_empty(), "el cliente extranjero paga")
 	check(Harbor.upgrade(cp, pp) and Harbor.contract(cp, pp, "ferry") == "" and Harbor.capacity(pb) == 60, "puerto nivel 2: ferry de 60 cajas")
 	cp.hire(pp, "atraque", 0, cp.candidates()[0])
 	cp.hire(pp, "grua", 0, cp.candidates()[0])
-	check(cp.workers() == 2 and cp.salaries_per_min() > 0.0, "trabajadores del puerto cobran")
+	check(cp.workers() == 2 and Payroll.ceiling(cp) > 0, "trabajadores del puerto cobran")
 	Harbor.buy_import(cp, ff, int(fp["uid"]))
 	cp.time_offset += 400.0
 	cp.tick(0.1)
@@ -236,9 +236,7 @@ func _initialize() -> void:
 	c.tick(30.0)
 	check(int(f["stock"]) < st, "el trabajador produce solo")
 	check(c.upgrade(f) and c.factory_level(f) == 2, "mejora la fábrica a nivel 2 (sin obra)")
-	check(Plant.section_block(c, f, "produccion") == "" and Plant.upgrade_section(c, f, "produccion") and c.puestos_for(f, "produccion") == 2 and (f["sections"]["produccion"] as Array).size() == 2, "mejora la sección: 2º puesto de producción")
-	check(Plant.section_block(c, f, "produccion") != "", "la sección no supera el nivel de la fábrica")
-	check(Plant.factory_block(c, f) != "", "para el nivel 3 faltan secciones a nivel 2")
+	check((f["sections"]["produccion"] as Array).size() == 2 and Plant.section_level(f, "produccion") == 2, "al subir la fábrica sube todo: 2º puesto de producción")
 
 	# Niveles
 	var c2 := Company.create()
@@ -267,19 +265,14 @@ func _initialize() -> void:
 	cl.add_xp(3000000)
 	check(not cl.place("reciclaje", Vector2i(3, 22), 0).is_empty(), "planta de reciclaje en su parcela")
 	for lv: int in range(1, 10):
-		for s: String in Company.SECTIONS:
-			while Plant.is_open(fl, s) and Plant.section_level(fl, s) < lv:
-				Plant.upgrade_section(cl, fl, s)
 		check(cl.upgrade(fl), "obra al nivel %d" % (lv + 1))
 		if Plant.building(fl):
 			check(Plant.factory_block(cl, fl) != "", "no hay dos obras a la vez")
 			cl.time_offset += Plant.build_seconds_for_level(lv) + 1.0
 			cl.tick(0.1)
-	check(cl.factory_level(fl) == 10 and Plant.robots(fl) == 0, "fábrica a nivel 10 (automatizable)")
-	for s: String in Company.SECTIONS:
-		Plant.upgrade_section(cl, fl, s)
+	check(cl.factory_level(fl) == 10, "fábrica a nivel 10")
 	check(Plant.robots(fl) == 5 and cl.puestos_for(fl, "produccion") == 1, "nivel 10: 5 robots y un solo puesto humano")
-	check(Plant.costs_per_min(fl) > 0.0, "los robots gastan electricidad")
+	check(Plant.power_per_min(fl) > 0.0, "los robots gastan electricidad")
 	fl["incoming"] = 20
 	fl["fault"] = {}
 	var incl0: int = int(fl["incoming"])
@@ -317,7 +310,7 @@ func _initialize() -> void:
 	check(Recycle.waste_total(fr) > 0.0, "las secciones dejan residuos")
 	var c_before: int = cr.coins
 	Recycle.add_waste(cr, fr, "recepcion", 200)
-	check(Recycle.waste_total(fr) < 1.0 and cr.coins < c_before, "sin planta: recogida municipal (cobra)")
+	check(Recycle.waste_total(fr) < 1.0 and cr.coins == c_before and int(Payroll.pending(cr)["residuos"]) > 0, "sin planta: la recogida municipal va a los pagos de la semana")
 	check(Recycle.waste_id("alimentacion") == "alimentario" and (fr["waste"] as Dictionary).keys() == ["alimentario"], "cada fábrica genera un solo tipo de residuo")
 	check(cr.placement("reciclaje", Vector2i(12, 5), 0) == "no_cabe", "la planta solo va en su parcela")
 	var pb2: Dictionary = cr.place("reciclaje", Vector2i(3, 22), 0)
@@ -453,24 +446,23 @@ func _initialize() -> void:
 		Railway.move_container(ci, it)
 	check((ri["voyages"] as Array).size() == 2 and (ri["transit"] as Array).is_empty() and int(ri["loaded"]) == 10, "suben al tren")
 	Railway.depart(ci, ri)
-	var ct0: int = ci.coins
 	ci.time_offset += 400.0
 	pi["state"] = "sin_barco"
 	Railway.tick(ci, 0.1)
-	check(ci.coins > ct0 + 150, "el tren los entrega y se cobra (%d)" % (ci.coins - ct0))
+	check(ci.till_total() > 150, "el tren los entrega y se cobra (%d)" % ci.till_total())
 
 	# Instalaciones del patio y niveles con temática
-	check(Perks.annex_block(ct2, ft, "almacen") == "" and Perks.annex_block(ct2, ft, "moldes") != "", "alimentación monta almacén, pero no taller de moldes")
-	var st0: int = Perks.storage(ft)
-	check(Perks.build_annex(ct2, ft, "almacen") and Perks.storage(ft) == st0 + 60, "el almacén del patio amplía la capacidad")
-	check(Perks.annex_block(ct2, ft, "camara") != "", "la cámara pide la fábrica a nivel 3")
+	var f1: Dictionary = {"type": "alimentacion", "level": 1, "annex": {}}
+	var f3: Dictionary = {"type": "alimentacion", "level": 3, "annex": {}}
+	check(Perks.annex_level(f1, "almacen") == 1 and Perks.annex_level(f1, "camara") == 0 and Perks.annex_level(f1, "moldes") == 0, "el patio llega solo con el nivel y según la temática")
+	check(Perks.annex_level(f3, "almacen") == 3 and Perks.annex_level(f3, "camara") == 1 and Perks.storage(f3) > Perks.storage(f1), "al subir la fábrica sube el patio")
 	for tid: String in ["alimentacion", "golosinas", "jugueteria"]:
 		check(Perks.theme(tid).size() == 10 and Perks.annexes(tid).size() == 4, "%s: 10 niveles propios y 4 instalaciones" % tid)
 	var f9: Dictionary = {"type": "alimentacion", "level": 9, "annex": {}}
 	check(Perks.mult(f9, "price_mult") > 1.25 and Perks.mult(f9, "waste_mult") < 0.9 and Perks.add(f9, "orders_add") == 2.0, "los efectos de los niveles se acumulan")
 	var old6: Dictionary = {"type": "golosinas", "level": 6, "slevel": {"recepcion": 6, "produccion": 6, "empaquetado": 5, "expedicion": 6}}
 	Plant.migrate_levels(old6)
-	check(int(old6["level"]) == 10 and int(old6["slevel"]["produccion"]) == 10 and int(old6["slevel"]["empaquetado"]) == 5, "partida antigua: lo automatizado pasa al nivel 10")
+	check(int(old6["level"]) == 10, "partida antigua: lo automatizado pasa al nivel 10")
 
 	# Terminal de tren y puerto seco
 	var cv := Company.create()
@@ -524,7 +516,7 @@ func _initialize() -> void:
 	var cvc: int = cv.coins
 	cv.time_offset += 200.0
 	cv.tick(0.1)
-	check((rl["voyages"] as Array).is_empty() and cv.coins > cvc, "el cliente internacional paga")
+	check((rl["voyages"] as Array).is_empty() and cv.coins + cv.till_total() > cvc, "el cliente internacional paga")
 	var dv: Dictionary = JSON.parse_string(JSON.stringify(cv.to_dict()))
 	check(int(Railway.terminal(Company.from_dict(dv))["rail"]["level"]) == 5, "guardar y cargar la terminal")
 
@@ -546,6 +538,7 @@ func _initialize() -> void:
 	_cafe_and_orders()
 	_people_and_seasons()
 	_town()
+	_week_and_bank()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -576,12 +569,12 @@ func _cafe_and_orders() -> void:
 	var cr0: float = float(ck["rating"])
 	var cres: Dictionary = Cafe.finish_shift(cc, ck, 8, 1, [{"id": "donut", "q": 1.0}, {"id": "coffee", "q": 1.0}], 12, 1.0)
 	check(int(cres["net"]) > 12 and cc.coins == cc0 + int(cres["net"]) and float(ck["rating"]) > cr0 and Cafe.waiting(ck) == 3, "turno: cobra, sube la valoración y vacía la cola")
-	check(Cafe.hire(cc, ck, "Ana") and Cafe.hire_block(cc, ck) != "" and Cafe.costs_per_min(cc) > 0.0, "un camarero a nivel 1, con sueldo")
+	check(Cafe.hire(cc, ck, "Ana") and Cafe.hire_block(cc, ck) != "" and Payroll.ceiling(cc) > 0, "un camarero a nivel 1, con sueldo")
 	ck["queue"] = 5.0
 	cc0 = cc.coins
 	for z: int in 40:
 		Cafe.tick(cc, 1.0)
-	check(cc.stat_value("cafe_served") > 8 and cc.coins > cc0, "el camarero sirve solo")
+	check(cc.stat_value("cafe_served") > 8 and cc.coins + cc.till_total() > cc0, "el camarero sirve solo")
 	var free_cost: float = Cafe.ingredient_cost(cc, "coffee")
 	check(not cc.place("alimentacion", cc.plot_rect(cc.free_plots_for("alimentacion")[0]).position, 0).is_empty() and Cafe.ingredient_cost(cc, "coffee") < free_cost, "con Alimentación los ingredientes cuestan menos")
 	var cload: Company = Company.from_dict(JSON.parse_string(JSON.stringify(cc.to_dict())))
@@ -819,3 +812,76 @@ func _town() -> void:
 	for e: String in gj.extras_left.duplicate():
 		gj.add_extra(e)
 	check(gj.ticket_ready() and gj.deliver() > 0.6 and gj.ticket_i == 1, "hamburguesa entregada")
+
+
+func _week_and_bank() -> void:
+	# Caja del edificio, nómina de la semana y banco central
+	var c := Company.create()
+	c.rng.seed = 9
+	c.coins = 6000
+	var b: Dictionary = c.place("alimentacion", Vector2i(5, 5), 0, "agro", "expres")
+	var f: Dictionary = b["factory"]
+	var uid: int = int(b["uid"])
+	c.till_add(uid, 400)
+	var m0: int = c.coins
+	check(c.coins == m0 and c.till_total() == 400 and c.till_ready(b), "el dinero se queda en la caja del edificio")
+	check(c.collect(uid) == 400 and c.coins == m0 + 400 and c.till_total() == 0, "al tocarlo se cobra")
+	c.till_add(uid, c.till_cap(b))
+	check(c.till_full(b) and str(Books.brake(c, f)["text"]).begins_with("Caja llena"), "con la caja llena, los envíos esperan")
+	c.collect(uid)
+	var cand: Dictionary = c.candidates(1, "produccion")[0]
+	var wk: int = Payroll.weekly(float(cand["salary"]))
+	check(int(cand["hire"]) < wk / 4 and int(cand["hire"]) > 60, "fichar cuesta el alta y un adelanto (%d de %d)" % [int(cand["hire"]), wk])
+	c.hire(f, "produccion", 0, cand)
+	var m1: int = c.coins
+	for i: int in 60:
+		Payroll.accrue(c, 60.0)
+	check(c.coins == m1 and absf(float(Payroll.pending(c)["sueldos"]) - float(cand["salary"]) * 60.0) < 2.0, "el sueldo se acumula sin tocar el dinero")
+	Payroll.accrue(c, 60.0 * 60.0 * 100.0)
+	check(int(Payroll.pending(c)["sueldos"]) == wk and Payroll.ceiling(c) == wk, "una semana completa como mucho")
+	c.till_add(uid, 100)
+	Payroll.settle(c)
+	check(c.coins == m1 + 100 - wk and c.owed == 0 and int(Payroll.pending(c)["total"]) == 0, "al cerrar la semana se cobra todo y se paga la nómina")
+	Payroll.accrue(c, 60.0 * 60.0 * 100.0)
+	c.coins = 50
+	Payroll.settle(c)
+	check(c.coins == 0 and c.owed == wk - 50 and Payroll.speed(c) == 0.5, "si no llega, quedan atrasos y se trabaja a medio ritmo")
+	c.coins = 20000
+	check(Payroll.pay_owed(c) and Payroll.speed(c) == 1.0, "atrasos pagados")
+	c.pay_week = Goals.week_key(c) - 1
+	check(Payroll.tick(c) and not Payroll.tick(c), "se cierra una vez por semana")
+	check(Payroll.seconds_left(c) > 0.0 and Payroll.seconds_left(c) <= 604800.0, "falta menos de una semana")
+	Payroll.accrue(c, 600.0)
+	c.fire(f, "produccion", 0)
+	check(int(Payroll.pending(c)["sueldos"]) > 0, "al despedir se debe lo trabajado")
+	# Banco
+	check(not Bank.is_open(c), "el banco abre en el nivel 2")
+	c.level = 5
+	c.week = {"in": 4000.0}
+	var sc0: int = Bank.score(c)
+	var lim: int = Bank.limit(c)
+	check(Bank.is_open(c) and Bank.block(c) == "" and sc0 > 30 and lim > 1000, "presta según la solvencia (%d puntos, %d)" % [sc0, lim])
+	check(not Bank.borrow(c, lim + 100, 4), "no presta por encima del límite")
+	var q: Dictionary = Bank.quote(c, 2000, 4)
+	check(int(q["quota"]) * 4 > 2000 and int(q["total"]) < 2600, "cuota fija con interés (%d)" % int(q["quota"]))
+	var m2: int = c.coins
+	check(Bank.borrow(c, 2000, 4) and c.coins == m2 + 2000 and Bank.debt(c) == 2000 and Bank.limit(c) < lim, "el préstamo entra y baja lo que te queda por pedir")
+	check(int(Payroll.pending(c)["banco"]) == int(q["quota"]), "la cuota se cobra con la semana")
+	var again: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(Bank.debt(again) == 2000 and again.pay_week == c.pay_week, "préstamos y semana se guardan")
+	c.bills = {}
+	Payroll.settle(c)
+	c.coins = 0
+	var s1: int = Bank.score(c)
+	var d1: int = Bank.debt(c)
+	Payroll.settle(c)
+	check(Bank.debt(c) > d1 and Bank.overdue(c) and Bank.block(c) != "" and Bank.score(c) < s1, "cuota sin pagar: recargo, peor solvencia y sin más préstamos")
+	c.coins = 30000
+	for i: int in 6:
+		Payroll.settle(c)
+	check(Bank.loans(c).is_empty() and Bank.score(c) > s1, "devuelto entero: sube la solvencia (%d)" % Bank.score(c))
+	check(Bank.borrow(c, 500, 8) and Bank.repay(c, 0) and Bank.loans(c).is_empty(), "se puede devolver antes")
+	# Una fábrica antigua con las secciones desparejadas queda a su nivel
+	var old: Dictionary = {"type": "alimentacion", "level": 4, "slevel": {"produccion": 1}, "sections": {"recepcion": [], "produccion": [{"worker": {}, "carry": 0.0}], "empaquetado": [], "expedicion": []}}
+	Plant.ensure(old)
+	check((old["sections"]["produccion"] as Array).size() == Plant.puestos_for(old, "produccion") and not old.has("slevel"), "partida antigua: las secciones pasan al nivel de la fábrica")

@@ -117,8 +117,8 @@ func _panel() -> void:
 				Recycle.sell(company, p)
 				Sfx.play("cash")
 				refresh()),
-		round_chip("HireSorter", "worker_work_g" if not s.is_empty() else "person", Color("8b3fd1") if s.is_empty() else Kit.GREEN, 0.0 if s.is_empty() else 1.0, "", "OPERARIO", "Contratar · %d" % int(sc["hire"]) if s.is_empty() else str(s["name"]), func() -> void:
-			if s.is_empty() and company.coins >= int(sc["hire"]):
+		round_chip("HireSorter", "worker_work_g" if not s.is_empty() else "person", Color("8b3fd1") if s.is_empty() else Kit.GREEN, 0.0 if s.is_empty() else 1.0, "", "OPERARIO", "Contratar · %d" % Payroll.hire_fee(float(sc["salary"])) if s.is_empty() else str(s["name"]), func() -> void:
+			if s.is_empty() and company.coins >= Payroll.hire_fee(float(sc["salary"])):
 				var names: Array = Catalog.data()["worker"]["names"]
 				Recycle.hire_sorter(company, p, str(names[randi() % names.size()]))
 				refresh()
@@ -156,26 +156,7 @@ func _open_info() -> void:
 
 
 func open_upgrade() -> void:
-	Kit.close_modals(ui)
-	var cost: int = Recycle.upgrade_cost(p)
-	var col := Kit.modal(ui, "Mejorar la planta" if cost >= 0 else "Nivel máximo")
-	if cost < 0:
-		return
-	var nx: Dictionary = Recycle.cfg()["levels"][int(p["level"])]
-	col.add_child(left_text("Nivel %d: %s" % [int(p["level"]) + 1, nx["text"]], 23, Kit.NAVY, 610))
-	var why: String = Recycle.upgrade_block(company, p)
-	if why != "":
-		col.add_child(left_text(why, 20, Color("a4552a"), 610))
-	var b2 := Kit.button("MEJORAR · %s" % fmt(cost), Kit.GREEN, 26, 380, 84)
-	b2.name = "ConfirmUpgrade"
-	b2.disabled = why != ""
-	b2.pressed.connect(func() -> void:
-		Recycle.upgrade(company, p)
-		Sfx.play("build")
-		app.show_recycle(uid))
-	var hb := Kit.hbox(0)
-	hb.add_child(b2)
-	col.add_child(hb)
+	biz.upgrade(company.factory_by_uid(uid))
 
 
 ## Ofertas diarias de fábricas externas: las normales se compran; las peligrosas te las pagan.

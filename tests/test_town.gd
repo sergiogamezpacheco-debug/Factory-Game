@@ -41,6 +41,7 @@ func _ready() -> void:
 	# Misión de Carmen
 	app.show_map()
 	await wait(0.4)
+	await tap_named("Goals")
 	await tap_named("Story")
 	await wait(1.4)
 	await shot("T2_mision")
@@ -49,6 +50,7 @@ func _ready() -> void:
 	c.stat("orders_shipped", 3)
 	await wait(1.2)
 	var m0: int = c.coins
+	await tap_named("Goals")
 	await tap_named("Story")
 	await wait(0.4)
 	await shot("T2_mision_hecha")
@@ -88,7 +90,7 @@ func _ready() -> void:
 	check(app.screen is FactoryScreen and c.premieres.is_empty(), "entrar a ver el estreno")
 	# Mi empresa
 	app.show_map()
-	await tap_named("Business")
+	await tap_named("Profile")
 	check(app.screen is CompanyScreen, "panel Mi empresa")
 	await shot("T4_empresa")
 	await tap_named("Go_%d" % int(u["golosinas"]))
@@ -100,6 +102,7 @@ func _ready() -> void:
 	if not Pass.season(c.now()).is_empty():
 		c.season_pass = {"key": Pass.key(c.now()), "pts": 510, "claimed": 4}
 		app.show_map()
+		await tap_named("Goals")
 		await tap_named("Pass")
 		await wait(0.3)
 		await shot("T5_pase")

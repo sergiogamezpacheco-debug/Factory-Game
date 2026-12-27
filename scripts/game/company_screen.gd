@@ -13,7 +13,7 @@ func title() -> String:
 func build() -> void:
 	gradient_bg(Color("4f8fe6") if only < 0 else Color("8d62e0"), Color("a9d2ff") if only < 0 else Color("d9c4ff"))
 	top_bar()
-	nav(-1)
+	nav(-1, "TU EMPRESA")
 	_draw()
 	var t := Timer.new()
 	t.wait_time = 5.0
@@ -71,6 +71,14 @@ func _overview() -> void:
 	v.add_child(Kit.text("Beneficio por hora" + (" · en obras y fichajes: %s" % fmt(int(inv)) if inv > 0.0 else ""), 18, Color("5a648c")))
 	card.add_child(v)
 	body.add_child(card)
+	var keys := Kit.hbox(10)
+	for e: Array in [["Week", "PAGOS", Color("8b3fd1"), func() -> void: biz.payroll()], ["Bank", "BANCO", Color("2f8f6b"), func() -> void: app.show_bank()], ["Settings", "AJUSTES", Kit.BLUE, open_settings]]:
+		var kb := Kit.button(str(e[1]), e[2], 23, 0, 66)
+		kb.name = str(e[0])
+		kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		kb.pressed.connect(e[3])
+		keys.add_child(kb)
+	body.add_child(keys)
 	var list := Kit.vbox(12)
 	var rows: Array = []
 	for b: Dictionary in company.buildings:
@@ -80,7 +88,7 @@ func _overview() -> void:
 		list.add_child(Kit.text("Construye tu primera fábrica para ver sus cuentas.", 22, Kit.WHITE, 7))
 	for b: Dictionary in rows:
 		list.add_child(_row(b))
-	body.add_child(Kit.scroll(list, screen_h() - 126.0 - 124.0 - card.get_combined_minimum_size().y - 12.0))
+	body.add_child(Kit.scroll(list, screen_h() - 126.0 - 124.0 - card.get_combined_minimum_size().y - 90.0 - 12.0))
 
 
 func _chart() -> Control:

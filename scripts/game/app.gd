@@ -178,6 +178,10 @@ func show_company(only: int = -1) -> void:
 	_open(s)
 
 
+func show_bank() -> void:
+	_open(BankScreen.new())
+
+
 func show_pass() -> void:
 	_open(PassScreen.new())
 

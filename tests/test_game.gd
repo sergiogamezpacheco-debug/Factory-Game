@@ -112,7 +112,7 @@ func _ready() -> void:
 	await wait(0.8)
 	check(app.screen is OrdersScreen, "la pestaña PEDIDOS abre los pedidos")
 	await shot("11_pedidos")
-	await tap_named("Nav1")
+	app.show_factory(app.factory_uid)
 	await wait(0.8)
 	await tap_named("Card_recepcion")
 	await touch(Vector2(360, 640))
@@ -124,8 +124,38 @@ func _ready() -> void:
 	await tap_named("Nav0")
 	await wait(0.8)
 	check(app.screen is MapScreen, "vuelve al mapa")
+	# Cobrar tocando el edificio
+	c.time_offset += 400.0
+	c.tick(0.1)
+	await wait(0.6)
+	check(c.till_ready(fb), "el cliente paga en la caja del edificio (%d)" % int(fb["till"]))
+	ms = app.screen as MapScreen
+	await shot("12_moneda")
+	var before: int = c.coins
+	await touch(ms.sp(ms.rect_center(r) + Vector3(0, 1.0, 0)))
+	await wait(0.6)
+	check(c.coins > before and int(fb["till"]) == 0 and find("BuildingBar") != null, "tocar la fábrica cobra y saca su barra")
+	await shot("13_barra")
+	await touch(Vector2(360, 200))
+	await wait(0.3)
+	check(find("BuildingBar") == null, "tocar fuera guarda la barra")
+	await tap_named("Payroll")
+	await shot("14_pagos")
+	check(find("GoBank") == null or c.level >= 2, "pagos de la semana")
+	Kit.close_modals(app.screen.ui)
+	await tap_named("Goals")
+	await shot("15_misiones")
 	await tap_named("Nav4")
 	await wait(0.8)
 	check(app.screen is LabScreen, "abre los minijuegos")
+	# Banco central
+	c.level = 5
+	c.coins = 9000
+	app.show_bank()
+	await wait(0.5)
+	await tap_named("Term_8")
+	await tap_named("Borrow")
+	check(Bank.loans(c).size() == 1 and c.coins > 9000 and find("Loan_0") != null, "el banco presta y enseña el préstamo")
+	await shot("16_banco")
 	print("JUEGO: %d fallos" % failures)
 	get_tree().quit(1 if failures > 0 else 0)

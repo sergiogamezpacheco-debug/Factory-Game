@@ -9,13 +9,14 @@ const STEPS: Array = [
 	["Elige ALIMENTACIÓN: es la más rápida para empezar. Pulsa CONSTRUIR.", ["Place_alimentacion"]],
 	["Las parcelas libres brillan en verde. Toca la que quieras (ya hay una elegida) y pulsa CONSTRUIR.", ["Confirm"]],
 	["Elige proveedor y después empresa de logística: más barato o más fiable, tú decides.", []],
-	["¡Fábrica construida! Tócala en el mapa y pulsa ENTRAR.", ["Enter"]],
+	["¡Fábrica construida! Tócala en el mapa: sale su barra. Pulsa ENTRAR.", ["Enter"]],
 	["Ha llegado tu primer lote. Toca RECEPCIÓN y pulsa ENTRAR para revisar las cajas.", ["Play", "Card_recepcion"]],
 	["Ahora PRODUCCIÓN: convierte la mercancía en productos. Toca la sección y ENTRAR.", ["Play", "Card_produccion"]],
 	["EMPAQUETADO: prepara un pedido con lo que has fabricado.", ["Play", "Card_empaquetado"]],
 	["EXPEDICIÓN: carga el camión y envía el pedido al cliente.", ["Play", "Card_expedicion"]],
 	["Contrata trabajadores para que la fábrica funcione sola. Toca una sección y pulsa CONTRATAR.", ["Cand0", "Hire_", "Card_recepcion"]],
-	["¡Ya sabes lo básico! Mejora la fábrica, cumple pedidos y sube de nivel para desbloquear más.", []],
+	["Cuando el camión entregue, saldrá una moneda sobre la fábrica. Vuelve al MAPA y toca el edificio para cobrar.", ["Nav0"]],
+	["¡Ya sabes lo básico! Los sueldos se pagan juntos cada domingo: arriba ves cuánto llevas. Mejora la fábrica, cumple pedidos y sube de nivel para desbloquear más.", []],
 ]
 
 var bubble: PanelContainer
@@ -129,6 +130,8 @@ func _done(step: int, app: App) -> bool:
 			return not f.is_empty() and (not (f["shipments"] as Array).is_empty() and c.packed_orders(f).is_empty())
 		9:
 			return c.workers() > 0
+		10:
+			return c.stat_value("collected") > 0
 	return false
 
 

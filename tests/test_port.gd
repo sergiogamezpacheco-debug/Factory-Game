@@ -149,6 +149,7 @@ func _ready() -> void:
 	check(made2 >= 6 and int(f["stock"]) <= 18, "2 moldes: %d golosinas guardadas al salir (mercancía %d)" % [made2, int(f["stock"])])
 	check(c.play_block(f, "empaquetado") == "", "con 2 moldes ya se puede empaquetar (%s)" % c.play_block(f, "empaquetado"))
 	# Ajustes > Desbloquear todo
+	app.show_company()
 	await tap_named("Settings")
 	await wait(0.5)
 	await shot("52_ajustes")

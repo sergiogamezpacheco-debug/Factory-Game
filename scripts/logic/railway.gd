@@ -516,7 +516,7 @@ static func tick(c: Company, dt: float) -> bool:
 			if bool(v.get("fined", false)):
 				paid *= 1.0 - float(cfg()["customs_fine"])
 				note = " (multa de aduana)"
-			c.coins += int(round(paid))
+			c.till_add(int(terminal(c)["uid"]), int(round(paid)))
 			Books.add(c, int(terminal(c)["uid"]), "ventas", int(round(paid)))
 			c.stat("coins_sales", int(round(paid)))
 			c.add_xp(int(v["xp"]))

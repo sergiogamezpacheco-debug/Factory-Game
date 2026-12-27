@@ -228,29 +228,7 @@ func open_section(s: String) -> void:
 
 
 func open_agency(s: String, i: int) -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Agencia de empleo")
-	var cands: Array[Dictionary] = company.candidates()
-	for n: int in cands.size():
-		var c: Dictionary = cands[n]
-		var pn := Kit.panel(Kit.WHITE, 16, 4, 10)
-		var row := Kit.hbox(10)
-		row.add_child(Kit.thumb("worker_idle", 56))
-		var info := Kit.vbox(2)
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_child(Kit.text(str(c["name"]), 24, Kit.NAVY))
-		info.add_child(Kit.attr("Velocidad", (float(c["speed"]) - 0.6) / 0.8, Kit.BLUE, "×%.2f" % float(c["speed"]), 110, 130, 70))
-		info.add_child(Kit.text("Sueldo %.1f monedas/min" % float(c["salary"]), 18, Kit.NAVY))
-		row.add_child(info)
-		var h := Kit.button("CONTRATAR\n%d" % int(c["hire"]), Kit.GREEN, 18, 140, 76)
-		h.name = "Cand%d" % n
-		h.disabled = company.coins < int(c["hire"])
-		h.pressed.connect(func() -> void:
-			company.hire(r, s, i, c)
-			open_section(s))
-		row.add_child(h)
-		pn.add_child(row)
-		col.add_child(pn)
+	biz.agency(r, s, i, func() -> void: open_section(s))
 
 
 func open_bulk() -> void:
@@ -311,36 +289,4 @@ func open_modules() -> void:
 
 
 func open_upgrade() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Mejorar la terminal")
-	col.add_child(Kit.text("Nivel %d · %s" % [int(r["level"]), Railway.level_def(r)["name"]], 24, Kit.NAVY))
-	var row := Kit.hbox(12)
-	if Railway.building(r):
-		col.add_child(Kit.text("Obra en marcha: %s" % Plant.clock(maxf(0.0, float(r["build_until"]) - company.now())), 22, Color("c25b00")))
-		var sp := Kit.button("ACELERAR · %d 💎" % Railway.speedup_gems(company, r), Color("8b3fd1"), 22, 300, 70)
-		sp.name = "SpeedUp"
-		sp.disabled = company.gems < Railway.speedup_gems(company, r)
-		sp.pressed.connect(func() -> void:
-			Railway.speedup(company, r)
-			Sfx.play("build")
-			app.show_rail(uid))
-		row.add_child(sp)
-	elif Railway.upgrade_cost(r) < 0:
-		col.add_child(Kit.text("Nivel máximo", 22, Kit.NAVY))
-	else:
-		var nx: Dictionary = Railway.cfg()["levels"][int(r["level"])]
-		for t: String in ["Nivel %d: %s" % [int(r["level"]) + 1, nx["name"]], str(nx["text"]), "%d cajas por tren · importación −%d %%" % [int(nx["capacity"]), int(round(float(nx["discount"]) * 100.0))], "Obra: %s" % Plant.clock(float(nx["build"]))]:
-			col.add_child(_wrap("• " + t, 20, Kit.NAVY))
-		var why: String = Railway.upgrade_block(company, r)
-		if why != "":
-			col.add_child(_wrap("✖ " + why, 19, Kit.RED))
-		var up := Kit.button("MEJORAR · %s" % fmt(Railway.upgrade_cost(r)), Kit.GREEN, 24, 300, 70)
-		up.name = "DoUpgrade"
-		up.disabled = why != ""
-		up.pressed.connect(func() -> void:
-			Railway.upgrade(company, r)
-			Sfx.play("build")
-			Sfx.vibrate(40)
-			app.show_rail(uid))
-		row.add_child(up)
-	col.add_child(row)
+	biz.upgrade(company.factory_by_uid(uid))

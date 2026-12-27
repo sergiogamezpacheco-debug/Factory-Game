@@ -1,6 +1,6 @@
 class_name TownDesk
 extends Control
-## Botones de la izquierda del mapa (empresa, pase y personaje), diálogos de misión, obras y estrenos.
+## Botones de la izquierda del mapa (misiones y evento), libro de misiones, diálogos, obras y estrenos.
 
 var ms: MapScreen
 var company: Company
@@ -15,8 +15,9 @@ func setup(m: MapScreen) -> void:
 	company = m.company
 	name = "TownDesk"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box = Kit.vbox(10)
-	Kit.place(self, box, Vector2(12, 164))
+	box = Kit.vbox(24)
+	box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	Kit.place(self, box, Vector2(14, 158))
 	var t := Timer.new()
 	t.wait_time = 1.0
 	t.autostart = true
@@ -58,9 +59,10 @@ func auto() -> void:
 
 func update() -> void:
 	auto()
-	var s: Dictionary = Pass.season(company.now())
-	var m: Dictionary = Story.current(company)
-	var sig: String = "%s|%s|%d|%s|%d|%s" % [ms.placing, s.get("id", ""), Pass.waiting(company), m.get("id", ""), Story.progress(company), str(Story.accepted(company)) + str(company.has_factory())]
+	var on: Dictionary = Events.active(company)
+	var ev: bool = not on.is_empty() or Events.wait_left(company) <= 0.0 and not (Events.offer(company).is_empty() and Events.missing(company).is_empty())
+	var et: String = "%d/%d" % [Events.progress(company), int(on["target"])] if not on.is_empty() else "!"
+	var sig: String = "%s|%d|%s|%s|%s" % [ms.placing, waiting(), str(ev), et, str(company.has_factory())]
 	if sig == _sig:
 		return
 	_sig = sig
@@ -68,42 +70,57 @@ func update() -> void:
 		box.remove_child(c)
 		c.queue_free()
 	visible = ms.placing == "" and company.has_factory()
-	box.add_child(_round("Business", null, "EMPRESA", "", func() -> void: ms.app.show_company()))
-	if not s.is_empty():
-		var w: int = Pass.waiting(company)
-		box.add_child(_round("Pass", Kit.thumb(str(s["hero"]), 64), "PASE", str(w) if w > 0 else "", func() -> void: ms.app.show_pass()))
+	var n: int = waiting()
+	box.add_child(ms.round_btn("Goals", 104, "paper", Color("8b3fd1"), "MISIONES", str(n) if n > 0 else "", func() -> void: ms.open_goals()))
+	if ev:
+		box.add_child(ms.round_btn("Event", 104, "gift", Color("d6336c"), "EVENTO", et, func() -> void: ms.open_event()))
+
+
+## Cosas que te esperan en el libro de misiones.
+func waiting() -> int:
+	var m: Dictionary = Story.current(company)
+	return Goals.pending(company) + Pass.waiting(company) + (1 if not m.is_empty() and (Story.ready(company) or not Story.accepted(company)) else 0)
+
+
+## Tarjetas de arriba del libro: la historia, el pase de la temporada y el reto del día.
+func cards(col: VBoxContainer) -> void:
+	var t: float = company.now()
+	var tops: Array[String] = []
+	for g: Array in [["food", "alimentación"], ["candy", "golosinas"], ["toys", "juguetes"], ["flowers", "flores"]]:
+		if Seasons.multiplier(g[0], t) > 1.05:
+			tops.append("%s ×%s" % [g[1], Biz.dec(Seasons.multiplier(g[0], t))])
+	col.add_child(ms.left_text("%s%s" % [Seasons.name_at(t), " · se vende más: " + ", ".join(tops) if not tops.is_empty() else ""], 20, Color("d9480f"), 610))
+	var m: Dictionary = Story.current(company)
 	if not m.is_empty():
 		var p: Dictionary = Story.person(str(m["who"]))
 		var ready: bool = Story.ready(company)
-		box.add_child(_round("Story", Kit.thumb(str(p["model"]), 70), str(p["name"]).to_upper(), "✔" if ready else ("!" if not Story.accepted(company) else "%d/%d" % [Story.progress(company), int(m["target"])]), open_story, Kit.GREEN if ready else Color(str(p["color"]))))
+		_card(col, "Story", str(p["model"]), "%s te necesita" % p["name"] if not Story.accepted(company) else "Encargo de %s" % p["name"], "%d de %d" % [Story.progress(company), int(m["target"])], float(Story.progress(company)) / maxf(1.0, float(m["target"])), "COBRAR" if ready else "VER", Kit.GREEN if ready else Kit.BLUE, open_story)
+	var s: Dictionary = Pass.season(t)
+	if not s.is_empty():
+		var w: int = Pass.waiting(company)
+		_card(col, "Pass", str(s["hero"]), "Pase de temporada", "%d premio%s por recoger" % [w, "" if w == 1 else "s"] if w > 0 else "Todo lo que haces suma puntos", -1.0, "COBRAR" if w > 0 else "VER", Kit.GREEN if w > 0 else Kit.BLUE, func() -> void: ms.app.show_pass())
+	_card(col, "Nav4", "trophy", "Reto del día y práctica", "La misma partida para todos", -1.0, "ENTRAR", Kit.ORANGE, func() -> void: ms.app.show_lab())
 
 
-func _round(n: String, pic: Control, t: String, num: String, cb: Callable, col: Color = Kit.BLUE) -> Control:
-	var c := Control.new()
-	c.name = n
-	c.custom_minimum_size = Vector2(96, 112)
-	var m := Vector2(48, 44)
-	c.draw.connect(func() -> void:
-		c.draw_circle(m + Vector2(0, 4), 44, Color(0, 0, 0, 0.25))
-		c.draw_circle(m, 44, Color.WHITE)
-		c.draw_circle(m, 38, col.lightened(0.7))
-		if pic == null:
-			for i: int in 3:
-				c.draw_rect(Rect2(25 + i * 16, 62 - 12 * (i + 1), 13, 12 * (i + 1)), [Color("4aa8ff"), Kit.ORANGE, Kit.GREEN][i]))
-	if pic != null:
-		var s: Vector2 = pic.custom_minimum_size
-		Kit.place(c, pic, m - s / 2.0, s)
-	var l := Kit.text(t, 18, Kit.WHITE, 8)
-	Kit.place(c, l, Vector2(-14, 86), Vector2(124, 24))
-	if num != "":
-		var b := Kit.panel(Kit.RED if num == "!" or n == "Pass" else (Kit.GREEN if num == "✔" else Kit.NAVY), 16, 0, 4, Color.WHITE, 3)
-		var bl := Kit.text(num, 18, Kit.WHITE)
-		bl.custom_minimum_size = Vector2(24, 0)
-		b.add_child(bl)
-		Kit.place(c, b, Vector2(62, -4))
-	ms._through(c)
-	Kit.tappable(c, cb)
-	return c
+func _card(col: VBoxContainer, n: String, pic: String, t: String, sub: String, v: float, bt: String, bc: Color, cb: Callable) -> void:
+	var p := Kit.panel(Kit.WHITE, 18, 4, 8, bc, 3)
+	var r := Kit.hbox(12)
+	r.add_child(Kit.icon("trophy", 62) if pic == "trophy" else Kit.thumb(pic, 66))
+	var b := Kit.vbox(3)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_child(ms.left_text(t, 22, Kit.NAVY, 0, true))
+	if v >= 0.0:
+		var bar := Bar.new(300, 18, Color("ffc21f"))
+		bar.value = clampf(v, 0.0, 1.0)
+		b.add_child(bar)
+	b.add_child(ms.left_text(sub, 18, Color("5a648c"), 0, true))
+	r.add_child(b)
+	var k := Kit.button(bt, bc, 20, 140, 60)
+	k.name = n
+	k.pressed.connect(cb)
+	r.add_child(k)
+	p.add_child(r)
+	col.add_child(p)
 
 
 # ---------------------------------------------------------------- personajes
@@ -140,7 +157,7 @@ func _dialog(who: String, text: String, happy: bool = false) -> VBoxContainer:
 		if not is_instance_valid(card) or not card.is_inside_tree():
 			return
 		card.reset_size()
-		card.position.y = h - 130.0 - card.size.y
+		card.position.y = h - 24.0 - card.size.y
 		tag.reset_size()
 		tag.position = Vector2(300, card.position.y - 40.0)
 		pic.position.y = card.position.y - 390.0
@@ -260,7 +277,7 @@ func works(b: Dictionary, info_cb: Callable) -> void:
 	br.add_child(ib)
 	col.add_child(br)
 	card.add_child(col)
-	Kit.place(o, card, Vector2(18, h - 356), Vector2(684, 0))
+	Kit.place(o, card, Vector2(18, h - 250), Vector2(684, 0))
 	var total: float = maxf(1.0, Plant.build_seconds(company, f))
 	var tick := func() -> void:
 		if not Plant.building(f):
@@ -349,7 +366,7 @@ func premiere() -> void:
 	card.add_child(v)
 	Kit.place(o, card, Vector2(20, 0), Vector2(680, 0))
 	card.reset_size()
-	card.position.y = ms.screen_h() - 126.0 - card.get_combined_minimum_size().y
+	card.position.y = ms.screen_h() - 24.0 - card.get_combined_minimum_size().y
 
 
 ## Papelitos que caen por toda la pantalla.

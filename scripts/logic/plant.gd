@@ -2,8 +2,8 @@ class_name Plant
 extends RefCounted
 ## Niveles de fábrica y de sección (estilo Clash of Clans), automatización con robots, desgaste,
 ## averías, mantenimiento y equipo de mantenimiento. Todo estático sobre el diccionario de fábrica.
-## Nivel de fábrica 1-10: ninguna sección puede superarlo; para subir la fábrica todas las secciones
-## deben estar a su nivel. Sección a nivel 10 = automatizada (robot + 1 persona, gasta electricidad).
+## Nivel de fábrica 1-10: una sola mejora que lo sube todo (secciones, puestos y patio).
+## Nivel 10 = automatizada (un robot y una persona por sección, gasta electricidad).
 ## Lo que añade cada nivel depende de la fábrica (ver Perks).
 
 const MAX_LEVEL: int = 10
@@ -16,37 +16,38 @@ static func cfg() -> Dictionary:
 # ---------------------------------------------------------------- datos y migración
 ## Completa los campos nuevos (partidas antiguas: las secciones heredan el nivel de la fábrica).
 static func ensure(f: Dictionary) -> void:
-	if not f.has("slevel"):
-		var lv: int = int(f.get("level", 1))
-		f["slevel"] = {}
-		for s: String in Company.SECTIONS:
-			f["slevel"][s] = lv if s != "acabado" else 1
 	if not f.has("wear"):
 		f["wear"] = {}
-		for s: String in Company.SECTIONS:
+	for s: String in Company.SECTIONS:
+		if not f["wear"].has(s):
 			f["wear"][s] = 0.0
-	# El puesto de Acabado llegó en la v0.19 y se abre con el nivel de la fábrica
-	if not f["slevel"].has("acabado"):
-		f["slevel"]["acabado"] = 1
-	if not f["wear"].has("acabado"):
-		f["wear"]["acabado"] = 0.0
-	if f.has("sections"):
-		if not f["sections"].has("acabado"):
-			f["sections"]["acabado"] = []
-		if is_open(f, "acabado") and (f["sections"]["acabado"] as Array).is_empty():
-			f["sections"]["acabado"].append({"worker": {}, "carry": 0.0})
-	if not f.has("fault"):
-		f["fault"] = {}
-	if not f.has("mechanic"):
-		f["mechanic"] = {}
-	if not f.has("robot_carry"):
-		f["robot_carry"] = {}
+	for k: String in ["fault", "mechanic", "robot_carry", "annex"]:
+		if not f.has(k):
+			f[k] = {}
 	if not f.has("build_until"):
 		f["build_until"] = 0.0
-	if not f.has("annex"):
-		f["annex"] = {}
 	if not f.has("transit"):
 		f["transit"] = []
+	if int(f.get("synced", 0)) != int(f.get("level", 1)) and f.has("sections"):
+		_sync(f)
+
+
+## El nivel de la fábrica lo sube todo: puestos de cada sección e instalaciones del patio.
+static func _sync(f: Dictionary) -> void:
+	f["synced"] = int(f.get("level", 1))
+	f.erase("slevel")
+	if not f["sections"].has("acabado"):
+		f["sections"]["acabado"] = []
+	for s: String in Company.SECTIONS:
+		var list: Array = f["sections"][s]
+		var want: int = puestos_for(f, s) if is_open(f, s) else 0
+		while list.size() < want:
+			list.append({"worker": {}, "carry": 0.0})
+		while list.size() > want:
+			var p: Dictionary = list.pop_back()
+			f["severance"] = float(f.get("severance", 0.0)) + Payroll.due(p["worker"])
+	for a: Dictionary in Perks.annexes(str(f.get("type", ""))):
+		f["annex"][str(a["id"])] = Perks.annex_level(f, str(a["id"]))
 
 
 ## Todas las secciones están abiertas desde el principio menos Acabado.
@@ -54,18 +55,14 @@ static func is_open(f: Dictionary, s: String) -> bool:
 	return s != "acabado" or int(f.get("level", 1)) >= int(Catalog.data()["finish"]["level"])
 
 
-## Partidas con el máximo antiguo (6): lo que ya estaba automatizado pasa al nivel 10.
+## Partidas con el máximo antiguo (6).
 static func migrate_levels(f: Dictionary) -> void:
-	for s: String in Company.CHAIN:
-		if int(f["slevel"][s]) >= 6:
-			f["slevel"][s] = MAX_LEVEL
 	if int(f["level"]) >= 6:
 		f["level"] = MAX_LEVEL
 
 
-static func section_level(f: Dictionary, s: String) -> int:
-	ensure(f)
-	return int(f["slevel"].get(s, 1))
+static func section_level(f: Dictionary, _s: String) -> int:
+	return int(f.get("level", 1))
 
 
 static func automated(f: Dictionary, s: String) -> bool:
@@ -95,65 +92,22 @@ static func speed_mult(f: Dictionary, s: String) -> float:
 	return m
 
 
-# ---------------------------------------------------------------- mejora de sección
-static func section_cost(c: Company, f: Dictionary, s: String) -> int:
-	var lv: int = section_level(f, s)
-	var costs: Array = cfg()["section_costs"]
-	if lv - 1 >= costs.size():
-		return -1
-	return int(round(float(costs[lv - 1]) * float(c.ftype(f)["upgrade_factor"])))
-
-
-## Por qué no se puede mejorar la sección ("" si se puede).
-static func section_block(c: Company, f: Dictionary, s: String) -> String:
-	var lv: int = section_level(f, s)
-	if not is_open(f, s):
-		return "Se abre con la fábrica en nivel %d" % int(Catalog.data()["finish"]["level"])
-	if lv >= MAX_LEVEL:
-		return "Sección al máximo (automatizada)"
-	if lv >= c.factory_level(f):
-		return "Primero mejora la fábrica al nivel %d" % (lv + 1)
-	if building(f):
-		return "Espera a que termine la obra de la fábrica"
-	if c.coins < section_cost(c, f, s):
-		return "No tienes monedas suficientes"
-	return ""
-
-
-static func upgrade_section(c: Company, f: Dictionary, s: String) -> bool:
-	if section_block(c, f, s) != "":
-		return false
-	Books.add(c, c.uid_of(f), "obras", -section_cost(c, f, s))
-	c.coins -= section_cost(c, f, s)
-	f["slevel"][s] = section_level(f, s) + 1
-	var list: Array = f["sections"][s]
-	var want: int = puestos_for(f, s)
-	while list.size() < want:
-		list.append({"worker": {}, "carry": 0.0})
-	var gone: int = 0
-	while list.size() > want:
-		var p: Dictionary = list.pop_back()
-		gone += 0 if (p["worker"] as Dictionary).is_empty() else 1
-	c.stat("upgrades")
-	if automated(f, s):
-		c.message.emit("%s automatizada: un robot trabaja sin descanso (gasta electricidad)%s" % [Company.SECTION_NAMES[s], " · %d trabajador(es) recolocados" % gone if gone > 0 else ""])
-	else:
-		c.message.emit("%s mejorada a nivel %d" % [Company.SECTION_NAMES[s], section_level(f, s)])
-	c.changed.emit()
-	return true
-
-
 # ---------------------------------------------------------------- mejora de fábrica (con obra)
 static func building(f: Dictionary) -> bool:
 	return float(f.get("build_until", 0.0)) > 0.0
 
 
 static func factory_cost(c: Company, f: Dictionary) -> int:
-	var lv: int = c.factory_level(f)
+	return cost_from(c, f, c.factory_level(f))
+
+
+## Subir desde el nivel `lv`: la obra y la maquinaria de las cuatro secciones.
+static func cost_from(c: Company, f: Dictionary, lv: int) -> int:
 	var costs: Array = cfg()["factory_costs"]
 	if lv - 1 >= costs.size():
 		return -1
-	return int(round(float(costs[lv - 1]) * float(c.ftype(f)["upgrade_factor"])))
+	var secs: float = float(cfg()["section_costs"][lv - 2]) * 4.0 if lv >= 2 else 0.0
+	return int(round((float(costs[lv - 1]) + secs) * float(c.ftype(f)["upgrade_factor"]) / 100.0)) * 100
 
 
 static func build_seconds(c: Company, f: Dictionary) -> float:
@@ -167,11 +121,6 @@ static func factory_reqs(c: Company, f: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if lv >= MAX_LEVEL:
 		return out
-	var low: Array[String] = []
-	for s: String in Company.CHAIN:
-		if section_level(f, s) < lv:
-			low.append(Company.SECTION_NAMES[s])
-	out.append({"text": "Las cuatro secciones de la cadena a nivel %d" % lv + (" (faltan: %s)" % ", ".join(low) if not low.is_empty() else ""), "ok": low.is_empty()})
 	var pl: int = int(cfg()["factory_req_player_level"][lv - 1])
 	if pl > 1:
 		out.append({"text": "Tu nivel de empresa: %d" % pl, "ok": c.level >= pl or c.unlock_all})
@@ -358,9 +307,9 @@ static func maintain(c: Company, f: Dictionary, s: String) -> bool:
 
 static func hire_mechanic(c: Company, f: Dictionary, name: String) -> bool:
 	var m: Dictionary = cfg()["mechanic"]
-	if not (f["mechanic"] as Dictionary).is_empty() or c.coins < int(m["hire"]):
+	if not (f["mechanic"] as Dictionary).is_empty() or c.coins < Payroll.hire_fee(float(m["salary"])):
 		return false
-	c.coins -= int(m["hire"])
+	c.coins -= Payroll.hire_fee(float(m["salary"]))
 	f["mechanic"] = {"name": name, "salary": float(m["salary"])}
 	c.stat("hires")
 	c.message.emit("%s se une al equipo de mantenimiento" % name)
@@ -369,17 +318,14 @@ static func hire_mechanic(c: Company, f: Dictionary, name: String) -> bool:
 
 
 static func fire_mechanic(c: Company, f: Dictionary) -> void:
+	Payroll.leave(c, f["mechanic"])
 	f["mechanic"] = {}
 	c.changed.emit()
 
 
-## Gasto por minuto de la fábrica en mantenimiento y electricidad de los robots.
-static func costs_per_min(f: Dictionary) -> float:
-	var t: float = 0.0
-	if not (f.get("mechanic", {}) as Dictionary).is_empty():
-		t += float(f["mechanic"]["salary"])
-	t += robots(f) * float(cfg()["robot"]["power_per_min"]) * Perks.mult(f, "power_mult")
-	return t
+## Luz de los robots por minuto. Se suma a las facturas de la semana.
+static func power_per_min(f: Dictionary) -> float:
+	return robots(f) * float(cfg()["robot"]["power_per_min"]) * Perks.mult(f, "power_mult")
 
 
 # ---------------------------------------------------------------- paso del tiempo
@@ -422,7 +368,7 @@ static func tick(c: Company, f: Dictionary, dt: float) -> bool:
 static func map_icon(c: Company, f: Dictionary) -> Dictionary:
 	ensure(f)
 	if not (f["fault"] as Dictionary).is_empty():
-		return {"icon": "⚠", "color": Color("ff4b55"), "panel": "fault:" + str(f["fault"]["section"]), "text": "Avería"}
+		return {"icon": "⚠", "color": Color("ff4b55"), "panel": "fault:" + str(f["fault"]["section"]), "text": "Avería en %s" % str(Company.SECTION_NAMES[str(f["fault"]["section"])])}
 	if building(f):
 		return {"icon": "⏳", "color": Color("ffffff"), "panel": "upgrade", "text": Plant.clock(build_left(c, f)), "progress": 1.0 - build_left(c, f) / maxf(1.0, build_seconds_for_level(int(f["level"])))}
 	var busy: Dictionary = {}
@@ -432,22 +378,17 @@ static func map_icon(c: Company, f: Dictionary) -> Dictionary:
 			hired = hired or not (p["worker"] as Dictionary).is_empty()
 		busy[s] = hired
 	if not c.packed_orders(f).is_empty() and not bool(busy["expedicion"]):
-		return {"icon": "🚚", "color": Color("2f8cff"), "panel": "section:expedicion", "text": "Listo para enviar"}
+		return {"icon": "!", "color": Color("ff8c1f"), "panel": "section:expedicion", "text": "Hay pedidos listos para enviar"}
 	if int(f["incoming"]) > 0 and not bool(busy["recepcion"]):
-		return {"icon": "📦", "color": Color("c98a2c"), "panel": "section:recepcion", "text": "Mercancía esperando"}
+		return {"icon": "!", "color": Color("ff8c1f"), "panel": "section:recepcion", "text": "Ha llegado mercancía: revísala"}
 	for s: String in Company.CHAIN:
 		if not bool(busy[s]) and c.work_block(f, s) == "":
-			return {"icon": "👷", "color": Color("ffc928"), "panel": "section:" + s, "text": "Sin trabajador"}
-	if factory_block(c, f) == "":
-		return {"icon": "⬆", "color": Color("3fcf5e"), "panel": "upgrade", "text": "Mejora disponible"}
-	for s: String in Company.CHAIN:
-		if section_block(c, f, s) == "":
-			return {"icon": "⬆", "color": Color("3fcf5e"), "panel": "section:" + s, "text": "Mejora disponible"}
+			return {"icon": "!", "color": Color("ff8c1f"), "panel": "section:" + s, "text": "%s te espera" % Company.SECTION_NAMES[s]}
 	var products: int = 0
 	for v: Variant in f["products"]:
 		products += int(v)
 	if int(f["incoming"]) == 0 and int(f["stock"]) == 0 and products == 0 and (f["shipments"] as Array).is_empty() and c.transit_boxes(f) == 0 and Transfer.inbound(f) == 0 and c.packed_orders(f).is_empty():
-		return {"icon": "💤", "color": Color("9aa3b8"), "panel": "section:recepcion", "text": "Parada: compra mercancía"}
+		return {"icon": "!", "color": Color("ff8c1f"), "panel": "section:recepcion", "text": "Parada: compra mercancía"}
 	return {}
 
 

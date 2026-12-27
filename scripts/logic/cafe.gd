@@ -105,7 +105,7 @@ static func staff_max(k: Dictionary) -> int:
 
 
 static func hire_cost(k: Dictionary) -> int:
-	return int(cfg(k)["barista"]["hire"]) * ((k["staff"] as Array).size() + 1)
+	return Payroll.hire_fee(float(cfg(k)["barista"]["salary"]))
 
 
 static func hire_block(c: Company, k: Dictionary) -> String:
@@ -183,13 +183,6 @@ static func rate(k: Dictionary, quality: float, n: int) -> void:
 	k["rating"] = clampf(lerpf(float(k["rating"]), clampf(quality, 0.0, 1.0) * 5.0, minf(0.5, n * 0.03)), 0.0, 5.0)
 
 
-static func costs_per_min(c: Company) -> float:
-	var t: float = 0.0
-	for b: Dictionary in all(c):
-		t += salaries(b["cafe"])
-	return t
-
-
 static func salaries(k: Dictionary) -> float:
 	var t: float = 0.0
 	for s: Dictionary in k["staff"]:
@@ -214,9 +207,9 @@ static func _tick_one(c: Company, b: Dictionary, dt: float) -> bool:
 	if bool(k.get("busy", false)):
 		return dirty
 	for s: Dictionary in k["staff"]:
-		if waiting(k) <= 0:
+		if waiting(k) <= 0 or c.till_full(b):
 			break
-		s["carry"] = float(s["carry"]) + dt * float(s["speed"]) / float(cfg(k)["barista"]["seconds"])
+		s["carry"] = float(s["carry"]) + dt * float(s["speed"]) * Payroll.speed(c) / float(cfg(k)["barista"]["seconds"])
 		while float(s["carry"]) >= 1.0 and waiting(k) > 0:
 			s["carry"] = float(s["carry"]) - 1.0
 			k["queue"] = float(k["queue"]) - 1.0
@@ -231,7 +224,7 @@ static func _serve_auto(c: Company, k: Dictionary, precision: float, uid: int) -
 	var id: String = m[c.rng.randi_range(0, m.size() - 1)]
 	var ok: bool = c.rng.randf() < precision
 	var got: int = maxi(1, int(round(price(c, k, id) * (1.0 if ok else 0.6) - ingredient_cost(c, id))))
-	c.coins += got
+	c.till_add(uid, got)
 	Books.add(c, uid, "ventas", got)
 	k["earned"] = int(k["earned"]) + got
 	k["sold"] = int(k["sold"]) + 1

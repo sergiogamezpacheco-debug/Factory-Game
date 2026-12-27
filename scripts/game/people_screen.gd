@@ -44,4 +44,4 @@ func build() -> void:
 		card.name = "Person_" + id
 		g.add_child(card)
 	Kit.place(ui, Kit.scroll(g, screen_h() - 112.0 - 214.0), Vector2(20, 204), Vector2(690, 0))
-	nav(-1)
+	nav(-1, "LA GENTE")

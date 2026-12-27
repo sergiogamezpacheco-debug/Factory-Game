@@ -126,10 +126,10 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		body.add_child(sm)
 		sm.name = "Smoke"
 		smokes.append({"node": sm, "uid": int(bd["uid"])})
-	if ms.inside < 0 and bd.has("factory"):
+	if ms.inside < 0 and (bd.has("factory") or bd.has("cafe") or bd.has("port") or bd.has("rail")):
 		icons[int(bd["uid"])] = {"node": n, "holder": null, "key": "", "panel": "", "label": null}
 		_update_icon(int(bd["uid"]))
-		if Plant.building(bd["factory"]):
+		if bd.has("factory") and Plant.building(bd["factory"]):
 			_scaffold(n.get_meta("body", n), bd)
 	if ms.inside >= 0:
 		return
@@ -231,7 +231,7 @@ func _disc(col: Color) -> Texture2D:
 		for x: int in 96:
 			var d: float = Vector2(x - 47.5, y - 47.5).length()
 			if d < 46.0:
-				img.set_pixel(x, y, col if d > 38.0 else Color.WHITE)
+				img.set_pixel(x, y, Color.WHITE if d > 39.0 else col)
 	var tex := ImageTexture.create_from_image(img)
 	_disc_cache[key] = tex
 	return tex
@@ -246,9 +246,12 @@ func _update_icon(uid: int) -> void:
 		icons.erase(uid)
 		return
 	var b: Dictionary = company.factory_by_uid(uid)
-	if not b.has("factory"):
+	if b.is_empty():
 		return
-	var ic: Dictionary = Plant.map_icon(company, b["factory"])
+	# Solo tres avisos: avería o tarea («!»), monedas por cobrar y obra en marcha
+	var ic: Dictionary = Plant.map_icon(company, b["factory"]) if b.has("factory") else {}
+	if company.till_ready(b) and str(ic.get("icon", "")) not in ["⚠", "⏳"]:
+		ic = {"icon": "💰", "color": Color("ffc21f")}
 	var key: String = str(ic.get("icon", ""))
 	if e["label"] != null and is_instance_valid(e["label"]) and key == "⏳":
 		_work_sign(e, ic)
@@ -296,23 +299,18 @@ func _update_icon(uid: int) -> void:
 	sp.shaded = false
 	h.add_child(sp)
 	var toward: Vector3 = Vector3(sin(PI / 4.0) * cos(deg_to_rad(52.0)), sin(deg_to_rad(52.0)), cos(PI / 4.0) * cos(deg_to_rad(52.0))) * 0.6
-	match key:
-		"🚚":
-			Kit.m3("truck", h, toward + Vector3(0, -0.35, 0), 0.26, -PI / 4.0)
-		"📦":
-			Kit.m3("box", h, toward + Vector3(0, -0.45, 0), 1.2, PI / 4.0)
-		"👷":
-			Kit.m3("worker_idle", h, toward + Vector3(0, -0.8, 0), 1.1, PI / 4.0)
-		"⬆":
-			var head := Build.cyl(h, 0.6, 0.6, toward + Vector3(0, 0.0, 0), Color("3fcf5e"), 0.0, 4)
-			head.rotation.y = PI / 4.0
-			Build.slab(h, Vector3(0.36, 0.6, 0.36), toward + Vector3(0, -0.6, 0), Color("3fcf5e"))
-		_:
-			var t: String = {"⚠": "!", "💤": "Zz"}.get(key, "!")
-			var l := Kit.label3(h, t, toward, 150 if key == "⚠" else 90, ic["color"])
-			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			l.outline_size = 10
-			l.outline_modulate = Color("1d2b5e") if key == "⚠" else Color.WHITE
+	if key == "💰":
+		var coin := Build.cyl(h, 0.95, 0.24, toward, Color("ffcf2e"), -1.0, 20)
+		coin.basis = Basis(Quaternion(Vector3.UP, toward.normalized()))
+		var cl := Kit.label3(h, "$", toward * 1.6, 120, Color("fff1a8"))
+		cl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		cl.outline_modulate = Color("b7790b")
+		cl.pixel_size = 0.009
+	else:
+		var l := Kit.label3(h, "!", toward, 150, Color.WHITE)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.pixel_size = 0.0125
+		l.outline_size = 0
 	e["holder"] = h
 
 

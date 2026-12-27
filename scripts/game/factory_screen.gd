@@ -116,22 +116,14 @@ func build() -> void:
 	subl.name = "TierLabel"
 	tl.add_child(subl)
 	hr.add_child(tl)
-	var up := Kit.button("MEJORAR", Kit.GREEN, 18, 130, 44)
-	up.name = "Upgrade"
-	up.pressed.connect(open_upgrade)
-	hr.add_child(up)
-	var mt := Kit.button("EQUIPO", Color("ff8c1f"), 16, 110, 44)
-	mt.name = "Crew"
-	mt.pressed.connect(open_crew)
-	hr.add_child(mt)
-	var yd := Kit.button("PATIO", Color("8b5fd6"), 16, 96, 44)
-	yd.name = "Yard"
-	yd.pressed.connect(open_yard)
-	hr.add_child(yd)
+	for e: Array in [["Info", "i", Kit.BLUE, 48, func() -> void: biz.info(b)], ["Upgrade", "MEJORAR", Kit.GREEN, 124, open_upgrade], ["Crew", "EQUIPO", Color("8b3fd1"), 110, func() -> void: biz.team(b)]]:
+		var hb := Kit.button(str(e[1]), e[2], 18, e[3], 48)
+		hb.name = str(e[0])
+		hb.pressed.connect(e[4])
+		hr.add_child(hb)
 	head.add_child(hr)
-	Kit.place(ui, head, Vector2(14, 120))
-	season_chip(str(company.ftype(f)["season"]), Vector2(14, 176))
-	nav(1)
+	Kit.place(ui, head, Vector2(14, 134))
+	nav(1, "", true)
 	if open_panel == "partners":
 		open_partners.call_deferred()
 	elif open_panel == "upgrade":
@@ -926,7 +918,7 @@ func open_section(s: String) -> void:
 			var info := Kit.vbox(2)
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			info.add_child(Kit.text("%s · nivel %d%s" % [wk["name"], int(wk.get("lv", 1)), " · " + str(Staff.spec_of(wk).get("name", "")) if str(wk.get("spec", "")) != "" else ""], 20, Kit.NAVY))
-			info.add_child(Kit.text("vel. ×%.2f · precisión %d %% · %.1f/min" % [float(wk["speed"]), int(float(wk["precision"]) * 100), float(wk["salary"])], 18, Color("5a648c")))
+			info.add_child(Kit.text("vel. ×%.2f · precisión %d %% · %s/sem." % [float(wk["speed"]), int(float(wk["precision"]) * 100), fmt(Payroll.weekly(float(wk["salary"])))], 18, Color("5a648c")))
 			var bar := Bar.new(260, 14, Color("ffbe1f"))
 			bar.value = 1.0 if int(wk.get("lv", 1)) >= Staff.MAX_LEVEL else float(wk.get("exp", 0)) / Staff.exp_needed(wk)
 			info.add_child(bar)
@@ -1170,39 +1162,7 @@ func _buy() -> void:
 
 
 func open_agency(s: String, i: int) -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Agencia de empleo")
-	col.add_child(Kit.text("Puesto %d de %s" % [i + 1, Company.SECTION_NAMES[s]], 22, Color("5a648c")))
-	var cands: Array[Dictionary] = company.candidates(3, s)
-	for n: int in cands.size():
-		var c: Dictionary = cands[n]
-		var p := Kit.panel(Kit.WHITE, 16, 4, 10)
-		var row := Kit.hbox(10)
-		row.add_child(Kit.thumb("person_%d" % int(c["look"]), 92))
-		var info := Kit.vbox(2)
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nm := Kit.text(str(c["name"]), 24, Kit.NAVY)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		info.add_child(nm)
-		var sd: Dictionary = Staff.spec_of(c)
-		var sl := Kit.text("★ %s: %s" % [sd["name"], str(sd["text"])], 18, Color("8b3fd1"))
-		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.custom_minimum_size = Vector2(330, 0)
-		info.add_child(sl)
-		info.add_child(Kit.attr("Velocidad", (float(c["speed"]) - 0.6) / 0.8, Kit.BLUE, "×%.2f" % float(c["speed"]), 110, 130, 70))
-		info.add_child(Kit.attr("Precisión", float(c["precision"]), Kit.GREEN, "%d %%" % int(float(c["precision"]) * 100), 110, 130, 70))
-		info.add_child(Kit.text("Sueldo %.1f monedas/min" % float(c["salary"]), 18, Kit.NAVY))
-		row.add_child(info)
-		var h := Kit.button("CONTRATAR\n%d" % int(c["hire"]), Kit.GREEN, 18, 140, 76)
-		h.name = "Cand%d" % n
-		h.disabled = company.coins < int(c["hire"])
-		h.pressed.connect(func() -> void:
-			company.hire(f, s, i, c)
-			open_section(s))
-		row.add_child(h)
-		p.add_child(row)
-		col.add_child(p)
+	biz.agency(f, s, i, func() -> void: open_section(s))
 
 
 ## Los pedidos de esta fábrica se ven en la pestaña PEDIDOS.
@@ -1228,101 +1188,21 @@ func open_partners() -> void:
 
 
 func open_upgrade() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Mejorar fábrica")
-	var lv: int = company.factory_level(f)
-	col.add_child(Kit.text("Nivel %d · %s" % [lv, Perks.level_name(f)], 26, Kit.NAVY))
-	if Plant.building(f):
-		col.add_child(Kit.text("Obra en marcha: nivel %d en %s" % [lv + 1, Plant.clock(Plant.build_left(company, f))], 22, Color("c25b00")))
-		col.add_child(Kit.text("Mientras dura la obra la fábrica trabaja al 50 %.", 18, Color("5a648c")))
-		var row0 := Kit.hbox(12)
-		var sp := Kit.button("ACELERAR · %d 💎" % Plant.speedup_gems(company, f), Color("8b3fd1"), 22, 300, 70)
-		sp.name = "SpeedUp"
-		sp.disabled = company.gems < Plant.speedup_gems(company, f)
-		sp.pressed.connect(func() -> void:
-			Plant.speedup(company, f)
-			Sfx.play("build")
-			app.show_factory(uid))
-		row0.add_child(sp)
-		col.add_child(row0)
-		return
-	if lv >= Plant.MAX_LEVEL:
-		col.add_child(Kit.text("Nivel máximo: fábrica automatizada", 22, Kit.NAVY))
-		return
-	var next: int = lv + 1
-	var nx: Dictionary = Perks.level_def(str(f["type"]), next)
-	var gains: Array[String] = ["%s: %s" % [nx["name"], str(nx["adds"]).to_lower()], str(nx["text"]), "Las secciones podrán subir a nivel %d" % next, "Un pedido más a la vez"]
-	if next == Plant.MAX_LEVEL:
-		gains.append("Automatización: cada sección a nivel 10 lleva un robot (necesita electricidad y equipo de mantenimiento, y menos personal)")
-	var fresh: Array[int] = Perks.new_kinds(ptype(), next)
-	if not fresh.is_empty():
-		var pr := Kit.hbox(14)
-		pr.name = "NewProducts"
-		for k: int in fresh:
-			pr.add_child(Kit.thumb(product_model(k), 84))
-			pr.add_child(Kit.text("Nuevo:\n%s" % Catalog.product(k, ptype())["name"], 18, Color("c25b00")))
-		col.add_child(pr)
-	var secs: float = Plant.build_seconds(company, f)
-	gains.append("Obra: %s" % ("al momento" if secs <= 0.0 else Plant.clock(secs)))
-	for g: String in gains:
-		var l := Kit.text("• " + g, 19, Kit.NAVY)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(600, 0)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		col.add_child(l)
-	col.add_child(Kit.text("Requisitos", 22, Color("5a648c")))
-	for r: Dictionary in Plant.factory_reqs(company, f):
-		var rl := Kit.text(("✔ " if bool(r["ok"]) else "✖ ") + str(r["text"]), 19, Color("1f8f4e") if bool(r["ok"]) else Kit.RED)
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.custom_minimum_size = Vector2(600, 0)
-		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		col.add_child(rl)
-	var row := Kit.hbox(12)
-	var cost: int = Plant.factory_cost(company, f)
-	var up := Kit.button("MEJORAR · %s" % fmt(cost), Kit.GREEN, 24, 300, 70)
-	up.name = "DoUpgrade"
-	up.disabled = Plant.factory_block(company, f) != ""
-	up.pressed.connect(func() -> void:
-		company.upgrade(f)
-		Sfx.play("build")
-		Sfx.vibrate(40)
-		app.show_factory(uid))
-	row.add_child(up)
-	col.add_child(row)
+	biz.upgrade(b)
 
 
-## Nivel de la sección, desgaste, mantenimiento y avería (dentro de la ventana de la sección).
+## Velocidad de la sección, desgaste, mantenimiento y avería (dentro de la ventana de la sección).
 func _section_extras(col: VBoxContainer, s: String) -> void:
 	var lvs: int = Plant.section_level(f, s)
 	var box := Kit.panel(Color("eef3fb"), 14, 3, 8)
 	var v := Kit.vbox(6)
 	var r1 := Kit.hbox(10)
 	var bonus: int = int(round((Plant.speed_mult(f, s) - 1.0) * 100.0)) if not Plant.building(f) and Plant.fault_in(f, s).is_empty() else int(round(float(Plant.cfg()["section_speed_bonus"]) * (lvs - 1) * 100.0))
-	var lt := Kit.text("Nivel %d/%d%s · velocidad +%d %%" % [lvs, Plant.MAX_LEVEL, " · ROBOT" if Plant.automated(f, s) else "", bonus], 19, Kit.NAVY)
+	var lt := Kit.text("Velocidad +%d %%%s · sube con el nivel de la fábrica" % [bonus, " · con robot" if Plant.automated(f, s) else ""], 19, Kit.NAVY)
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	r1.add_child(lt)
-	var why: String = Plant.section_block(company, f, s)
-	var cost: int = Plant.section_cost(company, f, s)
-	if cost >= 0:
-		var su := Kit.button("SUBIR · %s" % fmt(cost), Kit.GREEN, 16, 170, 50)
-		su.name = "SectionUp"
-		su.disabled = why != ""
-		su.pressed.connect(func() -> void:
-			if Plant.upgrade_section(company, f, s):
-				Sfx.play("build")
-			open_section(s))
-		r1.add_child(su)
 	v.add_child(r1)
-	if why != "" and cost >= 0:
-		var wl := Kit.text(why, 16, Color("8d6a2b"))
-		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		v.add_child(wl)
-	if lvs == Plant.MAX_LEVEL - 1 and cost >= 0:
-		var auto := Kit.text("En el nivel 10 la sección se automatiza: un robot trabaja solo, gasta %.0f monedas/min de luz y queda 1 puesto de persona." % float(Plant.cfg()["robot"]["power_per_min"]), 15, Color("5a648c"))
-		auto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		auto.custom_minimum_size = Vector2(580, 0)
-		v.add_child(auto)
 	if Plant.faults_on(company):
 		var r2 := Kit.hbox(10)
 		var wv: float = Plant.wear(f, s)
@@ -1370,87 +1250,6 @@ func _section_extras(col: VBoxContainer, s: String) -> void:
 	fv.add_child(fr)
 	fp.add_child(fv)
 	col.add_child(fp)
-
-
-## Patio: instalaciones propias de la actividad de esta fábrica (se ven en el mapa).
-func open_yard() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Patio de la fábrica")
-	var intro := Kit.text("Cada fábrica monta en su parcela lo que necesita su actividad. Almacén: %d de %d unidades." % [Perks.stored(company, f), Perks.storage(f)], 18, Color("5a648c"))
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.custom_minimum_size = Vector2(600, 0)
-	col.add_child(intro)
-	for a: Dictionary in Perks.annexes(ptype()):
-		var id: String = str(a["id"])
-		var al: int = Perks.annex_level(f, id)
-		var why: String = Perks.annex_block(company, f, id)
-		var p := Kit.panel(Kit.WHITE if al > 0 else Color("f1f3f8"), 16, 4, 10, Kit.GREEN if al > 0 else Color("d0d7e6"), 3)
-		var row := Kit.hbox(10)
-		var v := Kit.vbox(2)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for ln: Array in [["%s%s" % [a["name"], " · Nv %d/%d" % [al, Perks.annex_max()] if al > 0 else ""], 22, Kit.NAVY], [str(a["text"]), 17, Color("1f8f4e")], [str(a["desc"]), 15, Color("5a648c")], [why, 15, Color("a4552a")]]:
-			if str(ln[0]) == "":
-				continue
-			var l := Kit.text(str(ln[0]), int(ln[1]), ln[2])
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size = Vector2(410, 0)
-			v.add_child(l)
-		row.add_child(v)
-		var cost: int = Perks.annex_cost(company, f, id)
-		var ab := Kit.button("MÁX." if cost < 0 else "%s\n%s" % ["MONTAR" if al == 0 else "SUBIR", fmt(cost)], Kit.GREEN, 18, 150, 76)
-		ab.name = "Annex_" + id
-		ab.disabled = why != ""
-		ab.pressed.connect(func() -> void:
-			if Perks.build_annex(company, f, id):
-				Sfx.play("build")
-				Sfx.vibrate(40)
-			open_yard())
-		row.add_child(ab)
-		p.add_child(row)
-		col.add_child(p)
-
-
-## Equipo de mantenimiento (mecánico) y gastos de robots.
-func open_crew() -> void:
-	Kit.close_modals(ui)
-	var col := Kit.modal(ui, "Equipo de mantenimiento")
-	var mc: Dictionary = Plant.cfg()["mechanic"]
-	var info := Kit.text("Revisa las máquinas, gasta menos desgaste y repara solo las averías (leves en %d s, el resto en el doble). Imprescindible con robots: sin él se estropean el doble." % int(mc["auto_repair_seconds"]), 18, Color("5a648c"))
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.custom_minimum_size = Vector2(600, 0)
-	col.add_child(info)
-	var m: Dictionary = f["mechanic"]
-	var row := Kit.hbox(10)
-	if m.is_empty():
-		row.add_child(Kit.thumb("worker_tablet", 56))
-		var l := Kit.text("Sin mecánico · sueldo %.0f monedas/min" % float(mc["salary"]), 19, Kit.NAVY)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var h := Kit.button("CONTRATAR\n%d" % int(mc["hire"]), Kit.GREEN, 17, 150, 70)
-		h.name = "HireMechanic"
-		h.disabled = company.coins < int(mc["hire"])
-		h.pressed.connect(func() -> void:
-			var names: Array = Catalog.data()["worker"]["names"]
-			Plant.hire_mechanic(company, f, str(names[randi() % names.size()]))
-			open_crew())
-		row.add_child(h)
-	else:
-		row.add_child(Kit.thumb("worker_tablet", 56))
-		var l2 := Kit.text("%s · mecánico · %.0f monedas/min" % [m["name"], float(m["salary"])], 19, Kit.NAVY)
-		l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l2)
-		var fb := Kit.button("DESPEDIR", Kit.RED, 16, 130, 50)
-		fb.name = "FireMechanic"
-		fb.pressed.connect(func() -> void:
-			Plant.fire_mechanic(company, f)
-			open_crew())
-		row.add_child(fb)
-	col.add_child(row)
-	var rb: int = Plant.robots(f)
-	col.add_child(Kit.text("Robots: %d · electricidad %.0f monedas/min" % [rb, rb * float(Plant.cfg()["robot"]["power_per_min"])], 19, Kit.NAVY))
-	if not Plant.faults_on(company):
-		col.add_child(Kit.text("Las averías empiezan en el nivel %d de empresa." % int(Plant.cfg()["wear"]["min_player_level"]), 17, Color("5a648c")))
 
 
 func open_repair() -> void:

@@ -62,48 +62,15 @@ static func annex_def(type: String, id: String) -> Dictionary:
 	return {}
 
 
+## Sube solo con el nivel de la fábrica, desde el nivel en que se abre.
 static func annex_level(f: Dictionary, id: String) -> int:
-	return int((f.get("annex", {}) as Dictionary).get(id, 0))
+	var a: Dictionary = annex_def(str(f["type"]), id)
+	var auto: int = clampi(int(f.get("level", 1)) - int(a["level"]) + 1, 0, annex_max()) if not a.is_empty() else 0
+	return maxi(auto, int((f.get("annex", {}) as Dictionary).get(id, 0)))
 
 
 static func annex_max() -> int:
 	return int(Catalog.data()["annex_max_level"])
-
-
-static func annex_cost(c: Company, f: Dictionary, id: String) -> int:
-	var lv: int = annex_level(f, id)
-	var mults: Array = Catalog.data()["annex_cost_mult"]
-	if lv >= annex_max():
-		return -1
-	return int(round(float(annex_def(str(f["type"]), id)["cost"]) * float(mults[lv]) * float(c.ftype(f)["upgrade_factor"])))
-
-
-## Por qué no se puede construir o mejorar ("" si se puede).
-static func annex_block(c: Company, f: Dictionary, id: String) -> String:
-	var a: Dictionary = annex_def(str(f["type"]), id)
-	if a.is_empty():
-		return "Esta fábrica no usa esa instalación"
-	if annex_level(f, id) >= annex_max():
-		return "Nivel máximo"
-	var need: int = int(a["level"]) + annex_level(f, id)
-	if int(f["level"]) < need and not c.unlock_all:
-		return "Necesita la fábrica a nivel %d" % need
-	if c.coins < annex_cost(c, f, id):
-		return "No tienes monedas suficientes"
-	return ""
-
-
-static func build_annex(c: Company, f: Dictionary, id: String) -> bool:
-	if annex_block(c, f, id) != "":
-		return false
-	c.coins -= annex_cost(c, f, id)
-	if not f.has("annex"):
-		f["annex"] = {}
-	f["annex"][id] = annex_level(f, id) + 1
-	c.stat("upgrades")
-	c.message.emit("%s: nivel %d" % [annex_def(str(f["type"]), id)["name"], annex_level(f, id)])
-	c.changed.emit()
-	return true
 
 
 # ---------------------------------------------------------------- suma de efectos
@@ -111,11 +78,8 @@ static func mult(f: Dictionary, key: String) -> float:
 	var m: float = 1.0
 	for lv: int in range(1, int(f.get("level", 1)) + 1):
 		m *= float((level_def(str(f["type"]), lv)["fx"] as Dictionary).get(key, 1.0))
-	var an: Dictionary = f.get("annex", {})
-	for id: String in an:
-		var a: Dictionary = annex_def(str(f["type"]), id)
-		if not a.is_empty():
-			m *= pow(float((a["fx"] as Dictionary).get(key, 1.0)), int(an[id]))
+	for a: Dictionary in annexes(str(f["type"])):
+		m *= pow(float((a["fx"] as Dictionary).get(key, 1.0)), annex_level(f, str(a["id"])))
 	return m
 
 
@@ -123,11 +87,8 @@ static func add(f: Dictionary, key: String) -> float:
 	var t: float = 0.0
 	for lv: int in range(1, int(f.get("level", 1)) + 1):
 		t += float((level_def(str(f["type"]), lv)["fx"] as Dictionary).get(key, 0.0))
-	var an: Dictionary = f.get("annex", {})
-	for id: String in an:
-		var a: Dictionary = annex_def(str(f["type"]), id)
-		if not a.is_empty():
-			t += float((a["fx"] as Dictionary).get(key, 0.0)) * int(an[id])
+	for a: Dictionary in annexes(str(f["type"])):
+		t += float((a["fx"] as Dictionary).get(key, 0.0)) * annex_level(f, str(a["id"]))
 	return t
 
 

@@ -322,3 +322,15 @@ Lo pide el usuario tras probar la v0.22.
 - **Andar de verdad:** `assets/shaders/folk.gdshader` mueve piernas y brazos según la zona de cada vértice (sin esqueleto, una sola llamada de dibujo por persona) y `ui/gait.gd` mide el desplazamiento para ajustar la zancada. Se pone solo en `Kit.m3` a personas, trabajadores, personajes y perro. Los trabajadores paran en cada extremo para coger o dejar la caja.
 - **Escala:** `Kit.FOLK` (0,52) para la gente del mapa y sus mesas de terraza; trabajadores del interior a 0,88.
 - **Obras:** cartel con tiempo y barra de tamaño fijo en pantalla (`MapLife._work_sign`).
+
+## 2026-12-27 — v0.24: mapa sin barras, una sola mejora, cobrar tocando, nómina semanal y banco central
+Decisiones del usuario (27-12, 18:18): mapa opción A, sin mejoras por sección, cobrar tocando el edificio, sueldos y gastos al cerrar la semana, y banco central con préstamos.
+- **Mapa**: arriba solo tu empresa (retrato), monedas, gemas y pagos de la semana; a la izquierda MISIONES (historia, pase, reto y misiones en un libro) y EVENTO; abajo PEDIDOS y CONSTRUIR. En las demás pantallas, MAPA abajo a la izquierda. Desaparecen la barra de cinco pestañas, el trofeo y la rueda (AJUSTES está en TU EMPRESA).
+- **Tocar un edificio**: siempre INFO · MEJORAR · EQUIPO · ENTRAR (`scripts/game/biz.gd`, ventanas iguales para todos).
+- **Avisos**: solo tres (moneda, «!» y obra).
+- **Una mejora por edificio**: el nivel de la fábrica sube secciones, puestos y patio (`Plant._sync`); el coste incluye lo que antes costaban las cuatro secciones. Las partidas antiguas se igualan al cargar.
+- **Caja del edificio** (`till`): ventas de fábricas, tiendas, puerto y terminal. Se cobra tocando; con la caja llena, los empleados dejan de enviar y servir.
+- **Nómina** (`scripts/logic/payroll.gd`): cada empleado acumula sueldo mientras trabaja, con un máximo de 20 h por semana; se paga el domingo a medianoche con la luz de los robots, los residuos y el banco. Fichar cuesta 60 de alta y el 8 % de una semana. Si no llega, quedan atrasos y se trabaja al 50 %.
+- **Banco central** (`scripts/logic/bank.gd`, `bank_screen.gd`), en la plaza: solvencia de 0 a 100 (ventas, valor de la empresa, deuda y pagos al día), interés del 1,5 al 6 % semanal, 2, 4 u 8 cuotas iguales, dos préstamos como mucho, recargo del 10 % por cuota sin pagar y devolución anticipada sin comisión.
+- Modo pruebas: botón «CERRAR LA SEMANA AHORA» en Ajustes.
+- Tutorial: paso nuevo para cobrar tocando la fábrica.

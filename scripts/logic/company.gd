@@ -26,7 +26,15 @@ var level: int = 1
 var buildings: Array[Dictionary] = []
 var next_uid: int = 1
 var saturation: Dictionary = {}
-var salary_debt: float = 0.0
+## Nómina: facturas de la semana, atrasos, semana en curso y cerrada, y resumen que enseña el mapa.
+var bills: Dictionary = {}
+var owed: int = 0
+var week: Dictionary = {}
+var last_week: Dictionary = {}
+var week_report: Dictionary = {}
+var pay_week: int = -1
+## Banco central: {loans, ok, miss}.
+var bank: Dictionary = {}
 var time_offset: float = 0.0
 var rng := RandomNumberGenerator.new()
 
@@ -723,6 +731,7 @@ func hire(f: Dictionary, section: String, i: int, cand: Dictionary) -> bool:
 
 
 func fire(f: Dictionary, section: String, i: int) -> void:
+	Payroll.leave(self, f["sections"][section][i]["worker"])
 	f["sections"][section][i]["worker"] = {}
 	changed.emit()
 
@@ -756,20 +765,6 @@ func workers() -> int:
 				if not (p["worker"] as Dictionary).is_empty():
 					n += 1
 	return n
-
-
-func salaries_per_min() -> float:
-	var t: float = 0.0
-	for b: Dictionary in factories():
-		t += Plant.costs_per_min(b["factory"])
-	t += Recycle.costs_per_min(self)
-	t += Cafe.costs_per_min(self)
-	for d: Dictionary in staffed():
-		for s: String in d["sections"]:
-			for p: Dictionary in d["sections"][s]:
-				if not (p["worker"] as Dictionary).is_empty():
-					t += float(p["worker"]["salary"])
-	return t
 
 
 # ---------------------------------------------------------------- secciones (jugador)
@@ -1246,7 +1241,7 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 		if rng.randf() > eff:
 			damaged += 1
 	var paid: int = maxi(0, int(round(float(s["value"]) * (1.0 - float(damaged) / float(s["units"])))) - int(l["fee"]))
-	coins += paid
+	till_add(uid_of(f), paid)
 	stat("coins_sales", paid)
 	add_xp(int(s["xp"]))
 	var key: String = str(f["type"])
@@ -1262,6 +1257,7 @@ func _deliver(f: Dictionary, s: Dictionary) -> void:
 func tick(dt: float) -> void:
 	var dirty: bool = false
 	var t: float = now()
+	var pace: float = Payroll.speed(self)
 	for b: Dictionary in factories():
 		var f: Dictionary = b["factory"]
 		var ft: Dictionary = ftype(f)
@@ -1281,10 +1277,10 @@ func tick(dt: float) -> void:
 		if Transfer.tick(self, f, t):
 			dirty = true
 		var extra: float = Perks.add(f, "income_add")
-		if extra > 0.0:
+		if extra > 0.0 and not till_full(b):
 			f["shop"] = float(f.get("shop", 0.0)) + extra * dt / 60.0
 			if float(f["shop"]) >= 1.0:
-				coins += int(f["shop"])
+				till_add(int(b["uid"]), int(f["shop"]))
 				Books.add(self, int(b["uid"]), "ventas", int(f["shop"]))
 				f["shop"] = float(f["shop"]) - int(f["shop"])
 				dirty = true
@@ -1297,7 +1293,7 @@ func tick(dt: float) -> void:
 				var wk: Dictionary = p["worker"]
 				if wk.is_empty():
 					continue
-				p["carry"] = minf(float(p["carry"]) + dt * float(wk["speed"]) * mult / seconds, 1.0)
+				p["carry"] = minf(float(p["carry"]) + dt * float(wk["speed"]) * mult * pace / seconds, 1.0)
 				if float(p["carry"]) >= 1.0 and work_unit(f, s, wk):
 					p["carry"] = 0.0
 					dirty = true
@@ -1323,36 +1319,75 @@ func tick(dt: float) -> void:
 			trips.erase(tr)
 	for key: String in saturation:
 		saturation[key] = maxf(0.0, float(saturation[key]) - dt * 0.03 / 60.0)
-	salary_debt += dt / 60.0 * salaries_per_min()
-	_book_salaries(dt)
+	Payroll.accrue(self, dt)
+	if Payroll.tick(self):
+		dirty = true
 	Recycle.tick(self, dt)
 	if Cafe.tick(self, dt):
 		dirty = true
 	if Events.tick(self):
 		dirty = true
 	Goals.tick(self)
-	while salary_debt >= 1.0:
-		salary_debt -= 1.0
-		coins = maxi(0, coins - 1)
-		dirty = true
 	if dirty:
 		changed.emit()
 
 
-## Apunta los sueldos de cada negocio en las cuentas de la hora.
-func _book_salaries(dt: float) -> void:
+# ---------------------------------------------------------------- caja de cada edificio
+## Lo que gana un edificio se queda en su caja hasta que lo tocas en el mapa.
+func building_of(f: Dictionary) -> Dictionary:
+	return factory_by_uid(uid_of(f))
+
+
+func till_cap(b: Dictionary) -> int:
+	var t: Dictionary = Catalog.data()["till"]
+	if (t["flat"] as Dictionary).has(str(b.get("kind", ""))):
+		return int(t["flat"][str(b["kind"])])
+	var lv: int = int(b["factory"]["level"]) if b.has("factory") else (int(b["cafe"]["level"]) if b.has("cafe") else 1)
+	return int(t["base"]) + int(t["per_level"]) * lv
+
+
+func till_full(b: Dictionary) -> bool:
+	return not b.is_empty() and int(b.get("till", 0)) >= till_cap(b)
+
+
+func till_add(uid: int, n: int) -> void:
+	var b: Dictionary = factory_by_uid(uid)
+	if b.is_empty():
+		coins += n
+		return
+	b["till"] = int(b.get("till", 0)) + n
+
+
+func till_total() -> int:
+	var t: int = 0
 	for b: Dictionary in buildings:
-		var t: float = 0.0
-		if b.has("cafe"):
-			t = Cafe.salaries(b["cafe"])
-		for part: String in ["factory", "port", "rail"]:
-			if not b.has(part):
-				continue
-			for s: String in b[part]["sections"]:
-				for p: Dictionary in b[part]["sections"][s]:
-					t += float((p["worker"] as Dictionary).get("salary", 0.0))
-		if t > 0.0:
-			Books.add(self, int(b["uid"]), "sueldos", -t * dt / 60.0)
+		t += int(b.get("till", 0))
+	return t
+
+
+## ¿Hay bastante para enseñar la moneda en el mapa?
+func till_ready(b: Dictionary) -> bool:
+	return int(b.get("till", 0)) >= maxi(20, int(till_cap(b) * float(Catalog.data()["till"]["show"])))
+
+
+## Cobra la caja de un edificio. Devuelve lo cobrado.
+func collect(uid: int) -> int:
+	var b: Dictionary = factory_by_uid(uid)
+	var n: int = int(b.get("till", 0))
+	if n <= 0:
+		return 0
+	b["till"] = 0
+	coins += n
+	stat("collected", n)
+	changed.emit()
+	return n
+
+
+func collect_all() -> int:
+	var t: int = 0
+	for b: Dictionary in buildings:
+		t += collect(int(b["uid"]))
+	return t
 
 
 ## Segundos que tarda un trabajador de velocidad 1 en una unidad de trabajo de la sección.
@@ -1390,7 +1425,7 @@ func work_unit(f: Dictionary, section: String, wk: Dictionary, robot: bool = fal
 		stat("products_made", maxi(0, prod1 - prod0))
 	Plant.add_wear(self, f, section, float(Plant.cfg()["wear"]["unit"]) * (0.6 if Staff.has_spec(f, section, "manitas") else 1.0), robot)
 	if not robot and Staff.gain(wk, 6 if section in ["empaquetado", "expedicion"] else 1):
-		message.emit("%s sube a nivel %d: más rápido y preciso. Sueldo %.1f/min" % [wk["name"], int(wk["lv"]), float(wk["salary"])])
+		message.emit("%s sube a nivel %d: más rápido y preciso. Cobra %d por semana" % [wk["name"], int(wk["lv"]), Payroll.weekly(float(wk["salary"]))])
 	return true
 
 
@@ -1435,7 +1470,8 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 			var p: Array[int] = packable_orders(f)
 			return not p.is_empty() and pack_order(f, p[0])
 		_:
-			return ship_packed(f) > 0
+			# Con la caja llena, los empleados esperan a que cobres
+			return not till_full(building_of(f)) and ship_packed(f) > 0
 
 
 func _most_needed(f: Dictionary) -> int:
@@ -1479,7 +1515,7 @@ func to_dict() -> Dictionary:
 			d["quay"] = [b["quay"].x, b["quay"].y]
 		bs.append(d)
 	return {"version": SAVE_VERSION, "coins": coins, "gems": gems, "xp": xp, "level": level, "buildings": bs,
-			"next_uid": next_uid, "saturation": saturation, "salary_debt": salary_debt, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals, "loyal": loyal, "event": event, "records": records,
+			"next_uid": next_uid, "saturation": saturation, "bills": bills, "owed": owed, "week": week, "last_week": last_week, "week_report": week_report, "pay_week": pay_week, "bank": bank, "saved_at": now(), "unlock_all": unlock_all, "tutorial": tutorial, "map_v": MAP_VERSION, "rules_v": RULES_VERSION, "stats": stats, "goals": goals, "loyal": loyal, "event": event, "records": records,
 			"books": books, "story": story, "season_pass": season_pass, "decor": decor, "truck_hat": truck_hat}
 
 
@@ -1495,7 +1531,13 @@ static func from_dict(d: Dictionary) -> Company:
 	c.tutorial = int(d.get("tutorial", 99 if (d["buildings"] as Array).size() > 0 else 0))
 	c.next_uid = int(d["next_uid"])
 	c.saturation = d.get("saturation", {})
-	c.salary_debt = float(d.get("salary_debt", 0.0))
+	c.bills = d.get("bills", {})
+	c.owed = int(d.get("owed", 0))
+	c.week = d.get("week", {})
+	c.last_week = d.get("last_week", {})
+	c.week_report = d.get("week_report", {})
+	c.pay_week = int(d.get("pay_week", -1))
+	c.bank = Bank.load_bank(d.get("bank", {}))
 	c.stats = d.get("stats", {})
 	c.goals = d.get("goals", {})
 	c.loyal = d.get("loyal", {})
@@ -1511,14 +1553,13 @@ static func from_dict(d: Dictionary) -> Company:
 		b["cell"] = Vector2i(int(raw["cell"][0]), int(raw["cell"][1]))
 		b["uid"] = int(b["uid"])
 		b["rot"] = int(b["rot"])
+		b["till"] = int(b.get("till", 0))
 		if b.has("factory"):
 			var f: Dictionary = b["factory"]
 			f["expired"] = f.get("expired", 0)
 			for k: String in ["level", "incoming", "defects", "expired", "stock"]:
 				f[k] = int(f[k])
 			Plant.ensure(f)
-			for sk: String in SECTIONS:
-				f["slevel"][sk] = int(f["slevel"][sk])
 			if int(d.get("rules_v", 1)) < RULES_VERSION:
 				Plant.migrate_levels(f)
 			for ak: String in f["annex"]:
@@ -1564,10 +1605,10 @@ static func from_dict(d: Dictionary) -> Company:
 	# Resumen de lo que ha pasado sin el jugador (lo enseña el mapa al volver)
 	var gone: float = c.now() - float(d.get("saved_at", c.now()))
 	var before: Dictionary = c.stats.duplicate()
-	var coins0: int = c.coins
+	var coins0: int = c.coins + c.till_total()
 	c.catch_up(gone)
 	if gone >= 300.0:
-		c.away = {"secs": gone, "counted": minf(gone, Staff.offline_seconds(c)), "coins": c.coins - coins0}
+		c.away = {"secs": gone, "counted": minf(gone, Staff.offline_seconds(c)), "coins": c.coins + c.till_total() - coins0, "till": c.till_total()}
 		for key: String in ["products_made", "orders_shipped", "coins_sales", "boxes_checked", "cafe_served", "recycled"]:
 			c.away[key] = c.stat_value(key) - int(before.get(key, 0))
 	c.trips.clear()

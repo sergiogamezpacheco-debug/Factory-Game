@@ -148,7 +148,7 @@ func build() -> void:
 		list.add_child(p)
 	col.add_child(Kit.scroll(list, screen_h() - 124.0 - 58.0 - 34.0 - 24.0 - 130.0))
 	Kit.place(ui, col, Vector2(20, 124), Vector2(680, 0))
-	nav(4)
+	nav(4, "PRÁCTICA")
 
 
 ## Clave del récord de cada tarjeta.
