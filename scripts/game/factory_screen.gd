@@ -512,11 +512,11 @@ func _add_walker(s: String, i: int) -> void:
 	node.name = "Worker_%s_%d" % [s, i]
 	dyn.add_child(node)
 	var models: Dictionary = {}
-	for k: String in ["carry", "work", "sit", "talk"]:
-		var mdl: Node3D = Kit.m3("worker_" + k, node, Vector3.ZERO, 1.05)
+	for k: String in ["carry", "work", "sit", "talk", "idle"]:
+		var mdl: Node3D = Kit.m3("worker_" + k, node, Vector3.ZERO, 0.88)
 		mdl.visible = false
 		models[k] = mdl
-	var bubble := Kit.label3(node, "· · ·", Vector3(0, 2.05, 0), 90, Color("ffffff"))
+	var bubble := Kit.label3(node, "· · ·", Vector3(0, 1.75, 0), 80, Color("ffffff"))
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	bubble.outline_size = 14
 	bubble.outline_modulate = Color("1d2b5e")
@@ -585,9 +585,8 @@ func _animate_walkers(delta: float) -> void:
 				# Camina hacia el descanso
 				var dir: Vector3 = (target - flat).normalized()
 				node.position = flat + dir * minf(flat.distance_to(target), delta * 1.8)
-				node.position.y = absf(sin(t * 7.0)) * 0.06
 				node.rotation.y = atan2(dir.x, dir.z)
-				_show(w, "work")
+				_show(w, "idle")
 				bubble.visible = false
 			else:
 				node.position = target
@@ -597,8 +596,7 @@ func _animate_walkers(delta: float) -> void:
 					node.position.y = 0.0
 					bubble.visible = false
 				else:
-					# Charlan por turnos con un pequeño balanceo
-					node.position.y = absf(sin(t * 2.2 + float(w["ph"]))) * 0.03
+					# Charlan por turnos
 					bubble.visible = fmod(t + float(w["ph"]), 4.0) < 1.6
 			w["mode"] = "rest"
 			continue
@@ -609,28 +607,33 @@ func _animate_walkers(delta: float) -> void:
 			if flat2.distance_to(a) > 0.1:
 				var d2: Vector3 = (a - flat2).normalized()
 				node.position = flat2 + d2 * minf(flat2.distance_to(a), delta * 2.4)
-				node.position.y = absf(sin(t * 8.0)) * 0.06
 				node.rotation.y = atan2(d2.x, d2.z)
-				_show(w, "work")
+				_show(w, "idle")
 				continue
 			w["mode"] = "work"
 			w["t"] = 0.0
 			w["dir"] = 1.0
+		# En cada extremo se para un momento a coger o dejar la caja
+		if float(w.get("hold", 0.0)) > 0.0:
+			w["hold"] = float(w["hold"]) - delta
+			_show(w, "work")
+			continue
 		var length: float = maxf(a.distance_to(bb), 0.1)
 		w["t"] = float(w["t"]) + float(w["dir"]) * delta * 1.7 / length
 		if float(w["t"]) >= 1.0:
 			w["t"] = 1.0
 			w["dir"] = -1.0
+			w["hold"] = 0.9
 		elif float(w["t"]) <= 0.0:
 			w["t"] = 0.0
 			w["dir"] = 1.0
+			w["hold"] = 0.9
 		var going: bool = float(w["dir"]) > 0.0
 		var p: Vector3 = a.lerp(bb, float(w["t"]))
-		p.y = absf(sin(t * 7.7)) * 0.08
 		node.position = p
 		var d: Vector3 = (bb - a) * float(w["dir"])
 		node.rotation.y = atan2(d.x, d.z)
-		_show(w, "carry" if going else "work")
+		_show(w, "carry" if going else "idle")
 
 
 ## Una sección se mueve si tiene trabajador y material con el que trabajar.

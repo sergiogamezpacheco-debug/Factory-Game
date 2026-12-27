@@ -4,6 +4,8 @@ extends Node3D
 ## construir, zonas bloqueadas con personalidad, flores, ciudad al fondo, ciclo de día y noche,
 ## barco del puerto llegando y zarpando, gaviotas y barcas de pesca.
 
+## Tamaño fijo en pantalla del cartel de obra: se lee igual de lejos que de cerca.
+const SIGN_PX: float = 0.00105
 const NIGHT_BG := Color("1b2550")
 const DUSK_BG := Color("f3b27a")
 
@@ -249,7 +251,7 @@ func _update_icon(uid: int) -> void:
 	var ic: Dictionary = Plant.map_icon(company, b["factory"])
 	var key: String = str(ic.get("icon", ""))
 	if e["label"] != null and is_instance_valid(e["label"]) and key == "⏳":
-		(e["label"] as Label3D).text = str(ic["text"])
+		_work_sign(e, ic)
 	if key == str(e["key"]):
 		return
 	e["key"] = key
@@ -266,6 +268,26 @@ func _update_icon(uid: int) -> void:
 	h.set_meta("y", 6.4)
 	h.set_meta("ph", float(uid) * 1.7)
 	h.rotation.y = -n.rotation.y
+	if key == "⏳":
+		h.position.y = 7.4
+		h.set_meta("y", 7.4)
+		var back := _strip(h, Color("16224d"), Vector2(230, 86), 2)
+		back.name = "Back"
+		_strip(h, Color("ffc21f"), Vector2(200, 24), 3, 24.0).name = "Fill"
+		var tl := Kit.label3(h, "", Vector3.ZERO, 42, Color.WHITE)
+		tl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tl.outline_size = 0
+		tl.fixed_size = true
+		tl.pixel_size = SIGN_PX
+		tl.outline_modulate = Color("16224d")
+		tl.no_depth_test = true
+		tl.render_priority = 5
+		tl.outline_render_priority = 4
+		tl.offset = Vector2(0, 16)
+		e["label"] = tl
+		e["holder"] = h
+		_work_sign(e, ic)
+		return
 	var sp := Sprite3D.new()
 	sp.texture = _disc(ic["color"])
 	sp.pixel_size = 0.042
@@ -286,14 +308,44 @@ func _update_icon(uid: int) -> void:
 			head.rotation.y = PI / 4.0
 			Build.slab(h, Vector3(0.36, 0.6, 0.36), toward + Vector3(0, -0.6, 0), Color("3fcf5e"))
 		_:
-			var t: String = {"⚠": "!", "💤": "Zz", "⏳": str(ic.get("text", ""))}.get(key, "!")
-			var l := Kit.label3(h, t, toward, 150 if key == "⚠" else (90 if key == "💤" else 54), ic["color"] if key != "⏳" else Color("1d2b5e"))
+			var t: String = {"⚠": "!", "💤": "Zz"}.get(key, "!")
+			var l := Kit.label3(h, t, toward, 150 if key == "⚠" else 90, ic["color"])
 			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			l.outline_size = 10 if key != "⏳" else 0
+			l.outline_size = 10
 			l.outline_modulate = Color("1d2b5e") if key == "⚠" else Color.WHITE
-			if key == "⏳":
-				e["label"] = l
 	e["holder"] = h
+
+
+## Tira de color que mira siempre a la cámara y se ve por delante de todo.
+func _strip(h: Node3D, col: Color, px: Vector2, prio: int, down: float = 0.0) -> Sprite3D:
+	var img := Image.create(int(px.x), int(px.y), false, Image.FORMAT_RGBA8)
+	var r: float = minf(26.0, px.y / 2.0)
+	for y: int in int(px.y):
+		for x: int in int(px.x):
+			var cx: float = clampf(x + 0.5, r, px.x - r)
+			var cy: float = clampf(y + 0.5, r, px.y - r)
+			if Vector2(x + 0.5 - cx, y + 0.5 - cy).length() <= r:
+				img.set_pixel(x, y, col)
+	var s := Sprite3D.new()
+	s.texture = ImageTexture.create_from_image(img)
+	s.pixel_size = SIGN_PX
+	s.fixed_size = true
+	s.centered = false
+	s.offset = Vector2(-px.x / 2.0, -px.y / 2.0 - down)
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.no_depth_test = true
+	s.render_priority = prio
+	h.add_child(s)
+	return s
+
+
+## Tiempo que falta y barra de la obra, legibles desde cualquier distancia del mapa.
+func _work_sign(e: Dictionary, ic: Dictionary) -> void:
+	(e["label"] as Label3D).text = str(ic["text"])
+	var fillb := (e["holder"] as Node3D).get_node("Fill") as Sprite3D
+	fillb.region_enabled = true
+	fillb.region_rect = Rect2(0, 0, 200.0 * clampf(float(ic.get("progress", 0.0)), 0.08, 1.0), 24)
 
 
 ## Burbuja tocada en la pantalla: {uid, panel} o {}.
@@ -335,10 +387,15 @@ func _scaffold(n: Node3D, _bd: Dictionary) -> void:
 		for x: float in [-w, w]:
 			Build.slab(n, Vector3(0.6, 0.1, d * 2.0 + 0.4), Vector3(x, y, 0), Color("c98b4e"))
 	for e: Array in [["worker_work", Vector3(-2.4, 2.8, d)], ["worker_carry", Vector3(1.6, 1.4, d)], ["worker_work", Vector3(w, 1.4, 0.8)], ["c_paco", Vector3(3.4, 0, d + 1.5)], ["worker_talk", Vector3(-3.8, 0, d + 1.4)]]:
-		var p: Node3D = Kit.m3(str(e[0]), n, e[1], 0.95, 0.6)
-		var tp := p.create_tween().set_loops()
-		tp.tween_property(p, "position:y", (e[1] as Vector3).y + 0.09, 0.35 + 0.05 * absf((e[1] as Vector3).x))
-		tp.tween_property(p, "position:y", (e[1] as Vector3).y, 0.35)
+		var p: Node3D = Kit.m3(str(e[0]), n, e[1], Kit.FOLK, 0.6)
+		if str(e[0]) == "worker_carry":
+			# Pasea el material por el andamio
+			var tp := p.create_tween().set_loops()
+			var x0: float = (e[1] as Vector3).x
+			tp.tween_property(p, "rotation:y", -PI / 2.0, 0.2)
+			tp.tween_property(p, "position:x", x0 - 3.2, 4.0)
+			tp.tween_property(p, "rotation:y", PI / 2.0, 0.2)
+			tp.tween_property(p, "position:x", x0, 4.0)
 	Kit.m3("pallet_stack", n, Vector3(0.2, 0, d + 1.5), 0.8)
 	Build.slab(n, Vector3(0.45, 8.6, 0.45), Vector3(-w - 1.0, 0, -d + 0.4), Color("ff9f1c"))
 	var jib := Node3D.new()

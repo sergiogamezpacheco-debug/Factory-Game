@@ -70,7 +70,7 @@ static func _second_dock(n: Node3D, w: float, d: float, acc: Color) -> void:
 	slab(n, Vector3(hw + 0.06, 0.18, hd + 0.06), Vector3(hx, 0.55, hz), acc)
 	for i: int in 3:
 		cyl(n, 0.22, 0.35, Vector3(hx - hw / 3.0 + i * hw / 3.0, 3.25, hz - hd / 4.0), Color("c3c9d4"), 0.15, 10)
-	Kit.m3("worker_carry", n, Vector3(w / 2.0 - 1.4, 0.12, d / 2.0 - 0.4), 0.7, -0.6)
+	Kit.m3("worker_carry", n, Vector3(w / 2.0 - 1.4, 0.12, d / 2.0 - 0.4), Kit.FOLK * 0.9, -0.6)
 
 
 ## Nv 6: dos silos altos detrás con pasarela y cinta elevada hasta la nave.

@@ -316,3 +316,9 @@ El usuario aprueba las imágenes de D1, D2, D3, D4, K7, L4 y L6 (25-12, 13:14).
 - **Mi empresa** (`scripts/logic/books.gd`, `company_screen.gd`): cuentas de las últimas 8 horas por negocio, unidades por minuto de cada puesto y cuál frena. Las obras y los fichajes se apuntan aparte.
 - **Pase de temporada gratis** (`scripts/logic/pass.gd`, datos `season_pass`): 20 pasos de 100 puntos por fecha real; monedas, gemas, tres adornos para la plaza y uno para los camiones. Los adornos no dan ventaja.
 - En las pruebas no salen solos la portada, los diálogos ni los estrenos (`App.in_test`; `SF_SPLASH=1` y `SF_STORY=1` los activan). Prueba nueva `tests/test_town.tscn`.
+
+## 2026-12-27 — v0.23: gente que anda, a escala, y cartel de obra legible
+Lo pide el usuario tras probar la v0.22.
+- **Andar de verdad:** `assets/shaders/folk.gdshader` mueve piernas y brazos según la zona de cada vértice (sin esqueleto, una sola llamada de dibujo por persona) y `ui/gait.gd` mide el desplazamiento para ajustar la zancada. Se pone solo en `Kit.m3` a personas, trabajadores, personajes y perro. Los trabajadores paran en cada extremo para coger o dejar la caja.
+- **Escala:** `Kit.FOLK` (0,52) para la gente del mapa y sus mesas de terraza; trabajadores del interior a 0,88.
+- **Obras:** cartel con tiempo y barra de tamaño fijo en pantalla (`MapLife._work_sign`).

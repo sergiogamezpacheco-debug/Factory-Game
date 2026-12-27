@@ -247,7 +247,7 @@ static func fair(n: Node3D, wd: Vector2) -> void:
 		var f := Kit.box3(n, Vector3(0.4, 0.4, 0.03), Vector3(-wd.x / 2.0 + 0.8 + i * 1.2, 3.0, -wd.y / 2.0 + 0.3), cols[i % cols.size()])
 		f.rotation.z = PI / 4.0
 	for i: int in 4:
-		Kit.m3("worker_idle" if i % 2 == 0 else "worker_tablet", n, Vector3(-1.0 + i * 1.3, 0.08, wd.y * 0.25), 0.8, i * 0.9)
+		Kit.m3("worker_idle" if i % 2 == 0 else "worker_tablet", n, Vector3(-1.0 + i * 1.3, 0.08, wd.y * 0.25), Kit.FOLK, i * 0.9)
 
 
 

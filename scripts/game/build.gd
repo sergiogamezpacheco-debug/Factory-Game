@@ -258,7 +258,7 @@ static func _workshop(n: Node3D, id: String, w: float, d: float) -> void:
 	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 1.1, 0.1, 0.6), 0.45, 0.1)
 	Kit.m3("barrel", n, Vector3(hx - hw / 2.0 - 0.5, 0.1, hz + 0.6), 0.5)
 	Kit.m3(str(th["decor"]), n, Vector3(hx + hw / 2.0 - 0.5, 2.0, hz + 0.3), 1.0, 0.4)
-	Kit.m3("worker_idle", n, Vector3(hx + 1.2, 0.1, front + 0.7), 0.7, 0.4)
+	Kit.m3("worker_idle", n, Vector3(hx + 1.2, 0.1, front + 0.7), Kit.FOLK * 0.9, 0.4)
 
 
 ## Nv 5: planta superior acristalada, gran cartel en la azotea, bandera y un segundo muelle.
@@ -291,7 +291,7 @@ static func _industry_upgrade(n: Node3D, id: String, w: float, d: float, robots:
 	slab(n, Vector3(0.08, 1.2, 1.1), Vector3(hx + hw / 2.0 + 0.01, 0.12, hz + 0.6), Color("4b5468"))
 	slab(n, Vector3(0.6, 0.12, 1.3), Vector3(hx + hw / 2.0 + 0.3, 1.3, hz + 0.6), Color("ffc928"))
 	if not robots:
-		Kit.m3("worker_tablet", n, Vector3(hx + 0.8, 0.12, d / 2.0 - 0.9), 0.7, 0.2)
+		Kit.m3("worker_tablet", n, Vector3(hx + 0.8, 0.12, d / 2.0 - 0.9), Kit.FOLK * 0.9, 0.2)
 		return
 	# --- Automatizada: placas solares, banda LED, robots, subestación y mantenimiento ---
 	for sx: float in [-1.0, 1.0]:
@@ -403,7 +403,7 @@ static func _factory(n: Node3D, id: String, w: float, d: float, robots: bool = f
 	if robots:
 		return
 	Kit.m3("pallet_stack", n, Vector3(w / 2.0 - 0.8, 0.12, d / 2.0 - 0.7), 0.5, 0.2)
-	Kit.m3("worker_idle", n, Vector3(-w / 2.0 + 0.7, 0.12, d / 2.0 - 0.5), 0.7, 0.3)
+	Kit.m3("worker_idle", n, Vector3(-w / 2.0 + 0.7, 0.12, d / 2.0 - 0.5), Kit.FOLK * 0.9, 0.3)
 
 
 ## Aplica un material transparente de color a todo el modelo (silueta de colocación).

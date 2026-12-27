@@ -206,10 +206,10 @@ func _people() -> void:
 		var c: Vector3 = ms.rect_center(r)
 		var node := Node3D.new()
 		add_child(node)
-		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, 0.95)
+		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, Kit.FOLK)
 		if i % 4 == 1:
-			Kit.m3("dog", node, Vector3(0.55, 0, 0.35), 0.95)
-		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.7, 1.1) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0})
+			Kit.m3("dog", node, Vector3(0.34, 0, 0.2), Kit.FOLK)
+		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.5, 0.75) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0})
 
 
 func _process(delta: float) -> void:
@@ -227,7 +227,7 @@ func _process(delta: float) -> void:
 		var a: Vector3 = w["a"]
 		var b: Vector3 = w["b"]
 		var dir: Vector3 = (b - a).normalized() * float(w["dir"])
-		n.position = a.lerp(b, float(w["t"])) + Vector3(0, absf(sin(_t * 7.0 + float(w["v"]) * 90.0)) * 0.05, 0)
+		n.position = a.lerp(b, float(w["t"]))
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 6.0))
 
 

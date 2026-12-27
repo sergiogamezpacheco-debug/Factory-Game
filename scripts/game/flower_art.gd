@@ -75,7 +75,7 @@ static func building(n: Node3D, w: float, d: float, level: int) -> void:
 	var rows: int = 4
 	for i: int in rows:
 		bed(n, Vector3(bx, 0.1, -d / 2.0 + 0.95 + i * 1.12), beds, i + (1 if level >= 6 else 0))
-	Kit.m3("c_lola" if level < 3 else "worker_work_g", n, Vector3(w / 2.0 - 2.7, 0.12, 0.6), 0.75, 0.6)
+	Kit.m3("c_lola" if level < 3 else "worker_work_g", n, Vector3(w / 2.0 - 2.7, 0.12, 0.6), Kit.FOLK * 0.9, 0.6)
 	if level < 3:
 		plate(n, "HUERTO", Vector3(bx, 0.35, d / 2.0 - 0.55), 2.7)
 		for i: int in 5:

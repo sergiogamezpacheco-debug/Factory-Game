@@ -45,10 +45,16 @@ static func mat(glow: bool = false) -> StandardMaterial3D:
 	return _glow if glow else _mat
 
 
+## Escala de la gente en el mapa: una persona mide algo más de un tercio de una nave de una planta.
+const FOLK: float = 0.52
+
+
 static func m3(model: String, parent: Node, pos: Vector3 = Vector3.ZERO, s: float = 1.0, ry: float = 0.0, glow: bool = false) -> Node3D:
 	var node: Node3D = (load("res://assets/models/v2/%s.glb" % model) as PackedScene).instantiate()
 	for mi: Node in node.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat(glow)
+	if Gait.is_folk(model):
+		Gait.add(node, model, glow)
 	parent.add_child(node)
 	node.position = pos
 	node.scale = Vector3.ONE * s

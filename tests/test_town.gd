@@ -67,6 +67,16 @@ func _ready() -> void:
 	b["factory"]["build_until"] = c.now() + 200.0
 	app.show_map()
 	await wait(0.4)
+	var life: MapLife = (app.screen as MapScreen).world.life
+	var sign_l: Label3D = life.icons[int(u["golosinas"])]["label"]
+	check(sign_l != null and sign_l.fixed_size and sign_l.text != "", "cartel de obra legible a cualquier distancia (%s)" % sign_l.text)
+	# La gente anda de verdad: piernas en movimiento y a escala de los edificios
+	var w0: Dictionary = (app.screen as MapScreen).world.season.walkers[0]
+	w0["wait"] = 0.0
+	w0["t"] = 0.4
+	await wait(0.6)
+	var body: Node3D = (w0["node"] as Node3D).get_child(0)
+	check(body.scale.x < 0.6 and (body.get_node("Gait") as Gait)._walk > 0.5, "los peatones andan y miden menos que una puerta")
 	(app.screen as MapScreen)._open_building(b)
 	await wait(0.8)
 	await shot("T3_obras")

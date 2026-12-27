@@ -57,8 +57,8 @@ static func bakery(n: Node3D, wd: Vector2, level: int) -> void:
 			_box(n, Vector3(1.8, 0.7, 0.8), Vector3(x, 0.08, front + 1.9), Color("a8683a"))
 			for j: int in 3:
 				Kit.m3(["loaf", "baguette", "croissant"][(i + j) % 3], n, Vector3(x - 0.55 + j * 0.55, 0.8, front + 1.9), 0.75, 0.4)
-	Kit.m3("person_%d" % (level % 6), n, Vector3(0.7, 0.08, front + 2.2), 0.9, PI)
-	Kit.m3("person_%d" % ((level + 3) % 6), n, Vector3(1.6, 0.08, front + 2.8), 0.9, PI + 0.5)
+	Kit.m3("person_%d" % (level % 6), n, Vector3(0.7, 0.08, front + 2.2), Kit.FOLK, PI)
+	Kit.m3("person_%d" % ((level + 3) % 6), n, Vector3(1.6, 0.08, front + 2.8), Kit.FOLK, PI + 0.5)
 	for x: float in [-wd.x / 2.0 + 0.6, wd.x / 2.0 - 0.6]:
 		Kit.m3("bush", n, Vector3(x, 0.08, front + 0.9), 1.1)
 
@@ -108,10 +108,9 @@ static func foodtruck(n: Node3D, wd: Vector2, level: int) -> void:
 	var tables: int = [0, 1, 2, 2, 3][clampi(level - 1, 0, 4)]
 	for i: int in tables:
 		var x: float = (i - (tables - 1) / 2.0) * 2.4
-		CafeArt.table(n, Vector3(x, 0.08, front + 2.8), [Color("ffcf2e"), Color("e8494f"), Color("3f9be8")][i], true)
-		Kit.m3("person_%d_sit" % ((i * 2 + level) % 6), n, Vector3(x - 0.95, 0.12, front + 2.8), 0.85, PI / 2.0)
+		CafeArt.terrace(n, Vector3(x, 0.08, front + 2.8), [Color("ffcf2e"), Color("e8494f"), Color("3f9be8")][i], (i * 2 + level) % 6)
 	for i: int in 3:
-		Kit.m3("person_%d" % ((i * 2 + 1) % 6), n, Vector3(-1.2 + i * 0.95, 0.08, front + 0.9), 0.9, PI + (i - 1) * 0.3)
+		Kit.m3("person_%d" % ((i * 2 + 1) % 6), n, Vector3(-1.2 + i * 0.95, 0.08, front + 0.9), Kit.FOLK, PI + (i - 1) * 0.3)
 	if level >= 3:
 		var z2: float = front + 1.8
 		for x: float in [-wd.x / 2.0 + 0.7, wd.x / 2.0 - 0.7]:

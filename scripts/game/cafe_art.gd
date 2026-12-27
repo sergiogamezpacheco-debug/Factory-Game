@@ -92,13 +92,12 @@ static func building(n: Node3D, wd: Vector2, level: int) -> void:
 	var tables: int = 0 if level < 2 else (2 if level < 4 else 3)
 	for i: int in tables:
 		var x: float = (i - (tables - 1) / 2.0) * (wd.x - 1.6) / maxf(2.0, tables)
-		table(n, Vector3(x, 0.08, front + 2.2 + (0.7 if i % 2 == 1 else 0.0)), [Color("e4577f"), Color("3fae6a"), Color("3f9be8")][i], true)
-		Kit.m3("person_%d_sit" % ((i * 2 + level) % 6), n, Vector3(x - 0.95, 0.12, front + 2.2 + (0.7 if i % 2 == 1 else 0.0)), 0.85, PI / 2.0)
+		terrace(n, Vector3(x, 0.08, front + 2.2 + (0.7 if i % 2 == 1 else 0.0)), [Color("e4577f"), Color("3fae6a"), Color("3f9be8")][i], (i * 2 + level) % 6)
 	for x: float in [-wd.x / 2.0 + 0.6, wd.x / 2.0 - 0.6]:
 		Kit.m3("bush", n, Vector3(x, 0.08, front + 0.9), 1.1)
 	if level < 2:
-		Kit.m3("person_1", n, Vector3(-0.9, 0.08, front + 1.8), 0.9, PI)
-		Kit.m3("person_4", n, Vector3(0.6, 0.08, front + 2.3), 0.9, PI + 0.5)
+		Kit.m3("person_1", n, Vector3(-0.9, 0.08, front + 1.8), Kit.FOLK, PI)
+		Kit.m3("person_4", n, Vector3(0.6, 0.08, front + 2.3), Kit.FOLK, PI + 0.5)
 	if level >= 3:
 		var z2: float = front + 1.3
 		for i: int in 12:
@@ -106,6 +105,16 @@ static func building(n: Node3D, wd: Vector2, level: int) -> void:
 			Kit.box3(n, Vector3.ONE * 0.13, Vector3(lerpf(-w / 2.0, w / 2.0, t), 2.75 - sin(t * PI) * 0.35, z2), [Color("ffe27a"), Color("ff8fb8"), Color("8be0ff")][i % 3], true)
 		for x: float in [-w / 2.0, w / 2.0]:
 			_box(n, Vector3(0.09, 2.75, 0.09), Vector3(x, 0.08, z2), Color("7a4424"))
+
+
+## Mesa de terraza del mapa con un cliente, a la escala de la gente.
+static func terrace(n: Node3D, at: Vector3, col: Color, look: int) -> void:
+	var t := Node3D.new()
+	n.add_child(t)
+	t.position = at
+	t.scale = Vector3.ONE * Kit.FOLK * 1.15
+	table(t, Vector3.ZERO, col, true)
+	Kit.m3("person_%d_sit" % look, t, Vector3(-0.95, 0.04, 0), 0.9, PI / 2.0)
 
 
 static func table(n: Node3D, at: Vector3, col: Color, parasol: bool) -> void:
