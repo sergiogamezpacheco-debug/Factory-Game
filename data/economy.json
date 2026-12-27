@@ -41,16 +41,28 @@
    5
   ],
   [
-   10,
+   8,
    6
   ],
   [
-   15,
+   11,
    7
   ],
   [
-   20,
+   14,
    8
+  ],
+  [
+   17,
+   9
+  ],
+  [
+   20,
+   10
+  ],
+  [
+   23,
+   11
   ]
  ],
  "factory_types": [
@@ -460,7 +472,118 @@
     3
    ],
    "color": "27c3b6",
-   "desc": "Disponible en el nivel 5."
+   "desc": "Rotación alta: muchos pedidos de casas, hoteles y colegios. Margen bajo. Picos en primavera y vuelta al cole.",
+   "season": "home",
+   "attrs": {
+    "Rotación": 0.8,
+    "Velocidad": 0.7,
+    "Demanda": 0.8,
+    "Margen": 0.35
+   },
+   "process_seconds": 6.0,
+   "order_every": 40,
+   "order_size": [
+    6,
+    12
+   ],
+   "base_price": 8.5,
+   "upgrade_factor": 1.5,
+   "products": [
+    {
+     "id": "detergente",
+     "name": "Detergente",
+     "model": "p_detergente",
+     "color": "2f8cff"
+    },
+    {
+     "id": "jabon",
+     "name": "Jabón",
+     "model": "p_jabon",
+     "color": "ff9fc6"
+    },
+    {
+     "id": "lavavajillas",
+     "name": "Lavavajillas",
+     "model": "p_lavavajillas",
+     "color": "3fcf5e"
+    },
+    {
+     "id": "lejia",
+     "name": "Lejía",
+     "model": "p_lejia",
+     "color": "ffd21f"
+    },
+    {
+     "id": "suavizante",
+     "name": "Suavizante",
+     "model": "p_suavizante",
+     "color": "9a6bf0",
+     "level": 2
+    },
+    {
+     "id": "champu",
+     "name": "Champú",
+     "model": "p_champu",
+     "color": "ff9f1c",
+     "level": 2
+    },
+    {
+     "id": "pastillas",
+     "name": "Pastillas de lavadora",
+     "model": "p_pastillas",
+     "color": "4ac8ff",
+     "level": 4
+    },
+    {
+     "id": "ambientador",
+     "name": "Ambientador",
+     "model": "p_ambientador",
+     "color": "ff6fae",
+     "level": 4,
+     "care": "fragil"
+    }
+   ],
+   "big_item": {
+    "name": "Caja de envases",
+    "model": "box"
+   },
+   "production": "mix",
+   "suppliers": [
+    {
+     "id": "quimiclean",
+     "name": "QuimiClean",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 3.6,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "brillo",
+     "name": "Brillo Sur",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 4.6,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "ecolimpia",
+     "name": "EcoLimpia",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 6.2,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "papeleria",
@@ -472,7 +595,117 @@
     3
    ],
    "color": "ffc928",
-   "desc": "Disponible en el nivel 5."
+   "desc": "Pedidos medianos de colegios y oficinas. Margen medio. En la vuelta al cole vende el triple.",
+   "season": "paper",
+   "attrs": {
+    "Rotación": 0.55,
+    "Velocidad": 0.6,
+    "Demanda": 0.6,
+    "Margen": 0.5
+   },
+   "process_seconds": 8.0,
+   "order_every": 60,
+   "order_size": [
+    8,
+    14
+   ],
+   "base_price": 11.0,
+   "upgrade_factor": 1.6,
+   "products": [
+    {
+     "id": "cuaderno",
+     "name": "Cuadernos",
+     "model": "p_cuaderno",
+     "color": "2f8cff"
+    },
+    {
+     "id": "folios",
+     "name": "Folios",
+     "model": "p_folios",
+     "color": "f4f1ea"
+    },
+    {
+     "id": "lapices",
+     "name": "Lápices",
+     "model": "p_lapices",
+     "color": "ffc928"
+    },
+    {
+     "id": "carpeta",
+     "name": "Carpetas",
+     "model": "p_carpeta",
+     "color": "ff4b55"
+    },
+    {
+     "id": "agenda",
+     "name": "Agendas",
+     "model": "p_agenda",
+     "color": "27c3b6",
+     "level": 2
+    },
+    {
+     "id": "rotuladores",
+     "name": "Rotuladores",
+     "model": "p_rotuladores",
+     "color": "ff6fae",
+     "level": 2
+    },
+    {
+     "id": "libro",
+     "name": "Libros",
+     "model": "p_libro",
+     "color": "8b5fd6",
+     "level": 4
+    },
+    {
+     "id": "tarjetas",
+     "name": "Tarjetas",
+     "model": "p_tarjetas",
+     "color": "ff9fc6",
+     "level": 4
+    }
+   ],
+   "big_item": {
+    "name": "Caja de papel",
+    "model": "box"
+   },
+   "production": "print",
+   "suppliers": [
+    {
+     "id": "papelsur",
+     "name": "Papelera del Sur",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 4.7,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "nordica",
+     "name": "Celulosa Nórdica",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 6.1,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "washi",
+     "name": "Papeles Washi",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 8.1,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "textil",
@@ -484,55 +717,615 @@
     3
    ],
    "color": "ff8fb3",
-   "desc": "Disponible en el nivel 5."
+   "desc": "Ropa y toallas por temporadas. Margen medio-alto. Picos en rebajas, verano y Black Friday.",
+   "season": "fashion",
+   "attrs": {
+    "Rotación": 0.5,
+    "Velocidad": 0.5,
+    "Demanda": 0.6,
+    "Margen": 0.6
+   },
+   "process_seconds": 10.0,
+   "order_every": 75,
+   "order_size": [
+    8,
+    14
+   ],
+   "base_price": 15.0,
+   "upgrade_factor": 1.8,
+   "products": [
+    {
+     "id": "camiseta",
+     "name": "Camisetas",
+     "model": "p_camiseta",
+     "color": "4aa8ff"
+    },
+    {
+     "id": "gorra",
+     "name": "Gorras",
+     "model": "p_gorra",
+     "color": "ff4b55"
+    },
+    {
+     "id": "toalla",
+     "name": "Toallas",
+     "model": "p_toalla",
+     "color": "7fe0c8"
+    },
+    {
+     "id": "vaquero",
+     "name": "Vaqueros",
+     "model": "p_vaquero",
+     "color": "3f63b8"
+    },
+    {
+     "id": "calcetines",
+     "name": "Calcetines",
+     "model": "p_calcetines",
+     "color": "ff9f1c",
+     "level": 2
+    },
+    {
+     "id": "sudadera",
+     "name": "Sudaderas",
+     "model": "p_sudadera",
+     "color": "8b5fd6",
+     "level": 2
+    },
+    {
+     "id": "abrigo",
+     "name": "Abrigos",
+     "model": "p_abrigo",
+     "color": "c25b32",
+     "level": 4
+    },
+    {
+     "id": "mochila",
+     "name": "Mochilas",
+     "model": "p_mochila",
+     "color": "3fcf5e",
+     "level": 4
+    }
+   ],
+   "big_item": {
+    "name": "Fardo de ropa",
+    "model": "box"
+   },
+   "production": "sew",
+   "suppliers": [
+    {
+     "id": "hilosur",
+     "name": "Hilaturas del Sur",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 6.5,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "algodon",
+     "name": "Algodón Real",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 8.2,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "seda",
+     "name": "Sedas de Oriente",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 11.1,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "quimica",
    "name": "Química y plásticos",
-   "level": 10,
+   "level": 8,
    "cost": 12000,
    "size": [
     5,
     4
    ],
    "color": "7a4fd8",
-   "desc": "Disponible en el nivel 10."
+   "desc": "Fabrica envases, pintura y abono. Pedidos grandes de industria. Residuos peligrosos.",
+   "season": "industry",
+   "attrs": {
+    "Rotación": 0.45,
+    "Velocidad": 0.45,
+    "Demanda": 0.6,
+    "Margen": 0.65
+   },
+   "process_seconds": 11.0,
+   "order_every": 80,
+   "order_size": [
+    10,
+    18
+   ],
+   "base_price": 20.0,
+   "upgrade_factor": 2.4,
+   "products": [
+    {
+     "id": "botella",
+     "name": "Botellas",
+     "model": "p_botella",
+     "color": "4aa8ff"
+    },
+    {
+     "id": "bolsa",
+     "name": "Bolsas",
+     "model": "p_bolsa",
+     "color": "3fcf5e"
+    },
+    {
+     "id": "pintura",
+     "name": "Pintura",
+     "model": "p_pintura",
+     "color": "ff4b55"
+    },
+    {
+     "id": "resina",
+     "name": "Resina",
+     "model": "p_resina",
+     "color": "ffb02e"
+    },
+    {
+     "id": "pegamento",
+     "name": "Pegamento",
+     "model": "p_pegamento",
+     "color": "ffd21f",
+     "level": 2
+    },
+    {
+     "id": "abono",
+     "name": "Abono",
+     "model": "p_abono",
+     "color": "8b5a2b",
+     "level": 2
+    },
+    {
+     "id": "fibra",
+     "name": "Fibra de carbono",
+     "model": "p_fibra",
+     "color": "3b4256",
+     "level": 4
+    },
+    {
+     "id": "espuma",
+     "name": "Espuma",
+     "model": "p_espuma",
+     "color": "ff8fb3",
+     "level": 4,
+     "care": "fragil"
+    }
+   ],
+   "big_item": {
+    "name": "Bidón",
+    "model": "box"
+   },
+   "production": "reactor",
+   "suppliers": [
+    {
+     "id": "petrosur",
+     "name": "PetroSur",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 8.6,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "polimeros",
+     "name": "Polímeros Ibéricos",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 11.0,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "biochem",
+     "name": "BioChem",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 14.8,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "metalurgia",
    "name": "Metalurgia",
-   "level": 15,
+   "level": 11,
    "cost": 25000,
    "size": [
     5,
     4
    ],
    "color": "8a94a8",
-   "desc": "Disponible en el nivel 15."
+   "desc": "Pocos pedidos, grandes y pesados. Aprovecha la chatarra de tu planta de reciclaje.",
+   "season": "industry",
+   "attrs": {
+    "Rotación": 0.3,
+    "Velocidad": 0.4,
+    "Demanda": 0.5,
+    "Margen": 0.7
+   },
+   "process_seconds": 13.0,
+   "order_every": 100,
+   "order_size": [
+    12,
+    20
+   ],
+   "base_price": 28.0,
+   "upgrade_factor": 3.0,
+   "products": [
+    {
+     "id": "tornillos",
+     "name": "Tornillos",
+     "model": "p_tornillos",
+     "color": "9aa3b8"
+    },
+    {
+     "id": "chapa",
+     "name": "Chapa",
+     "model": "p_chapa",
+     "color": "b8c2d6"
+    },
+    {
+     "id": "tubo",
+     "name": "Tubos",
+     "model": "p_tubo",
+     "color": "d9782f"
+    },
+    {
+     "id": "cable",
+     "name": "Cable de cobre",
+     "model": "p_cable",
+     "color": "e08a3c"
+    },
+    {
+     "id": "lata",
+     "name": "Latas",
+     "model": "p_lata",
+     "color": "ff4b55",
+     "level": 2
+    },
+    {
+     "id": "herramientas",
+     "name": "Herramientas",
+     "model": "p_herramientas",
+     "color": "ffc928",
+     "level": 2
+    },
+    {
+     "id": "viga",
+     "name": "Vigas",
+     "model": "p_viga",
+     "color": "d9582b",
+     "level": 4
+    },
+    {
+     "id": "engranaje",
+     "name": "Engranajes",
+     "model": "p_engranaje",
+     "color": "f0bb2e",
+     "level": 4
+    }
+   ],
+   "big_item": {
+    "name": "Bobina de acero",
+    "model": "box"
+   },
+   "production": "pour",
+   "suppliers": [
+    {
+     "id": "ferrominas",
+     "name": "Ferrominas",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 12.0,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "acerosnorte",
+     "name": "Aceros del Norte",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 15.4,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "titania",
+     "name": "Titania Metals",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 20.7,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "electronica",
    "name": "Electrónica",
-   "level": 20,
+   "level": 14,
    "cost": 50000,
    "size": [
     5,
     4
    ],
    "color": "3fcf5e",
-   "desc": "Disponible en el nivel 20."
+   "desc": "Margen alto. Necesita cobre y plástico: sale más barato con Metalurgia y Química.",
+   "season": "tech",
+   "attrs": {
+    "Rotación": 0.35,
+    "Velocidad": 0.35,
+    "Demanda": 0.65,
+    "Margen": 0.85
+   },
+   "process_seconds": 15.0,
+   "order_every": 110,
+   "order_size": [
+    8,
+    16
+   ],
+   "base_price": 42.0,
+   "upgrade_factor": 3.8,
+   "products": [
+    {
+     "id": "placa",
+     "name": "Placas",
+     "model": "p_placa",
+     "color": "2fa84f",
+     "care": "fragil"
+    },
+    {
+     "id": "bateria",
+     "name": "Baterías",
+     "model": "p_bateria",
+     "color": "ff9f1c"
+    },
+    {
+     "id": "sensor",
+     "name": "Sensores",
+     "model": "p_sensor",
+     "color": "4ac8ff"
+    },
+    {
+     "id": "altavoz",
+     "name": "Altavoces",
+     "model": "p_altavoz",
+     "color": "3b4468"
+    },
+    {
+     "id": "led",
+     "name": "Bombillas LED",
+     "model": "p_led",
+     "color": "ffe27a",
+     "level": 2,
+     "care": "fragil"
+    },
+    {
+     "id": "mando",
+     "name": "Mandos",
+     "model": "p_mando",
+     "color": "8b5fd6",
+     "level": 2
+    },
+    {
+     "id": "chip",
+     "name": "Chips",
+     "model": "p_chip",
+     "color": "1d2b5e",
+     "level": 4,
+     "care": "fragil"
+    },
+    {
+     "id": "pantalla",
+     "name": "Pantallas",
+     "model": "p_pantalla",
+     "color": "7fd0ff",
+     "level": 4,
+     "care": "fragil"
+    }
+   ],
+   "big_item": {
+    "name": "Caja antiestática",
+    "model": "box"
+   },
+   "production": "wire",
+   "suppliers": [
+    {
+     "id": "silichip",
+     "name": "SiliChip",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 18.1,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "taipei",
+     "name": "Taipéi Parts",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 23.1,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "nanolab",
+     "name": "NanoLab",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 31.1,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "tecnologia",
    "name": "Alta tecnología",
-   "level": 30,
+   "level": 17,
    "cost": 120000,
    "size": [
     6,
     4
    ],
    "color": "2f74d8",
-   "desc": "Disponible en el nivel 30."
+   "desc": "El mayor margen. Monta móviles, drones y robots con piezas de Electrónica.",
+   "season": "tech",
+   "attrs": {
+    "Rotación": 0.25,
+    "Velocidad": 0.25,
+    "Demanda": 0.7,
+    "Margen": 1.0
+   },
+   "process_seconds": 20.0,
+   "order_every": 140,
+   "order_size": [
+    6,
+    12
+   ],
+   "base_price": 75.0,
+   "upgrade_factor": 5.0,
+   "products": [
+    {
+     "id": "movil",
+     "name": "Móviles",
+     "model": "p_movil",
+     "color": "2f74d8",
+     "care": "fragil"
+    },
+    {
+     "id": "dron",
+     "name": "Drones",
+     "model": "p_dron",
+     "color": "ff9f1c",
+     "care": "fragil"
+    },
+    {
+     "id": "aspirador",
+     "name": "Robots de limpieza",
+     "model": "p_aspirador",
+     "color": "3fcf5e"
+    },
+    {
+     "id": "solar",
+     "name": "Placas solares",
+     "model": "p_solar",
+     "color": "2447a8",
+     "care": "fragil"
+    },
+    {
+     "id": "reloj",
+     "name": "Relojes",
+     "model": "p_reloj",
+     "color": "ff6fae",
+     "level": 2
+    },
+    {
+     "id": "gafas",
+     "name": "Gafas virtuales",
+     "model": "p_gafas",
+     "color": "8b5fd6",
+     "level": 2,
+     "care": "fragil"
+    },
+    {
+     "id": "patinete",
+     "name": "Patinetes",
+     "model": "p_patinete",
+     "color": "27c3b6",
+     "level": 4
+    },
+    {
+     "id": "robot",
+     "name": "Robots",
+     "model": "p_robot",
+     "color": "ff4b55",
+     "level": 4,
+     "care": "fragil"
+    }
+   ],
+   "big_item": {
+    "name": "Caja de alta seguridad",
+    "model": "box"
+   },
+   "production": "layer",
+   "suppliers": [
+    {
+     "id": "novaparts",
+     "name": "NovaParts",
+     "quality": "Normal",
+     "quality_mult": 1.0,
+     "unit_price": 32.7,
+     "variation": 0.25,
+     "reliability": 0.8,
+     "damage_rate": 0.12,
+     "expired_rate": 0
+    },
+    {
+     "id": "kyoto",
+     "name": "Kyoto Robotics",
+     "quality": "Buena",
+     "quality_mult": 1.2,
+     "unit_price": 41.8,
+     "variation": 0.12,
+     "reliability": 0.92,
+     "damage_rate": 0.06,
+     "expired_rate": 0
+    },
+    {
+     "id": "orbital",
+     "name": "Orbital Labs",
+     "quality": "Excelente",
+     "quality_mult": 1.5,
+     "unit_price": 56.2,
+     "variation": 0.05,
+     "reliability": 0.98,
+     "damage_rate": 0.02,
+     "expired_rate": 0
+    }
+   ],
+   "expires": false
   },
   {
    "id": "floristeria",
@@ -940,6 +1733,41 @@
    "Mercado de las Flores",
    "Restaurante La Plaza",
    "Ayuntamiento"
+  ],
+  "home": [
+   "Hotel Miramar",
+   "Colegio San José",
+   "Hospital del Mar",
+   "Supermercado Sol",
+   "Lavandería Burbujas"
+  ],
+  "paper": [
+   "Colegio San José",
+   "Librería Tinta",
+   "Ayuntamiento",
+   "Oficinas Centro",
+   "Biblioteca Municipal"
+  ],
+  "fashion": [
+   "Moda Vega",
+   "Grandes Almacenes",
+   "Deportes Costa",
+   "Boutique Alma",
+   "Hotel Miramar"
+  ],
+  "industry": [
+   "Construcciones Rivas",
+   "Astilleros del Sur",
+   "Talleres Ortega",
+   "Agrícola La Vega",
+   "Reformas Paco"
+  ],
+  "tech": [
+   "TecnoMundo",
+   "Grandes Almacenes",
+   "Operadora Onda",
+   "Universidad",
+   "Laboratorios Nova"
   ]
  },
  "worker": {
@@ -1057,7 +1885,12 @@
    "food": 1.0,
    "candy": 1.6,
    "toys": 3.0,
-   "flowers": 1.0
+   "flowers": 1.0,
+   "home": 1,
+   "paper": 1,
+   "fashion": 1.2,
+   "industry": 1,
+   "tech": 2.2
   },
   {
    "name": "Cuesta de enero",
@@ -1066,7 +1899,12 @@
    "food": 1.1,
    "candy": 0.8,
    "toys": 0.5,
-   "flowers": 0.7
+   "flowers": 0.7,
+   "home": 1.1,
+   "paper": 0.9,
+   "fashion": 1.6,
+   "industry": 1,
+   "tech": 0.7
   },
   {
    "name": "San Valentín",
@@ -1075,7 +1913,12 @@
    "food": 1.0,
    "candy": 1.5,
    "toys": 0.7,
-   "flowers": 3.0
+   "flowers": 3.0,
+   "home": 1,
+   "paper": 1.3,
+   "fashion": 1.1,
+   "industry": 1,
+   "tech": 1
   },
   {
    "name": "Carnaval",
@@ -1084,7 +1927,12 @@
    "food": 1.0,
    "candy": 1.5,
    "toys": 1.2,
-   "flowers": 1.0
+   "flowers": 1.0,
+   "home": 1,
+   "paper": 1.1,
+   "fashion": 1.5,
+   "industry": 1,
+   "tech": 1
   },
   {
    "name": "Semana Santa",
@@ -1093,7 +1941,12 @@
    "food": 1.1,
    "candy": 1.8,
    "toys": 1.0,
-   "flowers": 1.4
+   "flowers": 1.4,
+   "home": 1.4,
+   "paper": 1,
+   "fashion": 1.2,
+   "industry": 1,
+   "tech": 1
   },
   {
    "name": "Día del Niño y comuniones",
@@ -1102,7 +1955,12 @@
    "food": 1.0,
    "candy": 1.3,
    "toys": 1.6,
-   "flowers": 2.2
+   "flowers": 2.2,
+   "home": 1.6,
+   "paper": 1.1,
+   "fashion": 1.3,
+   "industry": 1.1,
+   "tech": 1
   },
   {
    "name": "Verano",
@@ -1111,7 +1969,12 @@
    "food": 1.2,
    "candy": 1.3,
    "toys": 0.8,
-   "flowers": 1.6
+   "flowers": 1.6,
+   "home": 1.2,
+   "paper": 0.7,
+   "fashion": 1.8,
+   "industry": 1.2,
+   "tech": 1
   },
   {
    "name": "Vuelta al cole",
@@ -1120,7 +1983,12 @@
    "food": 1.2,
    "candy": 1.1,
    "toys": 0.9,
-   "flowers": 0.9
+   "flowers": 0.9,
+   "home": 1.5,
+   "paper": 3,
+   "fashion": 1.5,
+   "industry": 1,
+   "tech": 1.3
   },
   {
    "name": "Halloween",
@@ -1129,7 +1997,12 @@
    "food": 1.0,
    "candy": 2.5,
    "toys": 1.2,
-   "flowers": 2.0
+   "flowers": 2.0,
+   "home": 1,
+   "paper": 1.1,
+   "fashion": 1.6,
+   "industry": 1,
+   "tech": 1
   },
   {
    "name": "Black Friday",
@@ -1138,7 +2011,12 @@
    "food": 1.0,
    "candy": 1.0,
    "toys": 1.8,
-   "flowers": 1.0
+   "flowers": 1.0,
+   "home": 1.1,
+   "paper": 1.2,
+   "fashion": 2.4,
+   "industry": 1.1,
+   "tech": 3
   },
   {
    "name": "Navidad",
@@ -1147,7 +2025,12 @@
    "food": 1.2,
    "candy": 1.6,
    "toys": 3.0,
-   "flowers": 1.4
+   "flowers": 1.4,
+   "home": 1.1,
+   "paper": 1.5,
+   "fashion": 1.6,
+   "industry": 1,
+   "tech": 2.5
   }
  ],
  "weekend": {
@@ -2549,6 +3432,546 @@
     "text": "Las secciones pueden automatizarse con robots",
     "fx": {}
    }
+  ],
+  "limpieza": [
+   {
+    "name": "Droguería",
+    "adds": "Bidones y una mezcladora pequeña",
+    "text": "Detergente, jabón, lavavajillas y lejía",
+    "fx": {}
+   },
+   {
+    "name": "Taller de jabones",
+    "adds": "Cubas de jabón a la vista",
+    "text": "Suavizante y champú. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fábrica de limpieza",
+    "adds": "Nave con un bote gigante en el tejado",
+    "text": "Abre el puesto de Troquel. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Mezcladora industrial",
+    "adds": "Mezcladora de jabones junto al muelle",
+    "text": "Pastillas y ambientador. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Línea de dosificado",
+    "adds": "Dosificadores automáticos",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Depósitos de líquidos",
+    "adds": "Dos depósitos con cinta",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Central de hoteles",
+    "adds": "Oficinas y flota para hoteles",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Envases rellenables",
+    "adds": "Placas solares y punto de relleno",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Línea ecológica",
+    "adds": "Fuente de burbujas y luces",
+    "text": "Marca premium: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Limpieza robotizada",
+    "adds": "Brazos que llenan y tapan",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "papeleria": [
+   {
+    "name": "Imprenta de barrio",
+    "adds": "Una prensa y resmas de papel",
+    "text": "Cuadernos, folios, lápices y carpetas",
+    "fx": {}
+   },
+   {
+    "name": "Taller de encuadernado",
+    "adds": "Mesa de encuadernar",
+    "text": "Agendas y rotuladores. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fábrica de papel",
+    "adds": "Nave con un lápiz gigante en el tejado",
+    "text": "Abre el puesto de Guillotina. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Imprenta a color",
+    "adds": "Rotativa de cuatro colores",
+    "text": "Libros y tarjetas. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Secado rápido",
+    "adds": "Túnel de secado de tinta",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Almacén de bobinas",
+    "adds": "Silos y bobinas gigantes",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Editorial",
+    "adds": "Torre de oficinas de la editorial",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Papel reciclado",
+    "adds": "Placas solares y pulpa de papel usado",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Cuadernos de diseño",
+    "adds": "Escultura de lápices y luces",
+    "text": "Ediciones de autor: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Imprenta robotizada",
+    "adds": "Brazos que cortan y apilan",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "textil": [
+   {
+    "name": "Taller de costura",
+    "adds": "Dos máquinas y rollos de tela",
+    "text": "Camisetas, gorras, toallas y vaqueros",
+    "fx": {}
+   },
+   {
+    "name": "Taller de punto",
+    "adds": "Tendedero de telas teñidas",
+    "text": "Calcetines y sudaderas. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fábrica textil",
+    "adds": "Nave con bobinas de hilo gigantes",
+    "text": "Abre el puesto de Patrones. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Telares automáticos",
+    "adds": "Telar a la vista junto al muelle",
+    "text": "Abrigos y mochilas. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Corte por láser",
+    "adds": "Mesa de corte láser",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Almacén de tejidos",
+    "adds": "Silos y rollos de tela",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Tienda de fábrica",
+    "adds": "Escaparate con maniquíes",
+    "text": "Las visitas dejan 14 monedas por minuto; 1 pedido más a la vez",
+    "fx": {
+     "income_add": 14,
+     "orders_add": 1
+    }
+   },
+   {
+    "name": "Tintes sin agua",
+    "adds": "Placas solares y tinte en seco",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Pasarela",
+    "adds": "Pasarela de moda con luces",
+    "text": "Marca propia: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Textil robotizado",
+    "adds": "Brazos que cosen y doblan",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "quimica": [
+   {
+    "name": "Laboratorio",
+    "adds": "Matraces y un reactor pequeño",
+    "text": "Botellas, bolsas, pintura y resina",
+    "fx": {}
+   },
+   {
+    "name": "Laboratorio ampliado",
+    "adds": "Bidones de colores",
+    "text": "Pegamento y abono. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Planta química",
+    "adds": "Esferas de gas y tuberías",
+    "text": "Abre el puesto de Soplado. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Reactor nuevo",
+    "adds": "Segundo reactor junto al muelle",
+    "text": "Fibra y espuma. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Control automático",
+    "adds": "Sala de control",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Tanques con cubeto",
+    "adds": "Dos tanques protegidos",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Centro de investigación",
+    "adds": "Torre de laboratorios",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Depuradora propia",
+    "adds": "Placas solares y balsa limpia",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Materiales especiales",
+    "adds": "Molécula gigante y luces",
+    "text": "Materiales del futuro: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Química robotizada",
+    "adds": "Brazos en la zona peligrosa",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "metalurgia": [
+   {
+    "name": "Herrería",
+    "adds": "Fragua y yunque",
+    "text": "Tornillos, chapa, tubos y cable de cobre",
+    "fx": {}
+   },
+   {
+    "name": "Taller de forja",
+    "adds": "Carros de lingotes",
+    "text": "Latas y herramientas. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fundición",
+    "adds": "Alto horno y grúa puente",
+    "text": "Abre el puesto de Forja. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Horno eléctrico",
+    "adds": "Horno eléctrico junto al muelle",
+    "text": "Vigas y engranajes. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Tren de laminado",
+    "adds": "Rodillos de laminar",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Parque de chatarra",
+    "adds": "Silos y montaña de chatarra",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Oficina de obras",
+    "adds": "Torre de ingenieros",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Horno de calor reciclado",
+    "adds": "Placas solares y calor aprovechado",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Aleaciones",
+    "adds": "Engranaje gigante y luces",
+    "text": "Aleaciones únicas: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Fundición robotizada",
+    "adds": "Brazos que cuelan el metal",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "electronica": [
+   {
+    "name": "Taller de reparaciones",
+    "adds": "Banco con placas y cables",
+    "text": "Placas, baterías, sensores y altavoces",
+    "fx": {}
+   },
+   {
+    "name": "Taller de montaje",
+    "adds": "Bobinas de componentes",
+    "text": "Bombillas LED y mandos. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fábrica de placas",
+    "adds": "Nave con un chip gigante en el tejado",
+    "text": "Abre el puesto de Soldadura. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Sala limpia",
+    "adds": "Sala de cristal junto al muelle",
+    "text": "Chips y pantallas. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Línea de precisión",
+    "adds": "Colocadora de componentes",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Almacén antiestático",
+    "adds": "Dos silos blindados",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Centro de diseño",
+    "adds": "Torre con antenas",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Recuperación de cobre",
+    "adds": "Placas solares y horno de cobre",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Chips propios",
+    "adds": "Chip luminoso gigante",
+    "text": "Diseños propios: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Electrónica robotizada",
+    "adds": "Brazos que sueldan",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
+  ],
+  "tecnologia": [
+   {
+    "name": "Garaje de inventores",
+    "adds": "Un garaje con prototipos",
+    "text": "Móviles, drones, robots de limpieza y placas solares",
+    "fx": {}
+   },
+   {
+    "name": "Taller de prototipos",
+    "adds": "Mesa de pruebas y antena",
+    "text": "Relojes y gafas virtuales. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Fábrica de tecnología",
+    "adds": "Cúpula de cristal y dron en el tejado",
+    "text": "Abre el puesto de Placa de piezas. Segundo puesto en todas las secciones",
+    "fx": {}
+   },
+   {
+    "name": "Laboratorio de prototipos",
+    "adds": "Laboratorio con impresoras 3D",
+    "text": "Patinetes y robots. Los pedidos pagan un 6 % más",
+    "fx": {
+     "price_mult": 1.06
+    }
+   },
+   {
+    "name": "Línea inteligente",
+    "adds": "Sensores en cada máquina",
+    "text": "Producción un 15 % más rápida",
+    "fx": {
+     "process_mult": 0.85
+    }
+   },
+   {
+    "name": "Almacén robotizado",
+    "adds": "Dos torres de almacenaje",
+    "text": "Almacén +50 %",
+    "fx": {
+     "storage_mult": 1.5
+    }
+   },
+   {
+    "name": "Campus",
+    "adds": "Torre de investigación",
+    "text": "2 pedidos más a la vez",
+    "fx": {
+     "orders_add": 2
+    }
+   },
+   {
+    "name": "Baterías recicladas",
+    "adds": "Placas solares y baterías recuperadas",
+    "text": "Luz −30 % y residuos −20 %",
+    "fx": {
+     "power_mult": 0.7,
+     "waste_mult": 0.8
+    }
+   },
+   {
+    "name": "Exhibición",
+    "adds": "Robot gigante y luces",
+    "text": "Lo último: +15 % de precio",
+    "fx": {
+     "price_mult": 1.15
+    }
+   },
+   {
+    "name": "Fábrica del futuro",
+    "adds": "Todo montado por robots",
+    "text": "Las secciones pueden automatizarse con robots",
+    "fx": {}
+   }
   ]
  },
  "annex_max_level": 3,
@@ -2757,6 +4180,356 @@
      "orders_add": 1
     }
    }
+  ],
+  "limpieza": [
+   {
+    "id": "depositos",
+    "name": "Almacén de garrafas",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Garrafas de jabón y lejía.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "perfumes",
+    "name": "Taller de aromas",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Lavanda, limón y mar.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "dosificadora",
+    "name": "Dosificadora",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Mide cada mezcla sin fallar.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "hoteles",
+    "name": "Oficina de hoteles",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Lleva las cuentas de hoteles y colegios.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "papeleria": [
+   {
+    "id": "bobinas",
+    "name": "Almacén de bobinas",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Papel en rollo y en resmas.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "tintas",
+    "name": "Taller de tintas",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Colores propios.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "secado",
+    "name": "Sala de secado",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "La tinta seca antes.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "escolar",
+    "name": "Oficina escolar",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Pedidos de colegios y oficinas.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "textil": [
+   {
+    "id": "tejidos",
+    "name": "Almacén de tejidos",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Rollos de tela por colores.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "tintes",
+    "name": "Taller de tintes",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Colores que no se van.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "telares",
+    "name": "Sala de telares",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Tela hecha en casa.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "moda",
+    "name": "Estudio de moda",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Colecciones de temporada.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "quimica": [
+   {
+    "id": "tanques",
+    "name": "Parque de tanques",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Con cubeto por si hay fugas.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "calidad",
+    "name": "Laboratorio de calidad",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Cada lote, analizado.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "control",
+    "name": "Sala de control",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Válvulas y sensores a la vista.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "industria",
+    "name": "Oficina industrial",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Contratos con otras fábricas.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "metalurgia": [
+   {
+    "id": "chatarra",
+    "name": "Parque de chatarra",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Metal para fundir.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "pulido",
+    "name": "Taller de pulido",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Piezas que brillan.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "horno",
+    "name": "Horno auxiliar",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Siempre hay metal caliente.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "obras",
+    "name": "Oficina de obras",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Pedidos de constructoras.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "electronica": [
+   {
+    "id": "antiestatico",
+    "name": "Almacén antiestático",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Sin chispas ni polvo.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "pruebas",
+    "name": "Banco de pruebas",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Cada placa, comprobada.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "colocadora",
+    "name": "Colocadora de componentes",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Pone piezas diminutas.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "diseno",
+    "name": "Estudio de circuitos",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Diseños para otras marcas.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
+  ],
+  "tecnologia": [
+   {
+    "id": "robotizado",
+    "name": "Almacén robotizado",
+    "level": 1,
+    "cost": 0,
+    "look": "store",
+    "text": "+60 unidades de almacén por nivel",
+    "desc": "Estanterías que se mueven solas.",
+    "fx": {
+     "storage_add": 60
+    }
+   },
+   {
+    "id": "prototipos",
+    "name": "Taller de prototipos",
+    "level": 2,
+    "cost": 0,
+    "look": "workshop",
+    "text": "+3 % de precio por nivel",
+    "desc": "Lo de mañana, hoy.",
+    "fx": {
+     "price_mult": 1.03
+    }
+   },
+   {
+    "id": "impresoras",
+    "name": "Impresoras 3D",
+    "level": 3,
+    "cost": 0,
+    "look": "workshop",
+    "text": "Producción un 6 % más rápida por nivel",
+    "desc": "Piezas en minutos.",
+    "fx": {
+     "process_mult": 0.94
+    }
+   },
+   {
+    "id": "lanzamientos",
+    "name": "Oficina de lanzamientos",
+    "level": 4,
+    "cost": 0,
+    "look": "office",
+    "text": "+1 pedido a la vez por nivel",
+    "desc": "Presentaciones y preventas.",
+    "fx": {
+     "orders_add": 1
+    }
+   }
   ]
  },
  "rail": {
@@ -2936,7 +4709,14 @@
    "alimentacion": 3,
    "golosinas": 10,
    "jugueteria": 2,
-   "floristeria": 2
+   "floristeria": 2,
+   "limpieza": 3,
+   "papeleria": 3,
+   "textil": 3,
+   "quimica": 3,
+   "metalurgia": 3,
+   "electronica": 3,
+   "tecnologia": 3
   }
  },
  "rush": {
@@ -2986,7 +4766,14 @@
     ]
    ],
    "alimentacion": [],
-   "floristeria": []
+   "floristeria": [],
+   "limpieza": [],
+   "papeleria": [],
+   "textil": [],
+   "quimica": [],
+   "metalurgia": [],
+   "electronica": [],
+   "tecnologia": []
   }
  },
  "cafe": {
@@ -4137,5 +5924,49 @@
     "name": "Floja"
    }
   ]
+ },
+ "work": {
+  "units": 4,
+  "time": 100
+ },
+ "chain": {
+  "off": 0.2,
+  "max": 0.4,
+  "links": {
+   "limpieza": [
+    "quimica",
+    "papeleria"
+   ],
+   "textil": [
+    "quimica"
+   ],
+   "papeleria": [
+    "quimica"
+   ],
+   "metalurgia": [
+    "reciclaje"
+   ],
+   "electronica": [
+    "metalurgia",
+    "quimica"
+   ],
+   "tecnologia": [
+    "electronica"
+   ],
+   "floristeria": [
+    "quimica"
+   ],
+   "alimentacion": [
+    "quimica",
+    "papeleria"
+   ],
+   "golosinas": [
+    "papeleria"
+   ],
+   "jugueteria": [
+    "quimica",
+    "papeleria"
+   ]
+  }
  }
 }

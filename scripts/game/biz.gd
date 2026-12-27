@@ -479,6 +479,9 @@ func texts(b: Dictionary) -> Array:
 		parts = [["Para qué sirve", "%s. %s" % [", ".join(Perks.kinds(f).map(func(k: int) -> String: return str(Catalog.product(k, id)["name"]))), it["desc"]]],
 			["Cómo funciona", "1. Compras mercancía y llega un camión.\n2. Pasa por Recepción, Producción, Empaquetado y Expedición.\n3. Otro camión lleva el pedido y el dinero queda en la caja del edificio: tócalo en el mapa para cobrar.\nCada puesto lo juegas tú o lo cubre un trabajador."],
 			["Residuos", "%s. %s" % [Recycle.waste_def(Recycle.waste_id(id))["name"], "Tu planta de reciclaje los recoge gratis." if not Recycle.plant_building(c).is_empty() else "Al llenarse el contenedor se apunta la retirada en los pagos de la semana: %s monedas por unidad." % dec(float(Recycle.waste_def(Recycle.waste_id(id))["fee"]))]]]
+		var help: Array[String] = Trades.helpers(c, id)
+		if not help.is_empty():
+			parts.append(["Mercancía más barata", "Tienes %s: la mercancía cuesta un %d %% menos." % [" y ".join(help.map(func(h: String) -> String: return "tu planta de reciclaje" if h == "reciclaje" else str(Catalog.item(h)["name"]))), int(round(Trades.discount(c, id) * 100.0))]])
 		var ax: Array[String] = []
 		for a: Dictionary in Perks.annexes(id):
 			var al: int = Perks.annex_level(f, str(a["id"]))

@@ -539,6 +539,7 @@ func _initialize() -> void:
 	_people_and_seasons()
 	_town()
 	_week_and_bank()
+	_trades()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -885,3 +886,40 @@ func _week_and_bank() -> void:
 	var old: Dictionary = {"type": "alimentacion", "level": 4, "slevel": {"produccion": 1}, "sections": {"recepcion": [], "produccion": [{"worker": {}, "carry": 0.0}], "empaquetado": [], "expedicion": []}}
 	Plant.ensure(old)
 	check((old["sections"]["produccion"] as Array).size() == Plant.puestos_for(old, "produccion") and not old.has("slevel"), "partida antigua: las secciones pasan al nivel de la fábrica")
+
+
+func _trades() -> void:
+	# Las siete fábricas nuevas
+	for tid: String in Trades.GAMES:
+		var t: Dictionary = Catalog.factory_type(tid)
+		var counts: Array[int] = []
+		for lv: int in [1, 2, 3, 4]:
+			counts.append(Perks.kinds({"type": tid, "level": lv}).size())
+		check(counts == [4, 6, 6, 8] and Perks.theme(tid).size() == 10 and Perks.annexes(tid).size() == 4 and (t["suppliers"] as Array).size() == 3, "%s: 8 productos, 10 niveles, 4 instalaciones y 3 proveedores" % tid)
+		check((t["products"] as Array).all(func(p: Dictionary) -> bool: return FileAccess.file_exists("res://assets/models/v2/%s.glb" % p["model"])), "%s: todos los modelos" % tid)
+		check((Catalog.data()["clients"] as Dictionary).has(str(t["season"])) and Seasons.multiplier(str(t["season"]), 1798000000.0) > 0.0, "%s: clientes y temporada" % tid)
+		check(Recycle.waste_id(tid) != "" and float(t["base_price"]) > float(t["suppliers"][2]["unit_price"]) * 1.2, "%s: residuo propio y margen con cualquier proveedor" % tid)
+	var c := Company.create()
+	c.rng.seed = 4
+	c.coins = 9000000
+	c.unlock_all = true
+	c.level = 25
+	var e: Dictionary = c.place("electronica", c.plot_rect(c.free_plots_for("electronica")[0]).position, 0, "taipei", "expres")
+	var f: Dictionary = e["factory"]
+	f["price_now"] = 20.0
+	var alone: float = c.goods_cost(f)
+	check(Trades.discount(c, "electronica") == 0.0, "sin otras fábricas no hay descuento")
+	c.place("metalurgia", c.plot_rect(c.free_plots_for("metalurgia")[0]).position, 0, "ferrominas", "expres")
+	check(is_equal_approx(c.goods_cost(f), alone * 0.8), "con Metalurgia, la mercancía de Electrónica cuesta un 20 % menos")
+	c.place("quimica", c.plot_rect(c.free_plots_for("quimica")[0]).position, 0, "petrosur", "expres")
+	check(is_equal_approx(c.goods_cost(f), alone * 0.6) and Trades.helpers(c, "electronica").size() == 2, "con Metalurgia y Química, un 40 % menos")
+	check(c.till_cap(e) > 3000 * 3, "la caja de las fábricas caras es mayor (%d)" % c.till_cap(e))
+	# Un trabajador las lleva solo
+	f["stock"] = 20
+	c.hire(f, "produccion", 0, c.candidates(1, "produccion")[0])
+	for i: int in 600:
+		c.tick(1.0)
+	var n: int = 0
+	for v: Variant in f["products"]:
+		n += int(v)
+	check(n > 0, "un trabajador fabrica electrónica (%d)" % n)

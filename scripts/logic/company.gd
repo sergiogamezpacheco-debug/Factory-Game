@@ -572,7 +572,7 @@ func goods_cost(f: Dictionary) -> float:
 	var m: float = Perks.mult(f, "cost_mult")
 	if not Recycle.plant_building(self).is_empty():
 		m *= Perks.mult(f, "recycled_cost_mult")
-	return float(f["price_now"]) * m
+	return float(f["price_now"]) * m * (1.0 - Trades.discount(self, str(f["type"])))
 
 
 func lot_quote(f: Dictionary) -> int:
@@ -1343,7 +1343,8 @@ func till_cap(b: Dictionary) -> int:
 	if (t["flat"] as Dictionary).has(str(b.get("kind", ""))):
 		return int(t["flat"][str(b["kind"])])
 	var lv: int = int(b["factory"]["level"]) if b.has("factory") else (int(b["cafe"]["level"]) if b.has("cafe") else 1)
-	return int(t["base"]) + int(t["per_level"]) * lv
+	var rich: float = maxf(1.0, float(Catalog.item(str(b["kind"])).get("base_price", 0.0)) / 12.0)
+	return int((int(t["base"]) + int(t["per_level"]) * lv) * rich)
 
 
 func till_full(b: Dictionary) -> bool:

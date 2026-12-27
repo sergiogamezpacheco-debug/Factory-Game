@@ -86,7 +86,7 @@ func waiting() -> int:
 func cards(col: VBoxContainer) -> void:
 	var t: float = company.now()
 	var tops: Array[String] = []
-	for g: Array in [["food", "alimentación"], ["candy", "golosinas"], ["toys", "juguetes"], ["flowers", "flores"]]:
+	for g: Array in [["food", "alimentación"], ["candy", "golosinas"], ["toys", "juguetes"], ["flowers", "flores"], ["home", "limpieza"], ["paper", "papelería"], ["fashion", "ropa"], ["tech", "tecnología"]]:
 		if Seasons.multiplier(g[0], t) > 1.05:
 			tops.append("%s ×%s" % [g[1], Biz.dec(Seasons.multiplier(g[0], t))])
 	col.add_child(ms.left_text("%s%s" % [Seasons.name_at(t), " · se vende más: " + ", ".join(tops) if not tops.is_empty() else ""], 20, Color("d9480f"), 610))

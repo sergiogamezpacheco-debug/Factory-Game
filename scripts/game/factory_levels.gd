@@ -207,6 +207,9 @@ static func _themed(n: Node3D, id: String, w: float, d: float, level: int) -> vo
 			if level >= 8:
 				cyl(n, 0.25, 0.9, Vector3(-1.6, 4.7, -1.4), Color("3fcf5e"), 0.75, 12)
 				_tag(n, "♻", Vector3(-1.6, 5.5, -0.7), Color("1f8f4e"))
+		_:
+			if Trades.has(id):
+				TradeArt.themed(n, id, w, d, level)
 
 
 static func _tag(n: Node3D, t: String, pos: Vector3, col: Color) -> void:

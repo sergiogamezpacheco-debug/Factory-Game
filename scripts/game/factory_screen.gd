@@ -263,6 +263,8 @@ func _props() -> void:
 
 func _machines() -> void:
 	var p: Vector3 = Vector3(-4.6, 0, 1.6)
+	if Trades.has(ptype()):
+		TradeArt.machines(root, ptype())
 	match ptype():
 		"floristeria":
 			FlowerArt.machines(root)
@@ -448,7 +450,9 @@ func _finish_station() -> void:
 	Kit.shadow(dyn, Vector3(0, 0.045, 5.2), Vector2(3.2, 1.8))
 	Kit.shadow(dyn, Vector3(0, 0.045, 1.6), Vector2(2.2, 2.2))
 	var tools: Array = company.finish_cfg()["tools"][ptype()]
-	match ptype():
+	match ptype() if not Trades.has(ptype()) else "oficio":
+		"oficio":
+			TradeArt.finish(dyn, ptype())
 		"golosinas":
 			# Bombo de grageado sobre la cinta y botes de cobertura
 			var drum := Build.cyl(dyn, 0.95, 1.5, Vector3(0, 1.75, 1.6), Color("ff8fc4"), 0.7, 18)
@@ -842,6 +846,9 @@ func _layout_cards() -> void:
 
 # ---------------------------------------------------------------- ventanas
 static func _minigame_for(s: String, c: Company, fc: Dictionary) -> Script:
+	var t: String = str(fc["type"])
+	if Trades.has(t) and s in ["produccion", "acabado"]:
+		return Trades.script_for(str(Trades.game(t, 0 if s == "produccion" else 1)[0]))
 	match s:
 		"recepcion":
 			return ReceptionScreen
@@ -881,7 +888,7 @@ func open_section(s: String) -> void:
 	var explain: Dictionary = {
 		"recepcion": "Revisa las cajas que llegan del proveedor con el albarán y rechaza las defectuosas.",
 		"produccion": "Convierte la mercancía revisada en productos.",
-		"acabado": "Opcional: %s. Cada unidad con acabado se paga un %d %% más; las demás se venden igual." % [{"golosinas": "reboza las golosinas", "jugueteria": "pinta los juguetes", "alimentacion": "etiqueta los envases", "floristeria": "poda y pulveriza las plantas"}.get(ptype(), "remata los productos"), int(round(float(company.finish_cfg()["bonus"]) * 100.0))],
+		"acabado": "Opcional: %s. Cada unidad con acabado se paga un %d %% más; las demás se venden igual." % [{"golosinas": "reboza las golosinas", "jugueteria": "pinta los juguetes", "alimentacion": "etiqueta los envases", "floristeria": "poda y pulveriza las plantas", "limpieza": "graba las pastillas", "papeleria": "corta el papel a medida", "textil": "corta los patrones", "quimica": "sopla los envases", "metalurgia": "forja las piezas", "electronica": "suelda los componentes", "tecnologia": "coloca las piezas en su placa"}.get(ptype(), "remata los productos"), int(round(float(company.finish_cfg()["bonus"]) * 100.0))],
 		"empaquetado": "Prepara los pedidos de los clientes con los productos fabricados.",
 		"expedicion": "Carga el camión con los pedidos preparados y envíalos.",
 	}

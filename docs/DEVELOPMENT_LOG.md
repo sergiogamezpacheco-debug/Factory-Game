@@ -334,3 +334,14 @@ Decisiones del usuario (27-12, 18:18): mapa opción A, sin mejoras por sección,
 - **Banco central** (`scripts/logic/bank.gd`, `bank_screen.gd`), en la plaza: solvencia de 0 a 100 (ventas, valor de la empresa, deuda y pagos al día), interés del 1,5 al 6 % semanal, 2, 4 u 8 cuotas iguales, dos préstamos como mucho, recargo del 10 % por cuota sin pagar y devolución anticipada sin comisión.
 - Modo pruebas: botón «CERRAR LA SEMANA AHORA» en Ajustes.
 - Tutorial: paso nuevo para cobrar tocando la fábrica.
+
+## 2026-12-28 — v0.25: las siete fábricas que faltaban, con 14 minijuegos
+Decisiones del usuario (27-12, 23:32): terminar todas las fábricas; cambiar el vuelo de prueba del dron por una placa con el hueco transparente de cada pieza; no quiere una ciudad sino un barrio (enfoque sin decidir).
+- **Fábricas:** Limpieza, Papelería y Textil (nivel 5), Química (8), Metalurgia (11), Electrónica (14) y Alta tecnología (17). En las láminas eran 10, 15, 20 y 30; con la experiencia actual el nivel 30 no se alcanzaba. Hasta 11 fábricas (nivel 23).
+- **Cada una:** 8 productos con modelo propio (56 en total, `tools/models_v2.py`), 3 proveedores, 10 niveles con su temática, 4 instalaciones de patio, residuo, clientes y temporada propios.
+- **Minijuegos** (`scripts/game/work/`, base `work_screen.gd`, reglas en `scripts/logic/work_job.gd`, tabla en `trades.gd`): mezcla, troquel, imprenta, guillotina, costura, patrones, reactor, soplado, colada, forja, circuito, soldadura, montaje y placa de piezas.
+- **Placa de piezas:** ocho aparatos (dron, móvil, robot de limpieza, placa solar, reloj, gafas, patinete y robot). Las piezas se arrastran a su hueco y se giran con un toque.
+- **Cadenas:** tener la fábrica anterior baja la mercancía un 20 % (hasta el 40 % con dos).
+- **Edificios** (`trade_art.gd`): seña en el tejado, añadidos por nivel, máquinas del interior y puesto de acabado.
+- La caja de los edificios crece con el precio de lo que venden.
+- Pruebas: `tests/test_trades` juega los 14 minijuegos y la cadena completa con toques reales.

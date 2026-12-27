@@ -1451,6 +1451,225 @@ def small(f, k):
 for nm in ("pot_rosa", "pot_tulipan", "pot_girasol", "pot_margarita", "p_rosas", "p_tulipanes", "p_girasoles", "p_margaritas", "p_novia", "p_centro", "p_lavanda", "p_orquidea", "p_cactus"):
     MODELS[nm] = small(MODELS[nm], .66)
 
+# ---------------- productos de Limpieza, Papelería, Textil, Química, Metalurgia, Electrónica y Alta tecnología (v0.25) ----------------
+PALETTE.update({"lilac": "#9a6bf0", "lilac_d": "#6d43c0", "sky": "#4ac8ff", "sky_d": "#2796c9", "mint": "#7fe0c8", "mint_d": "#4fb89d", "denim": "#3f63b8", "denim_d": "#2c4788",
+    "copper": "#e08a3c", "copper_d": "#a85c1f", "coat": "#c25b32", "coat_d": "#8a3a1c", "navy": "#1d2b5e", "solar": "#2447a8", "solar_l": "#5d86e8", "amber": "#ffb02e", "amber_d": "#c97a12", "lime": "#a6e23c", "alu": "#b8c2d6", "alu_d": "#8390a8", "soap": "#ff9fc6", "soap_d": "#d66a98", "ink_v": "#8b5fd6", "led": "#ffe27a"})
+
+def pod(body, cap, label="white", w=.23, h=.5, handle=False, neck=.1):
+    m = Mesh(); m.rbox((w * 2, h, .3), (0, h / 2, 0), body, .09); m.rbox((w * 2 - .08, h * .44, .02), (0, h * .46, .152), label, .02)
+    m.rbox((w * 1.1, .05, .18), (0, h + .02, 0), body, .02); cyl(m, neck, .15, (0, h + .03, 0), cap, seg=12)
+    if handle:
+        ring(m, .13, .045, (w + .03, h * .62, 0), body, seg=14, sides=8) if False else (m.rbox((.05, .3, .1), (w + .09, h * .6, 0), body, .02), m.rbox((.12, .05, .1), (w + .04, h * .74, 0), body, .02), m.rbox((.12, .05, .1), (w + .04, h * .46, 0), body, .02))
+    return m
+def p_detergente():
+    m = pod("blue", "white", "white", .24, .56, True); m.ball((.07, .07, .02), (-.04, .27, .165), "sky", seg=10); m.ball((.045, .045, .02), (.08, .33, .165), "sky", seg=8); return m
+def p_jabon():
+    m = Mesh(); m.rbox((.62, .24, .4), (0, .12, 0), "soap", .1); m.rbox((.4, .03, .22), (0, .245, 0), "soap_d", .015); m.rbox((.34, .03, .16), (0, .252, 0), "soap", .015)
+    for a in ((-.26, .34, .1, .09), (.22, .32, -.1, .07), (-.12, .33, -.14, .05)): m.ball((a[3],) * 3, a[:3], "white", seg=10)
+    return m
+def p_lavavajillas():
+    m = Mesh(); m.lathe([(0, 0), (.17, 0), (.19, .1), (.14, .32), (.18, .5), (.08, .62), (0, .62)], color="green", seg=18); cyl(m, .07, .1, (0, .6, 0), "white", seg=10); cyl(m, .03, .1, (0, .69, 0), "white", seg=8); m.rbox((.2, .16, .02), (0, .2, .165), "led", .01); return m
+def p_lejia():
+    m = pod("yellow", "blue", "white", .25, .58, True); m.rbox((.24, .06, .02), (0, .3, .165), "red", .01); return m
+def p_suavizante():
+    m = pod("lilac", "white", "ribbon", .21, .56); m.ball((.07, .07, .02), (0, .27, .165), "white", seg=10); return m
+def p_champu():
+    m = Mesh(); m.lathe([(0, 0), (.2, 0), (.22, .05), (.22, .46), (.14, .56), (0, .56)], color="orange", seg=20); m.rbox((.26, .2, .02), (0, .26, .215), "white", .01); cyl(m, .06, .1, (0, .55, 0), "white", seg=10); cyl(m, .025, .1, (0, .64, 0), "white", seg=8); m.rbox((.24, .05, .08), (.06, .74, 0), "white", .02); return m
+def p_pastillas():
+    m = Mesh(); m.rbox((.6, .5, .32), (0, .25, 0), "sky", .03); m.rbox((.46, .3, .02), (0, .24, .165), "white", .01)
+    for x in (-.11, .11): m.rbox((.16, .16, .04), (x, .24, .18), "blue", .03); m.ball((.05, .05, .03), (x, .24, .205), "red", seg=8)
+    return m
+def p_ambientador():
+    m = Mesh(); cyl(m, .18, .5, color="rose" if "rose" in PALETTE else "pink", seg=18); m.lathe([(.185, .12), (.185, .36)], color="white", seg=18); m.lathe([(0, .5), (.17, .5), (.12, .58), (0, .58)], color="silver", seg=18); cyl(m, .1, .16, (0, .58, 0), "white", seg=14); m.ball((.06, .06, .02), (0, .24, .185), "green", seg=8); return m
+def _book(col, d, w=.5, h=.66, t=.12, spiral=False):
+    m = Mesh(); m.rbox((w, h, t), (0, h / 2, 0), col, .02); m.rbox((w - .03, h - .05, t - .05), (.03, h / 2, 0), "paper", .01); m.rbox((.05, h, t + .01), (-w / 2 + .02, h / 2, 0), d, .02)
+    if spiral:
+        for k in range(8): ring(m, .05, .014, (-w / 2, .07 + k * h / 8, 0), "silver", seg=10, sides=5)
+    return m
+def p_cuaderno():
+    m = _book("blue", "blue_d", spiral=True); m.rbox((.28, .16, .02), (.02, .46, .062), "white", .01); return m
+def p_folios():
+    m = Mesh(); m.rbox((.56, .34, .72), (0, .17, 0), "paper", .02); m.rbox((.58, .22, .4), (0, .17, 0), "blue", .02); m.rbox((.3, .02, .22), (0, .29, 0), "white", .01)
+    for y in (.05, .3): m.rbox((.57, .01, .725), (0, y, 0), "paper_d", .004)
+    return m
+def p_lapices():
+    m = Mesh(); cyl(m, .22, .4, color="navy", seg=18); m.lathe([(.225, .1), (.225, .2)], color="yellow", seg=18)
+    for k, c in enumerate(("yellow", "red", "green", "blue", "orange")):
+        t = k * 2 * math.pi / 5; n = Mesh(); cyl(n, .045, .34, color=c, seg=6); n.lathe([(.045, .34), (.012, .42), (0, .43)], color="cream", seg=6); n.ball((.014,) * 3, (0, .43, 0), c, seg=6, rings=4); m.add(n, (math.cos(t) * .1, .3, math.sin(t) * .1), rx=.2 * math.sin(t), rz=-.2 * math.cos(t))
+    return m
+def p_carpeta():
+    m = Mesh(); m.rbox((.54, .68, .2), (0, .34, 0), "red", .03); m.rbox((.5, .62, .14), (.05, .34, 0), "paper", .01); m.rbox((.06, .68, .22), (-.25, .34, 0), "red_d", .02); m.rbox((.24, .12, .02), (0, .48, .105), "white", .01); return m
+def p_agenda():
+    m = _book("teal", "forest", .44, .58, .14); m.rbox((.05, .6, .16), (.13, .3, 0), "yellow", .01); m.rbox((.18, .18, .02), (-.05, .36, .073), "white", .02); return m
+def p_rotuladores():
+    m = Mesh(); m.rbox((.62, .1, .3), (0, .05, 0), "white", .03); m.rbox((.62, .3, .06), (0, .2, -.13), "ink_v", .02)
+    for k, c in enumerate(("red", "orange", "yellow", "green", "blue", "lilac")): n = Mesh(); cyl(n, .042, .3, color=c, seg=8); cyl(n, .046, .14, (0, .3, 0), "white", seg=8); n.lathe([(.046, .44), (.02, .47), (0, .47)], color=c, seg=8); m.add(n, (-.25 + k * .1, .08, .02))
+    return m
+def p_libro():
+    m = Mesh(); m.add(_book("ink_v", "lilac_d", .56, .7, .12), (0, .0, -.1)); m.add(_book("orange", "coat", .5, .6, .1), (.03, 0, .06)); m.ball((.09, .09, .02), (.04, .36, .115), "yellow", seg=12); return m
+def p_tarjetas():
+    m = Mesh(); m.rbox((.5, .6, .03), (.05, .34, -.08), "sky", .02, rz=-.18); m.rbox((.5, .6, .03), (0, .32, 0), "white", .02, rz=.06)
+    for x in (-.055, .055): m.ball((.08, .08, .03), (x, .38, .02), "red", seg=12)
+    m.lathe([(0, -.13), (.115, .0), (0, .03)], (0, .33, .02), "red", seg=4) ; return m
+def _tee(col, d, sleeves=.2, neck="white"):
+    m = Mesh(); m.rbox((.46, .56, .16), (0, .3, 0), col, .05)
+    for s in (-1, 1): m.rbox((.24, sleeves, .15), (s * .28, .5 - sleeves * .18, 0), col, .05, rz=s * -.55)
+    m.ball((.12, .05, .09), (0, .585, .0), neck, seg=12); m.rbox((.47, .04, .17), (0, .05, 0), d, .02); return m
+def p_camiseta():
+    m = _tee("sky", "sky_d"); m.ball((.1, .1, .02), (0, .33, .085), "yellow", seg=5); return m
+def p_gorra():
+    m = Mesh(); m.lathe([(0, .02), (.3, .02), (.3, .12), (.24, .28), (.1, .37), (0, .38)], color="red", seg=20); m.rbox((.46, .05, .36), (0, .05, .3), "red_d", .025); m.ball((.04, .03, .04), (0, .385, 0), "red_d", seg=8); m.ball((.09, .09, .03), (0, .2, .27), "white", seg=12); return m
+def p_toalla():
+    m = Mesh()
+    for k, c in enumerate(("mint", "ribbon", "white")):
+        n = Mesh(); cyl(n, .16, .56, (0, 0, -.28), c, axis="z", seg=16); cyl(n, .09, .57, (0, 0, -.285), "mint_d" if k == 0 else "paper_d", axis="z", seg=12); m.add(n, ((-.17, .16, 0), (.17, .16, 0), (0, .44, 0))[k])
+    return m
+def p_vaquero():
+    m = Mesh(); m.rbox((.56, .12, .5), (0, .06, 0), "denim_d", .05); m.rbox((.54, .12, .48), (0, .17, 0), "denim", .05); m.rbox((.5, .1, .44), (0, .27, 0), "denim", .04); m.rbox((.16, .02, .16), (.12, .325, .08), "denim_d", .01); m.rbox((.1, .02, .06), (-.12, .325, .14), "coat", .01); m.ball((.025, .015, .025), (0, .325, .2), "gold", seg=8); return m
+def p_calcetines():
+    m = Mesh()
+    for x, c in ((-.14, "orange"), (.14, "sky")): m.rbox((.2, .46, .18), (x, .36, -.06), c, .07); m.rbox((.2, .2, .4), (x, .1, .08), c, .09); m.rbox((.215, .09, .195), (x, .55, -.06), "white", .03); m.rbox((.205, .05, .185), (x, .42, -.06), "white", .01)
+    return m
+def p_sudadera():
+    m = _tee("ink_v", "lilac_d", .44, "lilac_d"); m.ball((.19, .12, .1), (0, .62, -.04), "ink_v", seg=12); m.rbox((.28, .15, .03), (0, .18, .085), "lilac_d", .02)
+    for x in (-.05, .05): cyl(m, .012, .16, (x, .4, .09), "white", seg=5)
+    return m
+def p_abrigo():
+    m = Mesh(); m.rbox((.5, .66, .2), (0, .34, 0), "coat", .06)
+    for s in (-1, 1): m.rbox((.16, .54, .17), (s * .3, .36, 0), "coat", .06, rz=s * -.16); m.rbox((.13, .2, .03), (s * .08, .56, .105), "cream2", .02, rz=s * .4)
+    m.rbox((.02, .5, .02), (0, .28, .105), "coat_d", .005)
+    for y in (.18, .32, .46): m.ball((.028, .028, .02), (.05, y, .11), "gold", seg=8)
+    return m
+def p_mochila():
+    m = Mesh(); m.rbox((.5, .6, .28), (0, .31, 0), "green", .12); m.rbox((.36, .24, .12), (0, .2, .17), "green_d", .05); m.rbox((.3, .02, .01), (0, .27, .235), "yellow", .005); m.rbox((.44, .03, .29), (0, .47, 0), "green_d", .01); ring(m, .07, .022, (0, .63, 0), "green_d", seg=12, sides=6)
+    return m
+def p_botella():
+    m = Mesh(); m.lathe([(0, 0), (.18, 0), (.2, .05), (.2, .2), (.17, .26), (.2, .32), (.2, .5), (.08, .64), (.08, .7), (0, .7)], color="glassb_l", seg=20); m.lathe([(.206, .33), (.206, .48)], color="blue", seg=20); cyl(m, .09, .09, (0, .69, 0), "blue", seg=12); return m
+def p_bolsa():
+    m = Mesh(); m.rbox((.52, .54, .24), (0, .27, 0), "green", .05); m.rbox((.3, .2, .02), (0, .27, .125), "white", .01)
+    for z in (-.08, .08): n = Mesh(); ring(n, .12, .025, (0, 0, 0), "green_d", seg=16, sides=6); m.add(n, (0, .56, z), rx=math.pi / 2)
+    return m
+def p_pintura():
+    m = Mesh(); m.lathe([(0, 0), (.25, 0), (.28, .46), (0, .46)], color="silver", seg=22); m.lathe([(.258, .1), (.274, .36)], color="red", seg=22); m.lathe([(.28, .46), (.3, .48), (.28, .5), (.2, .48), (0, .48)], color="red", seg=22); m.ball((.05, .1, .03), (.1, .42, .27), "red", seg=8); return m
+def p_resina():
+    m = Mesh(); cyl(m, .23, .4, color="amber", seg=20); m.lathe([(.235, .1), (.235, .3)], color="white", seg=20); cyl(m, .25, .12, (0, .4, 0), "slate", seg=20); m.ball((.07, .09, .02), (0, .19, .235), "amber_d", seg=6); return m
+def p_pegamento():
+    m = Mesh(); m.lathe([(0, 0), (.16, 0), (.17, .04), (.16, .4), (.06, .5), (0, .5)], color="yellow", seg=18); m.rbox((.22, .2, .02), (0, .2, .155), "white", .01); m.lathe([(0, .48), (.07, .48), (.02, .7), (0, .7)], color="red", seg=12); return m
+def p_abono():
+    m = Mesh(); m.rbox((.5, .58, .28), (0, .3, 0), "kraft_l", .1); m.rbox((.42, .06, .18), (0, .6, 0), "kraft_d", .03); m.rbox((.3, .28, .02), (0, .3, .142), "forest", .02); m.ball((.04, .08, .02), (-.04, .33, .155), "lime", seg=8); m.ball((.04, .08, .02), (.05, .3, .155), "lime", seg=8); return m
+def p_fibra():
+    m = Mesh()
+    for y in (0, .5): cyl(m, .27, .06, (0, y, 0), "alu", seg=22)
+    cyl(m, .2, .46, (0, .05, 0), "black", seg=22)
+    for k in range(6): m.lathe([(.202, .09 + k * .07), (.21, .105 + k * .07), (.202, .12 + k * .07)], color="slate", seg=22)
+    return m
+def p_espuma():
+    m = Mesh()
+    for k, c in enumerate(("pink", "yellow", "sky")): m.rbox((.6 - k * .06, .17, .44 - k * .04), (0, .085 + k * .18, 0), c, .05)
+    return m
+def p_tornillos():
+    m = Mesh()
+    for at, rz, s in (((-.14, 0, .06), 0, 1.0), ((.14, .0, -.04), 0, .82)):
+        n = Mesh(); n.lathe([(0, 0), (.04, .0), (.075, .08), (.075, .46), (0, .46)], color="alu", seg=12); cyl(n, .16, .13, (0, .45, 0), "steel", seg=6)
+        for k in range(6): n.lathe([(.07, .08 + k * .055), (.092, .1 + k * .055), (.07, .122 + k * .055)], color="alu_d", seg=12)
+        m.add(n, at, rz=rz, s=s)
+    return m
+def p_chapa():
+    m = Mesh()
+    for k in range(5): m.rbox((.66, .05, .56), (.012 * (-1) ** k, .03 + k * .065, .01 * (-1) ** (k + 1)), "alu" if k % 2 else "silver", .01)
+    for x in (-.18, .18): m.rbox((.05, .36, .58), (x, .17, 0), "blue", .01)
+    return m
+def p_tubo():
+    m = Mesh()
+    for x, y in ((-.18, .12), (.06, .12), (.3, .12), (-.06, .33), (.18, .33), (.06, .54)):
+        n = Mesh(); n.lathe([(.07, -.36), (.115, -.36), (.115, .36), (.07, .36)], color="copper", seg=14, axis="z"); cyl(n, .07, .7, (0, 0, -.35), "copper_d", axis="z", seg=12); m.add(n, (x - .06, y, 0))
+    return m
+def p_cable():
+    m = Mesh()
+    for y in (0, .42): cyl(m, .3, .06, (0, y, 0), "wood", seg=22)
+    cyl(m, .13, .4, (0, .04, 0), "wood_d", seg=14)
+    for k in range(5): ring(m, .19, .04, (0, .1 + k * .07, 0), "copper", seg=22, sides=8)
+    return m
+def p_lata():
+    m = Mesh(); m.lathe([(0, 0), (.15, 0), (.19, .05), (.19, .52), (.15, .58), (0, .56)], color="alu", seg=20); m.lathe([(.193, .08), (.193, .49)], color="red", seg=20); m.lathe([(.196, .22), (.196, .32)], color="white", seg=20); m.rbox((.1, .02, .05), (0, .575, .02), "steel", .008); return m
+def p_herramientas():
+    m = Mesh(); m.rbox((.66, .3, .34), (0, .15, 0), "yellow", .04); m.rbox((.67, .07, .35), (0, .3, 0), "slate", .03); m.rbox((.3, .05, .07), (0, .47, 0), "slate", .02)
+    for x in (-.14, .14): m.rbox((.05, .14, .07), (x, .4, 0), "slate", .02)
+    m.rbox((.09, .1, .03), (0, .25, .175), "silver", .01); return m
+def p_viga():
+    m = Mesh()
+    for y in (.05, .43): m.rbox((.34, .08, .74), (0, y, 0), "coat", .015)
+    m.rbox((.08, .34, .74), (0, .24, 0), "coat_d", .01)
+    for z in (-.22, .0, .22): m.ball((.05, .04, .04), (.0, .24, z), "coat", seg=8)
+    return m
+def p_engranaje():
+    m = Mesh(); m.add(gear(), (0, .05, 0)); return m
+def p_placa():
+    m = Mesh(); m.rbox((.68, .05, .56), (0, .05, 0), "pcb", .02); m.rbox((.2, .06, .2), (-.04, .1, .02), "black", .01)
+    for x, z, c in ((.22, .16, "blue"), (.22, -.14, "red"), (-.24, -.16, "orange")): cyl(m, .06, .16, (x, .07, z), c, seg=12)
+    for k in range(5): m.rbox((.03, .02, .1), (-.24 + k * .06, .085, .2), "gold", .005)
+    return m
+def p_bateria():
+    m = Mesh()
+    for x, c in ((-.15, "orange"), (.15, "green")): cyl(m, .13, .46, (x, 0, 0), "black", seg=16); m.lathe([(.133, .2), (.133, .46)], (x, 0, 0), c, seg=16); cyl(m, .05, .06, (x, .46, 0), "silver", seg=10)
+    return m
+def p_sensor():
+    m = Mesh(); m.rbox((.44, .3, .3), (0, .15, 0), "white", .06); m.ball((.13, .13, .08), (0, .17, .14), "navy", seg=16); m.ball((.07, .07, .05), (0, .17, .2), "sky", seg=12); cyl(m, .02, .2, (.14, .29, 0), "slate", seg=6); m.ball((.04,) * 3, (.14, .5, 0), "red", seg=8); return m
+def p_altavoz():
+    m = Mesh(); m.rbox((.42, .66, .34), (0, .33, 0), "slate", .05)
+    for y, r in ((.21, .15), (.5, .08)): n = Mesh(); n.lathe([(0, 0), (r, 0), (r, .03), (r * .8, .04), (r * .3, .015), (0, .02)], color="silver", seg=18, axis="z"); m.add(n, (0, y, .165)); m.ball((r * .35, r * .35, .03), (0, y, .19), "orange", seg=10)
+    return m
+def p_led():
+    m = Mesh(); cyl(m, .11, .2, color="alu", seg=14)
+    for k in range(3): ring(m, .11, .018, (0, .05 + k * .055, 0), "alu_d", seg=14, sides=5)
+    m.lathe([(0, .2), (.13, .2), (.24, .42), (.22, .56), (.12, .66), (0, .68)], color="led", seg=20); return m
+def p_mando():
+    m = Mesh(); m.rbox((.6, .16, .32), (0, .16, 0), "ink_v", .08)
+    for s in (-1, 1): m.ball((.13, .1, .2), (s * .24, .12, .12), "ink_v", seg=12)
+    for x, z in ((-.13, .02), (.13, .06)): cyl(m, .05, .09, (x, .22, z), "navy", seg=10)
+    for x, z, c in ((.2, -.06, "red"), (.27, .0, "yellow"), (.2, .0, "green")): m.ball((.03, .02, .03), (x, .245, z), c, seg=8)
+    m.rbox((.1, .02, .03), (-.22, .245, -.04), "white", .005); m.rbox((.03, .02, .1), (-.22, .246, -.04), "white", .005); return m
+def p_chip():
+    m = Mesh(); m.rbox((.5, .1, .5), (0, .1, 0), "navy", .02); m.rbox((.28, .02, .28), (0, .155, 0), "sky", .01)
+    for k in range(5):
+        for s in (-1, 1): m.rbox((.1, .04, .05), (s * .29, .07, -.2 + k * .1), "gold", .008); m.rbox((.05, .04, .1), (-.2 + k * .1, .07, s * .29), "gold", .008)
+    return m
+def p_pantalla():
+    m = Mesh(); m.rbox((.72, .46, .06), (0, .4, 0), "black", .03); m.rbox((.64, .38, .02), (0, .4, .032), "sky", .01); m.rbox((.2, .1, .01), (-.16, .47, .045), "white", .004); m.rbox((.08, .16, .05), (0, .12, 0), "steel", .01); m.rbox((.34, .04, .2), (0, .02, 0), "steel", .015); return m
+def p_movil():
+    m = Mesh(); n = Mesh(); n.rbox((.36, .68, .06), (0, .34, 0), "navy", .05); n.rbox((.31, .6, .02), (0, .34, .031), "sky", .02)
+    for k, c in enumerate(("red", "yellow", "green", "white", "orange", "lilac")): n.rbox((.07, .07, .012), (-.09 + (k % 3) * .09, .44 - (k // 3) * .1, .045), c, .012)
+    m.add(n, (0, .02, 0), rx=-.12); return m
+def p_dron():
+    m = Mesh(); m.rbox((.26, .13, .34), (0, .2, 0), "white", .05); m.rbox((.16, .05, .2), (0, .28, 0), "orange", .02); m.ball((.05,) * 3, (0, .15, .17), "navy", seg=10)
+    for x in (-1, 1):
+        for z in (-1, 1): n = Mesh(); n.rbox((.3, .04, .05), (.15, 0, 0), "slate", .015); m.add(n, (x * .1, .2, z * .1), ry=-math.atan2(z, x)); cyl(m, .035, .1, (x * .28, .18, z * .28), "slate", seg=8); cyl(m, .16, .015, (x * .28, .28, z * .28), "orange", seg=16)
+    for x in (-.1, .1): m.rbox((.02, .13, .26), (x, .07, 0), "slate", .008)
+    return m
+def p_aspirador():
+    m = Mesh(); m.lathe([(0, .03), (.34, .03), (.36, .07), (.35, .17), (.3, .2), (0, .2)], color="white", seg=26); m.lathe([(0, .2), (.12, .2), (.11, .25), (0, .25)], color="green", seg=18); m.rbox((.3, .06, .06), (0, .11, .32), "slate", .02); m.ball((.03, .015, .03), (.2, .205, .05), "green", seg=8); return m
+def p_solar():
+    m = Mesh(); n = Mesh(); n.rbox((.7, .04, .54), (0, 0, 0), "alu", .01)
+    for i in range(4):
+        for k in range(3): n.rbox((.15, .02, .15), (-.25 + i * .167, .022, -.167 + k * .167), "solar" if (i + k) % 2 else "solar_l", .005)
+    m.add(n, (0, .3, 0), rx=.5); m.rbox((.05, .3, .05), (0, .13, -.08), "steel", .01); m.rbox((.3, .03, .24), (0, .015, -.04), "steel", .01); return m
+def p_reloj():
+    m = Mesh(); m.rbox((.18, .72, .05), (0, .36, -.03), "ribbon", .02); m.rbox((.3, .34, .1), (0, .36, 0), "navy", .07); m.rbox((.23, .26, .02), (0, .36, .052), "sky", .03); m.rbox((.02, .1, .01), (0, .4, .066), "white", .003); m.rbox((.08, .02, .01), (.035, .355, .066), "white", .003); cyl(m, .02, .04, (.15, .36, 0), "gold", axis="x", seg=8); return m
+def p_gafas():
+    m = Mesh(); m.rbox((.6, .3, .26), (0, .22, .06), "ink_v", .1); m.rbox((.5, .2, .03), (0, .22, .19), "navy", .03); n = Mesh(); ring(n, .27, .035, (0, 0, 0), "slate", seg=22, sides=6); m.add(n, (0, .24, -.12)); m.ball((.03, .03, .02), (.18, .3, .205), "sky", seg=8); return m
+def p_patinete():
+    m = Mesh(); m.rbox((.2, .05, .62), (0, .13, -.02), "teal", .02)
+    for z in (-.3, .32): cyl(m, .1, .07, (-.035, .1, z), "black", axis="x", seg=16); cyl(m, .045, .08, (-.04, .1, z), "silver", axis="x", seg=10)
+    m.rbox((.05, .66, .05), (0, .46, .3), "slate", .015); m.rbox((.38, .05, .05), (0, .79, .3), "slate", .02)
+    for x in (-.17, .17): m.rbox((.09, .065, .065), (x, .79, .3), "red", .02)
+    return m
+def p_robot():
+    m = Mesh(); m.rbox((.36, .32, .24), (0, .34, 0), "red", .06); m.rbox((.34, .24, .24), (0, .64, 0), "white", .08); m.rbox((.26, .12, .02), (0, .64, .12), "navy", .03)
+    for x in (-.06, .06): m.ball((.03, .035, .015), (x, .64, .135), "screen", seg=8)
+    for s in (-1, 1): m.rbox((.09, .26, .1), (s * .24, .34, 0), "silver", .04); m.rbox((.13, .18, .16), (s * .09, .09, .01), "slate", .04)
+    cyl(m, .012, .08, (0, .75, 0), "steel", seg=6); m.ball((.03,) * 3, (0, .85, 0), "yellow", seg=8); m.ball((.05, .05, .02), (0, .36, .125), "yellow", seg=10); return m
+MODELS.update({k: v for k, v in list(globals().items()) if k.startswith("p_") and callable(v)})
+
 if __name__ == "__main__":
     g.OUT.mkdir(parents=True, exist_ok=True)
     only = sys.argv[1:]

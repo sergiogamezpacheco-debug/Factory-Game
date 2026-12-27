@@ -360,6 +360,13 @@ const BACKDROPS: Dictionary = {
 	"golosinas": ["c98f63", "a8714a", "f3c6d8", "b86a92", "a8713c"],
 	"jugueteria": ["d9a866", "b98544", "ffe2a6", "5a86c9", "a8713c"],
 	"floristeria": ["b9b08a", "a39a74", "cfe8d6", "5f9a72", "a8713c"],
+	"limpieza": ["8fbfc4", "7aabb0", "cdeeea", "3f9c94", "6f8d94"],
+	"papeleria": ["c9a878", "b08d5e", "fbeec2", "b98a2e", "a8713c"],
+	"textil": ["c99aa8", "b3828f", "fbe0ea", "b0527e", "a8713c"],
+	"quimica": ["9a92b8", "867ea5", "e3dbf6", "6a4fae", "7f78a0"],
+	"metalurgia": ["7f8798", "6d7587", "c6ccd8", "4b5468", "6b7690"],
+	"electronica": ["93b8a2", "7fa48e", "d9f0df", "2f8f58", "6f9480"],
+	"tecnologia": ["8fa3c8", "7c90b5", "d9e6fb", "2f5fb0", "7488b0"],
 }
 
 

@@ -223,7 +223,7 @@ static func _theme(id: String) -> Dictionary:
 		return {"wall": Color("dff3d8"), "acc": Color("3fae6a"), "ink": Color("ffffff"), "decor": "pot_rosa", "glass": Color("c8f0e8")}
 	var t: Dictionary = Catalog.factory_type(id)
 	var col := Color(str(t["color"]))
-	return {"wall": col.lightened(0.55), "acc": col, "ink": Color("ffffff"), "decor": "box", "glass": Color("9fdcff")}
+	return {"wall": col.lightened(0.55), "acc": col, "ink": Color("ffffff"), "decor": str(TradeArt.DECOR.get(id, "box")), "glass": Color("9fdcff")}
 
 
 ## Nv 1-2: taller pequeño de chapa con tejado a dos aguas en un solar de tierra.
@@ -395,7 +395,8 @@ static func _factory(n: Node3D, id: String, w: float, d: float, robots: bool = f
 		_:
 			slab(n, Vector3(hw, 2.4, hd), Vector3(hx, 0.12, hz), col.lightened(0.55))
 			slab(n, Vector3(hw + 0.2, 0.25, hd + 0.2), Vector3(hx, 2.52, hz), col)
-			cyl(n, 0.3, 2.0, Vector3(hx + hw / 2.0 - 0.6, 2.5, hz - hd / 2.0 + 0.6), Color("9aa3b8"))
+			slab(n, Vector3(hw + 0.04, 0.3, hd + 0.04), Vector3(hx, 0.45, hz), col)
+			TradeArt.roof(n, id, hx, hz, hw, w, 2.77)
 			_sign(n, str(t["name"]).to_upper(), Vector3(hx, 2.1, front + 0.06), col.darkened(0.2), Color("ffffff"), 3.6)
 	slab(n, Vector3(1.6, 1.4, 0.08), Vector3(hx - 0.6, 0.12, front + 0.01), Color("4b5468"))
 	for x: float in [hx + 0.9, hx + 1.9]:

@@ -123,6 +123,43 @@ func _initialize() -> void:
 	sj.turn(0)
 	check(sj.fit(0, true) == "ok", "encajar: girada entra")
 
+	# Limpieza, Papelería, Textil, Química, Metalurgia, Electrónica y Alta tecnología
+	var wr := RandomNumberGenerator.new()
+	wr.seed = 12
+	var cloth_ok: bool = true
+	var wire_ok: bool = true
+	var mix_ok: bool = true
+	for i: int in 60:
+		var seen_c: Dictionary = {}
+		for part: Array in WorkJob.cut_cloth(wr, 5, 4, 5):
+			cloth_ok = cloth_ok and part.size() >= 2
+			for q: Vector2i in part:
+				cloth_ok = cloth_ok and not seen_c.has(q)
+				seen_c[q] = true
+		cloth_ok = cloth_ok and seen_c.size() == 20
+		var used_c: Dictionary = {}
+		var paths: Array = WorkJob.circuit(wr, 6, 3 + i % 3)
+		wire_ok = wire_ok and paths.size() == 3 + i % 3
+		for path: Array in paths:
+			wire_ok = wire_ok and path.size() >= 4
+			for q: Vector2i in path:
+				wire_ok = wire_ok and not used_c.has(q)
+				used_c[q] = true
+		var rec: Array[float] = WorkJob.recipe(wr)
+		mix_ok = mix_ok and absf(rec[0] + rec[1] + rec[2] - 0.8) < 0.001 and rec.min() > 0.1
+	check(cloth_ok, "patrones: las piezas llenan la tela justa")
+	check(wire_ok, "circuitos: siempre hay solución sin cruces")
+	check(mix_ok and WorkJob.likeness([0.3, 0.3, 0.2] as Array[float], [0.3, 0.3, 0.2] as Array[float]) == 1.0, "mezclas: tres medidas posibles")
+	var re := WorkJob.Reactor.new()
+	while not re.done() and re.time < 60.0:
+		re.step(0.05, re.heat > 0.6, re.press > 0.6)
+	check(re.done() and re.judge() == "perfecto", "reactor: con las dos válvulas a tiempo sale perfecto")
+	re = WorkJob.Reactor.new()
+	for i: int in 400:
+		re.step(0.05, false, false)
+	check(re.alarms >= 1 and re.green < WorkJob.Reactor.NEED, "reactor: sin tocar nada, se pasa")
+	check(WorkJob.merge(["perfecto", "perfecto"]) == "perfecto" and WorkJob.merge(["perfecto", "bien"]) == "bien" and WorkJob.merge(["mal", "perfecto"]) == "mal", "notas de una pieza")
+
 	# Empaquetado
 	var p := PackingBox.new(8)
 	var best: int = p.best_box()

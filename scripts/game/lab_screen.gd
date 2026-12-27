@@ -2,7 +2,7 @@ class_name LabScreen
 extends Screen
 ## Minijuegos de las secciones de cada fábrica de nivel 1, en modo práctica.
 
-const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["floristeria", "Flores"], ["puerto", "Otros"]]
+const TYPES: Array = [["alimentacion", "Alimentación"], ["golosinas", "Golosinas"], ["jugueteria", "Juguetería"], ["floristeria", "Flores"], ["limpieza", "Limpieza"], ["papeleria", "Papelería"], ["textil", "Textil"], ["quimica", "Química"], ["metalurgia", "Metalurgia"], ["electronica", "Electrónica"], ["tecnologia", "Tecnología"], ["puerto", "Otros"]]
 const PRODUCTION: Dictionary = {
 	"alimentacion": ["Línea de envasado", "Mantén para llenar hasta la marca y tapa en el momento justo.", "drink_zumo", "filling"],
 	"golosinas": ["Cocina y moldeado", "Cuece hasta el punto justo y vierte en el molde a tiempo.", "lollipop", "craft"],
@@ -11,7 +11,7 @@ const PRODUCTION: Dictionary = {
 }
 
 ## Minijuegos que pueden salir en el reto del día.
-const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"]]
+const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"], ["limpieza", "mix"], ["papeleria", "print"], ["textil", "sew"], ["textil", "nest"], ["quimica", "reactor"], ["metalurgia", "forge"], ["electronica", "wire"], ["tecnologia", "board"]]
 
 const FINISH: Dictionary = {
 	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
@@ -26,6 +26,9 @@ func title() -> String:
 
 
 static func script_for(id: String) -> Script:
+	var own: Script = Trades.script_for(id)
+	if own != null:
+		return own
 	match id:
 		"reception":
 			return ReceptionScreen
@@ -78,8 +81,11 @@ func games(t: String) -> Array:
 			["Tren", "Carga de vagones", "Reparte el peso y respeta cada estación.", "crate", "wagon"],
 			["Puerto seco", "Aduana", "Compara los papeles con el contenedor y sella o retén.", "paper", "customs"],
 		]
-	var prod: Array = PRODUCTION[t]
-	var fin: Array = FINISH[t]
+	var own: bool = Trades.has(t)
+	var g0: Array = Trades.game(t, 0) if own else []
+	var g1: Array = Trades.game(t, 1) if own else []
+	var prod: Array = [g0[1], g0[2], g0[3], g0[0]] if own else PRODUCTION[t]
+	var fin: Array = [g1[1], g1[2], g1[3], g1[0]] if own else FINISH[t]
 	var out: Array = [
 		["Recepción", "Control de entrada", "Revisa el albarán y rechaza cajas rotas, mojadas, caducadas o que sobran.", "box_broken", "reception"],
 		["Producción", prod[0], prod[1], prod[2], prod[3]],
@@ -104,9 +110,12 @@ func build() -> void:
 	cam = Kit.camera(self, Vector3(0, 6, 9), Vector3(0, 1, 0), 50.0)
 	top_bar()
 	var col := Kit.vbox(12)
-	var tabs := Kit.hbox(8)
+	var tabs := GridContainer.new()
+	tabs.columns = 4
+	tabs.add_theme_constant_override("h_separation", 8)
+	tabs.add_theme_constant_override("v_separation", 6)
 	for td: Array in TYPES:
-		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 17, 130, 58)
+		var tb := Kit.button(td[1], Kit.BLUE if td[0] == app.lab_type else Color("8d98b8"), 18, 164, 46)
 		tb.name = "LabTab_" + str(td[0])
 		var tid: String = td[0]
 		tb.pressed.connect(func() -> void:
@@ -146,7 +155,7 @@ func build() -> void:
 		row.add_child(b)
 		p.add_child(row)
 		list.add_child(p)
-	col.add_child(Kit.scroll(list, screen_h() - 124.0 - 58.0 - 34.0 - 24.0 - 130.0))
+	col.add_child(Kit.scroll(list, screen_h() - 124.0 - 150.0 - 34.0 - 24.0 - 130.0))
 	Kit.place(ui, col, Vector2(20, 124), Vector2(680, 0))
 	nav(4, "PRÁCTICA")
 

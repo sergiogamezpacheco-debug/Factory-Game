@@ -4,7 +4,7 @@ extends RefCounted
 ## Estados del barco: "sin_barco" → "viaje" (llega en eta) → "esperando" (atraque) → "amarrado" (grúa) → "viaje".
 
 const SECTIONS: Array[String] = ["atraque", "grua"]
-const COLORS: Dictionary = {"alimentacion": "red", "golosinas": "purple", "jugueteria": "blue", "export": "yellow"}
+const COLORS: Dictionary = {"alimentacion": "red", "golosinas": "purple", "jugueteria": "blue", "floristeria": "green", "limpieza": "blue", "papeleria": "orange", "textil": "purple", "quimica": "orange", "metalurgia": "red", "electronica": "green", "tecnologia": "blue", "export": "yellow"}
 
 
 static func cfg() -> Dictionary:
