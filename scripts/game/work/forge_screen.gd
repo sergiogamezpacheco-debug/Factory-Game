@@ -8,6 +8,7 @@ const COLD: float = 0.35
 const HOT: float = 0.9
 var heat: float = 1.0
 var beat: float = 0.0
+var pace: float = 1.0
 var hits: int = 0
 var faults: int = 0
 var heating: bool = false
@@ -63,7 +64,7 @@ func _pulse() -> float:
 
 
 func on_beat() -> bool:
-	return _pulse() > 0.8
+	return _pulse() > 0.74
 
 
 func _metal() -> Color:
@@ -143,7 +144,7 @@ func process_game(delta: float) -> void:
 		else:
 			heat = maxf(0.0, heat - delta * 0.055)
 			piece.position = piece.position.lerp(Vector3(0, TOP + 1.27, 0.8), delta * 9.0)
-			beat = fmod(beat + delta, 1.15)
+			beat = fmod(beat + delta * pace, 1.15)
 		var was: bool = hint_l.text.begins_with("Metal")
 		if was != (heat < COLD):
 			_say()

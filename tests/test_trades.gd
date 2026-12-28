@@ -110,6 +110,7 @@ func bot(s: WorkScreen, pic: String) -> void:
 				await release(p)
 			ForgeScreen:
 				var m := s as ForgeScreen
+				m.pace = 0.4
 				if m.heat < 0.45:
 					await hold_until("Oven", func() -> bool: return m.heat > 0.85)
 				await until(func() -> bool: return m.on_beat() and not m._busy, 4.0)

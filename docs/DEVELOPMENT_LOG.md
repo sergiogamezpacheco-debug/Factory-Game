@@ -344,4 +344,5 @@ Decisiones del usuario (27-12, 23:32): terminar todas las fábricas; cambiar el 
 - **Cadenas:** tener la fábrica anterior baja la mercancía un 20 % (hasta el 40 % con dos).
 - **Edificios** (`trade_art.gd`): seña en el tejado, añadidos por nivel, máquinas del interior y puesto de acabado.
 - La caja de los edificios crece con el precio de lo que venden.
+- Forja: el margen del golpe pasa de 0,23 a 0,30 s (con pocos fotogramas era demasiado corto).
 - Pruebas: `tests/test_trades` juega los 14 minijuegos y la cadena completa con toques reales.
