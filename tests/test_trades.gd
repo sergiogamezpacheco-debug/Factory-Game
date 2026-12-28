@@ -282,6 +282,9 @@ func _ready() -> void:
 		f["level"] = 4
 		Plant.ensure(f)
 		f["stock"] = 30
+		# Los robots del nivel 10 pueden haber fabricado ya algo
+		(f["products"] as Array).fill(0)
+		(f["finished"] as Array).fill(0)
 		f["order_timer"] = -9999.0
 		f["orders"] = [{"client": "Hotel Miramar", "need": [0, 2, 0, 0, 0, 0, 0, 2], "unit_price": 20.0, "xp": 10, "packed": false}]
 		app.show_factory(uids[t])
