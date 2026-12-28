@@ -11,7 +11,7 @@ const PRODUCTION: Dictionary = {
 }
 
 ## Minijuegos que pueden salir en el reto del día.
-const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"], ["limpieza", "mix"], ["papeleria", "print"], ["textil", "sew"], ["textil", "nest"], ["quimica", "reactor"], ["metalurgia", "forge"], ["electronica", "wire"], ["tecnologia", "board"]]
+const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "stock"], ["puerto", "dress"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"], ["limpieza", "mix"], ["papeleria", "print"], ["textil", "sew"], ["textil", "nest"], ["quimica", "reactor"], ["metalurgia", "forge"], ["electronica", "wire"], ["tecnologia", "board"]]
 
 const FINISH: Dictionary = {
 	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
@@ -52,6 +52,10 @@ static func script_for(id: String) -> Script:
 			return BakeryShiftScreen
 		"grill":
 			return GrillShiftScreen
+		"stock":
+			return StockShiftScreen
+		"dress":
+			return DressShiftScreen
 		"recycle":
 			return RecycleSortScreen
 		"switch":
@@ -74,6 +78,8 @@ func games(t: String) -> Array:
 			["Cafetería", "Turno en la barra", "Rosquillas con topping, cafés, bebidas, batidos y granizados según la comanda.", "donut", "cafe"],
 			["Panadería", "Masa y horno", "Pliega la masa al ritmo y saca cada pan cuando esté en su punto.", "loaf", "bakery"],
 			["Food truck", "Plancha y montaje", "Gira la carne a tiempo y monta la hamburguesa del ticket sin que se caiga.", "burger", "grill"],
+			["Supermercado", "Estantes y caja", "Repón cada producto, tira lo caducado y da el cambio justo.", "drink_leche", "stock"],
+			["Tienda de ropa", "Vestir al cliente", "Memoriza la foto y repite el conjunto prenda a prenda.", "p_camiseta", "dress"],
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
 			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],

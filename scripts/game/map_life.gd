@@ -126,7 +126,7 @@ func decorate(bd: Dictionary, n: Node3D) -> void:
 		body.add_child(sm)
 		sm.name = "Smoke"
 		smokes.append({"node": sm, "uid": int(bd["uid"])})
-	if ms.inside < 0 and (bd.has("factory") or bd.has("cafe") or bd.has("port") or bd.has("rail")):
+	if ms.inside < 0 and (bd.has("hall") or bd.has("factory") or bd.has("cafe") or bd.has("port") or bd.has("rail")):
 		icons[int(bd["uid"])] = {"node": n, "holder": null, "key": "", "panel": "", "label": null}
 		_update_icon(int(bd["uid"]))
 		if bd.has("factory") and Plant.building(bd["factory"]):
@@ -250,6 +250,8 @@ func _update_icon(uid: int) -> void:
 		return
 	# Solo tres avisos: avería o tarea («!»), monedas por cobrar y obra en marcha
 	var ic: Dictionary = Plant.map_icon(company, b["factory"]) if b.has("factory") else {}
+	if b.has("hall") and Hood.mood(company) <= float(Hood.cfg()["need"]):
+		ic = {"icon": "!", "color": Color("ff8a1f")}
 	if company.till_ready(b) and str(ic.get("icon", "")) not in ["⚠", "⏳"]:
 		ic = {"icon": "💰", "color": Color("ffc21f")}
 	var key: String = str(ic.get("icon", ""))

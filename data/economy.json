@@ -1642,14 +1642,15 @@
   {
    "id": "solar",
    "name": "Central solar",
-   "level": 12,
-   "cost": 15000,
+   "level": 9,
+   "cost": 12000,
    "size": [
-    4,
-    3
+    5,
+    5
    ],
    "cat": "infra",
-   "desc": "Reduce costes. (Próximamente.)"
+   "desc": "Da luz a 900 vecinos del barrio y paga la mitad de la luz de tus robots.",
+   "town": true
   },
   {
    "id": "tren",
@@ -1662,6 +1663,44 @@
    ],
    "cat": "infra",
    "desc": "En el descampado junto a la vía. El tren deja de pasar de largo: compras a granel más baratas y, al mejorarla, envíos nacionales y puerto seco."
+  },
+  {
+   "id": "ayuntamiento",
+   "name": "Ayuntamiento",
+   "level": 5,
+   "cost": 4000,
+   "size": [
+    7,
+    5
+   ],
+   "cat": "infra",
+   "desc": "Funda el barrio, al otro lado de la autovía. Con él llegan vecinos: compran en tus tiendas, trabajan contigo y pagan un contrato cada domingo."
+  },
+  {
+   "id": "supermercado",
+   "name": "Supermercado",
+   "level": 6,
+   "cost": 3200,
+   "size": [
+    5,
+    5
+   ],
+   "cat": "infra",
+   "town": true,
+   "desc": "Da de comer al barrio. Repón los estantes, retira lo caducado y cobra en la caja dando bien el cambio."
+  },
+  {
+   "id": "ropa",
+   "name": "Tienda de ropa",
+   "level": 7,
+   "cost": 3600,
+   "size": [
+    5,
+    5
+   ],
+   "cat": "infra",
+   "town": true,
+   "desc": "Viste al barrio. Fíjate en la foto de cada cliente y prepárale el mismo conjunto."
   }
  ],
  "logistics": [
@@ -2161,6 +2200,20 @@
       9
      ]
     ]
+   },
+   {
+    "id": "barrio",
+    "name": "Barrio",
+    "level": 5,
+    "color": "f2dcc0",
+    "rects": [
+     [
+      3,
+      -16,
+      41,
+      13
+     ]
+    ]
    }
   ],
   "roads": [
@@ -2264,6 +2317,31 @@
      21,
      2
     ]
+   },
+   {
+    "r": [
+     3,
+     -3,
+     41,
+     2
+    ]
+   },
+   {
+    "r": [
+     3,
+     -10,
+     41,
+     2
+    ]
+   },
+   {
+    "r": [
+     23,
+     -16,
+     2,
+     16
+    ],
+    "k": "av"
    }
   ],
   "rails": [
@@ -2508,6 +2586,78 @@
      24,
      39
     ]
+   },
+   {
+    "id": "B1",
+    "r": [
+     3,
+     -8,
+     5,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "barrio"
+   },
+   {
+    "id": "B2",
+    "r": [
+     8,
+     -8,
+     5,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "barrio"
+   },
+   {
+    "id": "B3",
+    "r": [
+     13,
+     -8,
+     5,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "barrio"
+   },
+   {
+    "id": "B4",
+    "r": [
+     32,
+     -8,
+     6,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "barrio"
+   },
+   {
+    "id": "B5",
+    "r": [
+     38,
+     -8,
+     6,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "barrio"
+   },
+   {
+    "id": "AYTO",
+    "r": [
+     25,
+     -8,
+     7,
+     5
+    ],
+    "face": "s",
+    "zone": "barrio",
+    "kind": "ayuntamiento"
    }
   ],
   "scenery": [
@@ -2564,6 +2714,15 @@
      1,
      1
     ]
+   },
+   {
+    "t": "plaza",
+    "r": [
+     18,
+     -8,
+     5,
+     5
+    ]
    }
   ],
   "trees": [
@@ -2601,6 +2760,45 @@
   "entry": [
    0,
    1
+  ],
+  "north": -17,
+  "homes": [
+   [
+    17,
+    -16,
+    6,
+    6
+   ],
+   [
+    25,
+    -16,
+    6,
+    6
+   ],
+   [
+    11,
+    -16,
+    6,
+    6
+   ],
+   [
+    31,
+    -16,
+    6,
+    6
+   ],
+   [
+    5,
+    -16,
+    6,
+    6
+   ],
+   [
+    37,
+    -16,
+    6,
+    6
+   ]
   ]
  },
  "filling": {
@@ -5871,6 +6069,242 @@
     "seconds": 125,
     "tip": 0.6
    }
+  },
+  "supermercado": {
+   "special_mult": 1.3,
+   "own_discount": 0.6,
+   "xp_per_client": 5,
+   "worker": "Reponedores",
+   "color": "2f9e62",
+   "items": [
+    {
+     "id": "s_leche",
+     "name": "Leche",
+     "level": 1,
+     "price": 15,
+     "cost": 5,
+     "from": "alimentacion",
+     "model": "drink_leche"
+    },
+    {
+     "id": "s_pan",
+     "name": "Pan",
+     "level": 1,
+     "price": 14,
+     "cost": 4,
+     "from": "alimentacion",
+     "model": "loaf"
+    },
+    {
+     "id": "s_huevos",
+     "name": "Conservas",
+     "level": 2,
+     "price": 19,
+     "cost": 6,
+     "from": "alimentacion",
+     "model": "p_conserva"
+    },
+    {
+     "id": "s_limpieza",
+     "name": "Limpieza",
+     "level": 3,
+     "price": 26,
+     "cost": 9,
+     "from": "limpieza",
+     "model": "p_detergente"
+    },
+    {
+     "id": "s_helado",
+     "name": "Helado",
+     "level": 4,
+     "price": 30,
+     "cost": 10,
+     "from": "alimentacion",
+     "model": "p_helado"
+    }
+   ],
+   "levels": [
+    {
+     "name": "Ultramarinos",
+     "cost": 0,
+     "player": 1,
+     "queue": 10,
+     "arrivals": 2.2,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Leche y pan"
+    },
+    {
+     "name": "Autoservicio",
+     "cost": 3200,
+     "player": 8,
+     "queue": 15,
+     "arrivals": 2.8,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Se añaden conservas"
+    },
+    {
+     "name": "Supermercado",
+     "cost": 7000,
+     "player": 10,
+     "queue": 21,
+     "arrivals": 3.5,
+     "staff": 2,
+     "price_mult": 1.05,
+     "text": "Se añade limpieza y otro reponedor"
+    },
+    {
+     "name": "Súper con parking",
+     "cost": 14000,
+     "player": 13,
+     "queue": 28,
+     "arrivals": 4.3,
+     "staff": 2,
+     "price_mult": 1.1,
+     "text": "Se añaden helados"
+    },
+    {
+     "name": "Hipermercado",
+     "cost": 26000,
+     "player": 16,
+     "queue": 36,
+     "arrivals": 5.4,
+     "staff": 3,
+     "price_mult": 1.25,
+     "text": "Otro reponedor y +25 % de precio"
+    }
+   ],
+   "barista": {
+    "hire": 320,
+    "salary": 3.4,
+    "speed": 1.0,
+    "precision": 0.8,
+    "seconds": 17.0
+   },
+   "shift": {
+    "clients": 9,
+    "seconds": 130,
+    "tip": 0.5
+   }
+  },
+  "ropa": {
+   "special_mult": 1.3,
+   "own_discount": 0.6,
+   "xp_per_client": 8,
+   "worker": "Dependientes",
+   "color": "b0479b",
+   "items": [
+    {
+     "id": "r_camiseta",
+     "name": "Camiseta",
+     "level": 1,
+     "price": 34,
+     "cost": 12,
+     "from": "textil",
+     "model": "p_camiseta"
+    },
+    {
+     "id": "r_gorra",
+     "name": "Gorra",
+     "level": 1,
+     "price": 28,
+     "cost": 9,
+     "from": "textil",
+     "model": "p_gorra"
+    },
+    {
+     "id": "r_vaquero",
+     "name": "Vaquero",
+     "level": 2,
+     "price": 44,
+     "cost": 16,
+     "from": "textil",
+     "model": "p_vaquero"
+    },
+    {
+     "id": "r_sudadera",
+     "name": "Sudadera",
+     "level": 3,
+     "price": 52,
+     "cost": 19,
+     "from": "textil",
+     "model": "p_sudadera"
+    },
+    {
+     "id": "r_abrigo",
+     "name": "Abrigo",
+     "level": 4,
+     "price": 66,
+     "cost": 24,
+     "from": "textil",
+     "model": "p_abrigo"
+    }
+   ],
+   "levels": [
+    {
+     "name": "Mercería",
+     "cost": 0,
+     "player": 1,
+     "queue": 8,
+     "arrivals": 1.4,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Camisetas y gorras"
+    },
+    {
+     "name": "Boutique",
+     "cost": 3800,
+     "player": 9,
+     "queue": 12,
+     "arrivals": 1.8,
+     "staff": 1,
+     "price_mult": 1.0,
+     "text": "Se añaden vaqueros"
+    },
+    {
+     "name": "Tienda de moda",
+     "cost": 8000,
+     "player": 11,
+     "queue": 17,
+     "arrivals": 2.3,
+     "staff": 2,
+     "price_mult": 1.05,
+     "text": "Se añaden sudaderas y otro dependiente"
+    },
+    {
+     "name": "Escaparate doble",
+     "cost": 16000,
+     "player": 14,
+     "queue": 23,
+     "arrivals": 2.8,
+     "staff": 2,
+     "price_mult": 1.1,
+     "text": "Se añaden abrigos"
+    },
+    {
+     "name": "Casa de moda",
+     "cost": 30000,
+     "player": 17,
+     "queue": 30,
+     "arrivals": 3.6,
+     "staff": 3,
+     "price_mult": 1.25,
+     "text": "Otro dependiente y +25 % de precio"
+    }
+   ],
+   "barista": {
+    "hire": 340,
+    "salary": 3.8,
+    "speed": 1.0,
+    "precision": 0.8,
+    "seconds": 24.0
+   },
+   "shift": {
+    "clients": 5,
+    "seconds": 130,
+    "tip": 0.8
+   }
   }
  },
  "payroll": {
@@ -5967,6 +6401,86 @@
     "quimica",
     "papeleria"
    ]
+  }
+ },
+ "hood": {
+  "start": 20,
+  "need": 0.5,
+  "fill_minutes": 600,
+  "pay": 25,
+  "crowd": 0.0008,
+  "crowd_max": 1.8,
+  "orders": 0.0004,
+  "orders_max": 1.4,
+  "extra_candidate": 150,
+  "tiers": [
+   20,
+   45,
+   80,
+   130,
+   180
+  ],
+  "levels": [
+   {
+    "name": "Casa consistorial",
+    "cost": 0,
+    "player": 1,
+    "blocks": 3,
+    "tier": 1,
+    "text": "Tres solares con casas bajas"
+   },
+   {
+    "name": "Ayuntamiento",
+    "cost": 9000,
+    "player": 8,
+    "blocks": 4,
+    "tier": 2,
+    "text": "Otro solar y casas adosadas"
+   },
+   {
+    "name": "Ayuntamiento con reloj",
+    "cost": 22000,
+    "player": 11,
+    "blocks": 5,
+    "tier": 3,
+    "text": "Otro solar y bloques de tres plantas"
+   },
+   {
+    "name": "Palacio municipal",
+    "cost": 48000,
+    "player": 14,
+    "blocks": 6,
+    "tier": 4,
+    "text": "El sexto solar y bloques de cinco plantas"
+   },
+   {
+    "name": "Gran ayuntamiento",
+    "cost": 90000,
+    "player": 17,
+    "blocks": 6,
+    "tier": 5,
+    "text": "Torres de siete plantas"
+   }
+  ],
+  "full": 0.9,
+  "food": {
+   "alimentacion": 60,
+   "supermercado": 130,
+   "panaderia": 35,
+   "cafeteria": 25,
+   "foodtruck": 25
+  },
+  "clothes": {
+   "textil": 70,
+   "ropa": 150
+  },
+  "work": {
+   "person": 14,
+   "level": 8
+  },
+  "light": {
+   "base": 320,
+   "solar": 900
   }
  }
 }

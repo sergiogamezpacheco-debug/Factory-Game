@@ -14,7 +14,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -77,6 +77,8 @@ jobs:
           grep -q "FLORES: 0 fallos" test_output/flowers.log
           timeout 1800 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_trades.tscn 2>&1 | tee test_output/trades.log
           grep -q "OFICIOS: 0 fallos" test_output/trades.log
+          timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_hood.tscn 2>&1 | tee test_output/hood.log
+          grep -q "BARRIO: 0 fallos" test_output/hood.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_people.tscn 2>&1 | tee test_output/people.log
           grep -q "GENTE: 0 fallos" test_output/people.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_town.tscn 2>&1 | tee test_output/town.log

@@ -75,7 +75,7 @@ const MAP_VERSION: int = 4
 ## Versión de las reglas de nivel (2 = fábricas hasta el nivel 10).
 const RULES_VERSION: int = 2
 ## Parcelas que solo admiten su propia instalación.
-const SPECIAL: Array[String] = ["logistica", "tren", "puerto", "reciclaje"]
+const SPECIAL: Array[String] = ["logistica", "tren", "puerto", "reciclaje", "ayuntamiento"]
 ## Viajes en marcha que dibuja el mapa: {kind, uid, t0, t1, in, level, back}. No se guardan.
 var trips: Array[Dictionary] = []
 var _trip_n: int = 0
@@ -211,8 +211,15 @@ func fits(id: String, pl: Dictionary) -> bool:
 		return id == kind
 	if id in SPECIAL or bool(Catalog.item(id).get("annex", false)):
 		return false
+	# El barrio es para tiendas y servicios; sus tiendas propias solo van allí
+	var town: bool = bool(Catalog.item(id).get("town", false))
+	if kind == "barrio":
+		if not (town or id == "cafeteria" or Catalog.data()["shops"].has(id)):
+			return false
+	elif town:
+		return false
 	# Las parcelas grandes se reservan para fábricas
-	if (id == "cafeteria" or Catalog.data()["shops"].has(id)) and kind != "pequena":
+	if (id == "cafeteria" or Catalog.data()["shops"].has(id)) and not kind in ["pequena", "barrio"]:
 		return false
 	if Catalog.is_factory(id) and kind != "grande":
 		return false
@@ -351,6 +358,10 @@ func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 		out["zone_level"] = int(zone(str(pl["zone"]))["level"])
 	elif not fits(id, pl):
 		out["status"] = "no_cabe"
+	elif str(pl.get("kind", "")) == "barrio" and Hood.hall(self).is_empty():
+		out["status"] = "ayuntamiento"
+	elif id in ["ayuntamiento", "solar"] and buildings.any(func(b: Dictionary) -> bool: return str(b["kind"]) == id):
+		out["status"] = "ya_tienes"
 	elif id == "puerto" and not port().is_empty():
 		out["status"] = "un_puerto"
 	elif id == "reciclaje" and not Recycle.plant_building(self).is_empty():
@@ -402,6 +413,9 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	if Catalog.data()["shops"].has(id):
 		b["cafe"] = Cafe.new_cafe(id)
 		message.emit("¡%s en marcha! Ya hay gente esperando" % Catalog.item(id)["name"])
+	if id == "ayuntamiento":
+		b["hall"] = Hood.new_hall(self)
+		message.emit("¡Barrio fundado! Ya llegan los primeros %d vecinos" % int(b["hall"]["pop"]))
 	if id == "tren":
 		b["rail"] = Railway.new_terminal(self)
 		message.emit("¡Apeadero montado! El próximo tren ya parará aquí")
@@ -1208,7 +1222,7 @@ func export_orders(f: Dictionary) -> int:
 
 ## Segundos hasta el próximo pedido.
 func next_order_in(f: Dictionary) -> float:
-	return maxf(0.0, (float(ftype(f)["order_every"]) - float(f["order_timer"])) / maxf(0.1, season_mult(f)))
+	return maxf(0.0, (float(ftype(f)["order_every"]) - float(f["order_timer"])) / maxf(0.1, season_mult(f) * Hood.orders(self)))
 
 
 ## Avisos del menú: pedidos que ya se pueden empaquetar o cargar.
@@ -1258,11 +1272,12 @@ func tick(dt: float) -> void:
 	var dirty: bool = false
 	var t: float = now()
 	var pace: float = Payroll.speed(self)
+	var hood: float = Hood.orders(self)
 	for b: Dictionary in factories():
 		var f: Dictionary = b["factory"]
 		var ft: Dictionary = ftype(f)
 		# Pedidos nuevos según rotación y temporada.
-		f["order_timer"] = float(f["order_timer"]) + dt * season_mult(f)
+		f["order_timer"] = float(f["order_timer"]) + dt * season_mult(f) * hood
 		if float(f["order_timer"]) >= float(ft["order_every"]):
 			f["order_timer"] = 0.0
 			if (f["orders"] as Array).size() < max_orders(f):
@@ -1324,6 +1339,8 @@ func tick(dt: float) -> void:
 		dirty = true
 	Recycle.tick(self, dt)
 	if Cafe.tick(self, dt):
+		dirty = true
+	if Hood.tick(self, dt):
 		dirty = true
 	if Events.tick(self):
 		dirty = true
@@ -1582,6 +1599,8 @@ static func from_dict(d: Dictionary) -> Company:
 			b["quay"] = Vector2i(int(b["quay"][0]), int(b["quay"][1])) if b["quay"] is Array else c._parse_v2(str(b["quay"]))
 		if b.has("port"):
 			Harbor.load_port(b["port"])
+		if b.has("hall"):
+			Hood.load_hall(b["hall"])
 		if b.has("rail"):
 			Railway.load_terminal(b["rail"])
 		if b.has("cafe"):

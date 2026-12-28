@@ -25,7 +25,7 @@ func _initialize() -> void:
 	check(c.placement("alimentacion", Vector2i(30, 5), 0) == "zona", "distrito industrial cerrado")
 	check(c.placement("alimentacion", Vector2i(20, 5), 0) == "no_cabe", "una fábrica no cabe en una parcela pequeña")
 	check(c.placement("almacen", Vector2i(20, 5), 0) == "no_cabe", "el almacén ya no va en parcela: se monta en el patio")
-	check(c.plots().size() == 19 and c.plot_rect(c.plot("A1")).size == Vector2i(8, 6), "19 parcelas; las de fábrica, de 8×6")
+	check(c.plots().size() == 25 and c.plot_rect(c.plot("A1")).size == Vector2i(8, 6), "25 parcelas; las de fábrica, de 8×6")
 	check(c.placement("limpieza", cell, 0) == "nivel", "limpieza bloqueada hasta nivel 5")
 	var fb: Dictionary = c.place("alimentacion", Vector2i(6, 6), 0, "agro", "expres")
 	check(not fb.is_empty() and c.coins == 1000 and fb["plot"] == "A1" and fb["cell"] == Vector2i(3, 4), "construye alimentación (500) en su parcela")
@@ -540,6 +540,7 @@ func _initialize() -> void:
 	_town()
 	_week_and_bank()
 	_trades()
+	_hood()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -923,3 +924,67 @@ func _trades() -> void:
 	for v: Variant in f["products"]:
 		n += int(v)
 	check(n > 0, "un trabajador fabrica electrónica (%d)" % n)
+
+
+func _hood() -> void:
+	var c := Company.create()
+	c.rng.seed = 8
+	c.coins = 500000
+	c.level = 4
+	check(c.free_plots_for("ayuntamiento").is_empty(), "el barrio está cerrado hasta el nivel 5")
+	c.level = 8
+	check(c.placement("supermercado", Vector2i(3, -8)) == "ayuntamiento", "sin ayuntamiento no se abren tiendas en el barrio")
+	check(Hood.crowd(c) == 1.0 and Hood.orders(c) == 1.0 and Hood.due(c) == 0 and Hood.candidates(c) == 3, "sin barrio no cambia nada")
+	var hb: Dictionary = c.place("ayuntamiento", Vector2i(25, -8))
+	var h: Dictionary = hb["hall"]
+	check(str(hb["plot"]) == "AYTO" and c.placement("ayuntamiento", Vector2i(25, -8)) != "ok", "ayuntamiento en su solar, uno solo")
+	check(Hood.pop(c) == 20 and Hood.tiers(h) == ([1, 0, 0, 0, 0, 0] as Array[int]), "llegan los primeros vecinos a una casa")
+	for lv: int in range(1, 6):
+		h["level"] = lv
+		h["pop"] = float(Hood.capacity(h))
+		var t: Array[int] = Hood.tiers(h)
+		check(t.count(0) == 6 - int(Hood.level_def(h)["blocks"]) and t.max() == lv and t.filter(func(x: int) -> bool: return x > 0).min() == lv, "ayuntamiento %d: casas llenas %s para %d vecinos" % [lv, str(t), Hood.capacity(h)])
+	h["level"] = 1
+	h["pop"] = 20.0
+	# Sin comida, ropa ni trabajo no crece, pero no se va nadie
+	check(Hood.cover(c, "luz") == 1.0 and Hood.cover(c, "comida") == 0.0 and not Hood.grows(c), "sin nada que ofrecer, no crece")
+	Hood.tick(c, 36000.0)
+	check(Hood.pop(c) == 20, "descuidado no pierde vecinos")
+	var fits_town: bool = true
+	for pl: Dictionary in c.plots():
+		var k: String = str(pl.get("kind", ""))
+		fits_town = fits_town and c.fits("supermercado", pl) == (k == "barrio") and c.fits("ropa", pl) == (k == "barrio") and (k != "barrio" or (not c.fits("alimentacion", pl) and c.fits("panaderia", pl)))
+	check(fits_town, "las tiendas del barrio van en el barrio y las fábricas no")
+	var sm: Dictionary = c.place("supermercado", Vector2i(3, -8))
+	var ro: Dictionary = c.place("ropa", Vector2i(8, -8))
+	check(sm.has("cafe") and ro.has("cafe") and Hood.cover(c, "comida") == 1.0 and Hood.cover(c, "ropa") == 1.0, "supermercado y tienda de ropa cubren comida y ropa")
+	check(Hood.grows(c), "con comida, ropa y luz ya crece")
+	var p0: int = Hood.pop(c)
+	for i: int in 120:
+		Hood.tick(c, 60.0)
+	check(Hood.pop(c) > p0 and Hood.pop(c) <= Hood.capacity(h), "en dos horas pasa de %d a %d vecinos" % [p0, Hood.pop(c)])
+	h["pop"] = 60.0
+	check(Hood.crowd(c) > 1.0 and Hood.orders(c) > 1.0, "más vecinos, más clientes y pedidos")
+	check(Hood.upgrade_block(c, h) == "" and Hood.upgrade(c, h) and int(h["level"]) == 2 and Hood.upgrade_block(c, h).begins_with("Necesitas nivel"), "el ayuntamiento sube con el barrio lleno")
+	c.level = 20
+	check(Hood.upgrade_block(c, h).begins_with("Necesitas 162 vecinos"), "y pide vecinos para el siguiente")
+	h["level"] = 5
+	h["pop"] = 1080.0
+	check(Hood.candidates(c) == 4 and Hood.cover(c, "luz") < 0.5, "con %d vecinos falta luz" % Hood.pop(c))
+	check(not c.place("solar", Vector2i(13, -8)).is_empty() and Hood.cover(c, "luz") == 1.0, "la central solar da luz a todo el barrio")
+	check(Hood.crowd(c) <= 1.8 and Hood.orders(c) <= 1.4, "las ventajas tienen tope")
+	# El domingo paga, en proporción a los días
+	h["since"] = c.now() - 302400.0
+	check(absi(Hood.due(c) - Hood.weekly(c) / 2) <= 1, "a media semana, medio contrato")
+	h["since"] = c.now() - 700000.0
+	var due: int = Hood.weekly(c)
+	c.owed = 0
+	var m0: int = c.coins
+	Payroll.settle(c)
+	check(due > 5000 and int(c.week_report["barrio"]) == due and c.coins == m0 + due and Hood.due(c) == 0, "el domingo el ayuntamiento paga %d" % due)
+	var c2: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(Hood.pop(c2) == Hood.pop(c) and int(Hood.hall(c2)["hall"]["level"]) == 5 and Cafe.owned(c2, "ropa"), "el barrio se guarda y se carga")
+	# Una partida antigua sin barrio sigue igual
+	var old := Company.create()
+	old.coins = 9999
+	check(Hood.hall(Company.from_dict(JSON.parse_string(JSON.stringify(old.to_dict())))).is_empty(), "las partidas de antes cargan sin barrio")

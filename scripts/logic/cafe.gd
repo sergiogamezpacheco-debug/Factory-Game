@@ -200,7 +200,7 @@ static func tick(c: Company, dt: float) -> bool:
 
 static func _tick_one(c: Company, b: Dictionary, dt: float) -> bool:
 	var k: Dictionary = b["cafe"]
-	k["rush"] = Events.rate(c, str(b["kind"]))
+	k["rush"] = Events.rate(c, str(b["kind"])) * Hood.crowd(c)
 	var before: int = waiting(k)
 	k["queue"] = minf(float(queue_cap(k)), float(k["queue"]) + arrivals_per_min(k) * dt / 60.0)
 	var dirty: bool = waiting(k) != before
@@ -241,4 +241,4 @@ static func uid_of(c: Company, k: Dictionary) -> int:
 
 
 static func stat_of(k: Dictionary) -> String:
-	return {"panaderia": "bakery_served", "foodtruck": "truck_served"}.get(str(k.get("shop", "")), "cafe_served")
+	return {"panaderia": "bakery_served", "foodtruck": "truck_served", "supermercado": "market_served", "ropa": "fashion_served"}.get(str(k.get("shop", "")), "cafe_served")

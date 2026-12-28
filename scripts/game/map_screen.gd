@@ -15,6 +15,7 @@ const STATUS_TEXT: Dictionary = {
 	"un_puerto": "Solo puedes tener un puerto",
 	"una_cafeteria": "Solo puedes tener una cafetería",
 	"ya_tienes": "Solo puedes tener uno",
+	"ayuntamiento": "Primero construye el ayuntamiento",
 	"una_planta": "Solo puedes tener una planta de reciclaje",
 }
 var open_catalog_on_start: bool = false
@@ -93,7 +94,8 @@ func build() -> void:
 	cam = rig.cam
 	rig.zmin = 16.0
 	rig.zmax = 70.0
-	rig.bounds = Rect2(-half(), -half(), half() * 2.0, half() * 2.0)
+	var north: float = float(company.map_def()["north"]) * cell_size()
+	rig.bounds = Rect2(-half(), -half() + north, half() * 2.0, half() * 2.0 - north)
 	rig.on_tap = _tap
 	tags = Control.new()
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -269,7 +271,7 @@ func _build_tags() -> void:
 			t += " · Nv %d" % int(b["rail"]["level"])
 		_add_tag(t, rect_center(company.brect(b)) + toward * 3.6, Color(1, 1, 1, 0.92), Kit.NAVY)
 	for pl: Dictionary in world.vacant():
-		if company.zone_open(str(pl["zone"])):
+		if company.zone_open(str(pl["zone"])) and (str(pl.get("kind", "")) != "barrio" or not Hood.hall(company).is_empty()):
 			var from: int = _price_from(pl)
 			_add_tag("SE VENDE" + ("\ndesde %s" % fmt(from) if from > 0 else ""), rect_center(company.plot_rect(pl)), Color("d8432f"), Kit.WHITE)
 	for z: Dictionary in Catalog.data()["map"]["zones"]:
@@ -365,6 +367,14 @@ func _tap(p: Vector2) -> void:
 			else:
 				app.show_company()
 		return
+	for hr: Array in company.map_def()["homes"]:
+		if Company.rect_of(hr).has_point(cell):
+			var town: Dictionary = Hood.hall(company)
+			if town.is_empty():
+				toast("Construye el ayuntamiento para que lleguen vecinos" if company.zone_open("barrio") else "El barrio se abre en el nivel %d" % int(company.zone("barrio")["level"]))
+			elif not had:
+				_open_building(town)
+			return
 	var pl: Dictionary = company.plot_at(cell)
 	if not pl.is_empty() and not had:
 		_open_plot(pl)
@@ -413,12 +423,14 @@ func _open_plot(pl: Dictionary) -> void:
 
 
 func _kind_name(kind: String) -> String:
-	return {"grande": "parcela grande (8×6)", "pequena": "parcela pequeña", "reciclaje": "parcela de la planta de reciclaje", "logistica": "parcela del centro logístico", "tren": "descampado junto a la vía", "puerto": "muelle del puerto"}.get(kind, kind)
+	return {"grande": "parcela grande (8×6)", "pequena": "parcela pequeña", "reciclaje": "parcela de la planta de reciclaje", "logistica": "parcela del centro logístico", "tren": "descampado junto a la vía", "puerto": "muelle del puerto", "barrio": "parcela para tiendas y servicios", "ayuntamiento": "solar del ayuntamiento"}.get(kind, kind)
 
 
 func _plot_kind_text(id: String) -> String:
 	if id in Company.SPECIAL:
 		return "parcela propia"
+	if bool(Catalog.item(id).get("town", false)):
+		return "parcela del barrio"
 	var s: Array = Catalog.item(id)["size"]
 	return "parcela grande" if maxi(int(s[0]), int(s[1])) > 3 or mini(int(s[0]), int(s[1])) > 3 or Catalog.is_factory(id) else "parcela pequeña o grande"
 
@@ -531,7 +543,9 @@ func _catalog_card(it: Dictionary) -> Control:
 			room = room or company.placement(id, company.plot_rect(pl).position) in ["ok", "dinero"]
 		b.disabled = company.coins < int(it["cost"]) or (Catalog.is_factory(id) and company.factories().size() >= company.max_factories()) or not room
 		if not room:
-			col.add_child(Kit.text("No queda parcela libre para esto en tus distritos", 16, Kit.RED))
+			var need_hall: bool = Hood.hall(company).is_empty() and bool(it.get("town", false))
+			var have: bool = not Catalog.is_factory(id) and company.buildings.any(func(b2: Dictionary) -> bool: return str(b2["kind"]) == id)
+			col.add_child(Kit.text("Ya lo tienes" if have else "Primero construye el ayuntamiento" if need_hall else "No queda parcela libre para esto en tus distritos", 16, Kit.RED))
 		b.pressed.connect(func() -> void: start_placing(id))
 		row.add_child(b)
 	else:
@@ -553,7 +567,7 @@ func picture(id: String, px: float) -> TextureRect:
 
 ## Dibujo del edificio tal como está en el mapa: nivel e instalaciones del patio. Se pinta una vez.
 func picture_of(b: Dictionary, px: float) -> TextureRect:
-	if not b.has("factory") and not b.has("rail") and not b.has("cafe"):
+	if not b.has("factory") and not b.has("rail") and not b.has("cafe") and not b.has("hall"):
 		return picture(str(b["kind"]), px)
 	var builder := func(root: Node3D) -> void:
 		var n: Node3D = world.draw_building(root, b)
@@ -741,6 +755,7 @@ func _open_building(b: Dictionary) -> void:
 	if lv > 0:
 		var p: Dictionary = biz.plan(b)
 		list.append(["UpgradeSheet", "=▲", Kit.GREEN if str(p["block"]) == "" and int(p["cost"]) >= 0 else Color("8d98b8"), "MEJORAR", func() -> void: biz.upgrade(b), "MÁX." if int(p["cost"]) < 0 else fmt(int(p["cost"]))])
+	if lv > 0 and not b.has("hall"):
 		list.append(["Crew", "worker_idle", Color("8b3fd1"), "EQUIPO", func() -> void: biz.team(b)])
 		list.append(["Enter", "b_" + str(b["kind"]), Kit.ORANGE, "ENTRAR", func() -> void: biz.enter(b)])
 	var d: float = 146.0

@@ -160,6 +160,50 @@ func _initialize() -> void:
 	check(re.alarms >= 1 and re.green < WorkJob.Reactor.NEED, "reactor: sin tocar nada, se pasa")
 	check(WorkJob.merge(["perfecto", "perfecto"]) == "perfecto" and WorkJob.merge(["perfecto", "bien"]) == "bien" and WorkJob.merge(["mal", "perfecto"]) == "mal", "notas de una pieza")
 
+	# Supermercado y tienda de ropa
+	var full_menu: Array[String] = Cafe.menu(5, {"shop": "supermercado"})
+	var stock_ok: bool = true
+	var change_ok: bool = true
+	for sd: int in 40:
+		var stk := StockJob.new(sd, Cafe.menu(1 + sd % 5, {"shop": "supermercado"}), 9)
+		while not stk.done():
+			var olds: int = 0
+			for q: int in stk.cart.size():
+				olds += 1 if bool(stk.cart[q]["old"]) else 0
+				stock_ok = stock_ok and bool(stk.cart[q]["old"]) == (int(stk.cart[q]["date"]) < 0)
+				stock_ok = stock_ok and stk.put(q, "" if bool(stk.cart[q]["old"]) else str(stk.cart[q]["id"]))
+			stock_ok = stock_ok and olds in [1, 2] and stk.stocked()
+			for q: int in stk.clients():
+				stk.next_bill()
+				change_ok = change_ok and stk.change() > 0
+				stk.add_coin(stk.change())
+				change_ok = change_ok and stk.hand_over() == 0
+			stk.next_batch()
+		stock_ok = stock_ok and stk.served.size() == 9 and stk.quality() == 1.0
+	check(stock_ok and full_menu.size() == 5, "supermercado: uno o dos caducados por carro y nueve clientes")
+	check(change_ok, "supermercado: siempre hay cambio que dar")
+	var stk2 := StockJob.new(3, full_menu, 3)
+	stk2.put(0, "otro")
+	stk2.next_bill()
+	check(stk2.hand_over() < 0 and stk2.quality() < 0.7, "supermercado: estante equivocado y sin cambio bajan la nota")
+	var dress_ok: bool = true
+	for sd: int in 40:
+		var dj := DressJob.new(sd, Cafe.menu(5, {"shop": "ropa"}), 5)
+		while not dj.done():
+			for dr: String in DressJob.ROWS:
+				var uniq: Dictionary = {}
+				for o: Array in dj.options[dr]:
+					uniq[str(o)] = true
+				dress_ok = dress_ok and uniq.size() == 4 and dj.options[dr].has(dj.target[dr]) and dj.look()[dr] != dj.target[dr]
+				while dj.look()[dr] != dj.target[dr]:
+					dj.turn(dr, 1)
+			dress_ok = dress_ok and dj.deliver() == 4
+		dress_ok = dress_ok and dj.quality() == 1.0
+	check(dress_ok, "ropa: cuatro opciones distintas, la buena siempre está y nunca sale puesta")
+	var dj2 := DressJob.new(1, Cafe.menu(1, {"shop": "ropa"}), 1)
+	dj2.peeks = 1
+	check(dj2.deliver() == 0 and dj2.quality() <= 0.1, "ropa: sin acertar nada, la nota es mínima")
+
 	# Empaquetado
 	var p := PackingBox.new(8)
 	var best: int = p.best_box()

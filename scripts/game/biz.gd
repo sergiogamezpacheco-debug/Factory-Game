@@ -18,7 +18,7 @@ static func dec(v: float) -> String:
 
 
 static func level_of(b: Dictionary) -> int:
-	for k: String in ["factory", "cafe", "port", "rail", "recycle"]:
+	for k: String in ["factory", "cafe", "port", "rail", "recycle", "hall"]:
 		if b.has(k):
 			return int(b[k]["level"])
 	return 0
@@ -35,6 +35,8 @@ func status(b: Dictionary) -> String:
 		if c.till_full(b):
 			return "Caja llena: los envíos esperan a que cobres"
 		return str(ic["text"]) if not ic.is_empty() else str(Books.brake(c, b["factory"])["text"])
+	if b.has("hall"):
+		return Hood.status(c)
 	if b.has("cafe"):
 		return "%d clientes esperando" % Cafe.waiting(b["cafe"])
 	if b.has("recycle"):
@@ -114,6 +116,15 @@ func plan(b: Dictionary) -> Dictionary:
 			out["name"] = str(nx["name"])
 			g.append_array([str(nx["text"]), "%d sitios para tu gente" % int(nx["staff"]), "Caben %d clientes en la cola" % int(nx["queue"])])
 			out["block"] = Cafe.upgrade_block(c, k)
+	elif b.has("hall"):
+		var hl: Dictionary = b["hall"]
+		out["cost"] = Hood.upgrade_cost(hl)
+		out["go"] = func() -> void: Hood.upgrade(c, hl)
+		if int(out["cost"]) >= 0:
+			var nx: Dictionary = Hood.cfg()["levels"][int(hl["level"])]
+			out["name"] = str(nx["name"])
+			g.append_array([str(nx["text"]), "Caben %d vecinos (ahora %d)" % [Hood.capacity({"level": int(hl["level"]) + 1}), Hood.capacity(hl)]])
+			out["block"] = Hood.upgrade_block(c, hl)
 	elif b.has("recycle"):
 		var p: Dictionary = b["recycle"]
 		out["cost"] = Recycle.upgrade_cost(p)
@@ -332,7 +343,7 @@ func agency(d: Dictionary, sec: String, i: int, back: Callable) -> void:
 	Kit.close_modals(s.ui)
 	var col := Kit.modal(s.ui, "Agencia de empleo")
 	col.add_child(Kit.text("Puesto %d de %s" % [i + 1, Company.SECTION_NAMES.get(sec, sec)], 22, Color("5a648c")))
-	var cands: Array[Dictionary] = c.candidates(3, sec)
+	var cands: Array[Dictionary] = c.candidates(Hood.candidates(c), sec)
 	for n: int in cands.size():
 		var w: Dictionary = cands[n]
 		var p := Kit.panel(Kit.WHITE, 18, 4, 10)
@@ -380,10 +391,12 @@ func payroll() -> void:
 	for e: Array in [["luz", "Luz de los robots"], ["residuos", "Retirada de residuos"], ["banco", "Cuotas del banco"]]:
 		if int(p[e[0]]) > 0:
 			_money_row(v, str(e[1]), -int(p[e[0]]))
-	_money_row(v, "TOTAL HASTA AHORA", -int(p["total"]), Color("a3122a"))
+	if not Hood.hall(c).is_empty():
+		_money_row(v, "Te paga el ayuntamiento", Hood.due(c), Color("2a8a3a"))
+	_money_row(v, "A PAGAR HASTA AHORA", -int(p["total"]), Color("a3122a"))
 	card.add_child(v)
 	col.add_child(card)
-	var have: int = c.coins + c.till_total()
+	var have: int = c.coins + c.till_total() + Hood.due(c)
 	var miss: int = int(p["total"]) - have
 	col.add_child(Kit.text("Te faltan %s monedas para pagarlo" % Screen.fmt(miss) if miss > 0 else "Tienes de sobra: %s en la empresa" % Screen.fmt(have), 23, Kit.RED if miss > 0 else Color("2a8a3a")))
 	col.add_child(Kit.text("Con tu gente, los sueldos de una semana llegan como mucho a %s" % Screen.fmt(Payroll.ceiling(c)), 19, Color("5a648c")))
@@ -415,6 +428,8 @@ func week_report() -> void:
 	var card := Kit.panel(Kit.WHITE, 20, 4, 14)
 	var v := Kit.vbox(8)
 	_money_row(v, "Ventas de la semana", int(r["in"]), Color("2a8a3a"))
+	if int(r.get("barrio", 0)) > 0:
+		_money_row(v, "Contrato del ayuntamiento", int(r["barrio"]), Color("2a8a3a"))
 	for e: Array in [["sueldos", "Sueldos"], ["luz", "Luz de los robots"], ["residuos", "Retirada de residuos"], ["banco", "Cuotas del banco"]]:
 		if int(r[e[0]]) > 0:
 			_money_row(v, str(e[1]), -int(r[e[0]]))
@@ -449,6 +464,13 @@ func stats(b: Dictionary) -> Array:
 		var p: Dictionary = b["recycle"]
 		bars.append(["Almacén", float(Recycle.stored(p)) / float(Recycle.capacity(p)), "%d / %d residuos" % [Recycle.stored(p), Recycle.capacity(p)], Color("c79a68")])
 		bars.append(["Por vender", minf(1.0, Recycle.recovered_value(p) / 1000.0), "%s monedas" % Screen.fmt(Recycle.recovered_value(p)), Color("7ed58a")])
+	elif b.has("hall"):
+		var hl: Dictionary = b["hall"]
+		bars.append(["Vecinos", float(hl["pop"]) / Hood.capacity(hl), "%d / %d" % [int(hl["pop"]), Hood.capacity(hl)], Color("ff9f6b")])
+		for n: String in Hood.NEEDS:
+			var cv: float = Hood.cover(c, n)
+			bars.append([Hood.NAMES[n], cv, "cubierta" if cv >= 1.0 and n != "trabajo" else ("cubierto" if cv >= 1.0 else "llega a %d de %d" % [Hood.supply(c, n), int(hl["pop"])]), Color("7ed58a") if cv >= 1.0 else (Color("ffbe1f") if cv >= 0.5 else Color("ff8a80"))])
+		return bars
 	elif b.has("cafe"):
 		var k: Dictionary = b["cafe"]
 		bars.append(["Clientes", float(Cafe.waiting(k)) / float(Cafe.queue_cap(k)), "%d / %d esperando" % [Cafe.waiting(k), Cafe.queue_cap(k)], Color("ffbe1f")])
@@ -487,18 +509,33 @@ func texts(b: Dictionary) -> Array:
 			var al: int = Perks.annex_level(f, str(a["id"]))
 			ax.append("• %s · %s" % [a["name"], "nivel %d: %s" % [al, a["text"]] if al > 0 else "llega con el nivel %d de la fábrica" % int(a["level"])])
 		parts.append(["Patio (sube solo con la fábrica)", "\n".join(ax)])
+	elif b.has("hall"):
+		var w: String = Hood.worst(c)
+		if Hood.cover(c, w) < 1.0:
+			parts.push_front(["Falta " + str(Hood.NAMES[w]).to_lower(), str(Hood.advice(w)).left(1).to_upper() + str(Hood.advice(w)).substr(1) + "."])
+		parts.append(["Cómo funciona", "Tus fábricas, tiendas y empleados cubren lo que necesitan los vecinos. Contentos, siguen llegando y sus casas crecen. Si algo falta, el barrio deja de crecer, pero no se va nadie."])
+		parts.append(["Lo que ganas", "• El ayuntamiento te paga hasta %s monedas cada domingo.\n• Un %d %% más de clientes en tus tiendas.\n• Los pedidos llegan un %d %% más rápido.%s" % [Screen.fmt(Hood.weekly(c)), int(round((Hood.crowd(c) - 1.0) * 100.0)), int(round((Hood.orders(c) - 1.0) * 100.0)), "\n• Un candidato más al contratar." if Hood.candidates(c) > 3 else "\n• Con %d vecinos, un candidato más al contratar." % int(Hood.cfg()["extra_candidate"])]])
 	elif b.has("recycle"):
 		parts.append(["Cómo funciona", "Un camión recoge gratis la basura de tus fábricas. La clasificas en la cinta (o la clasifica un trabajador) y vendes el material recuperado."])
 		parts.append(["Nivel 5", "Compra residuos a fábricas externas. Los peligrosos te los pagan a ti."])
 	elif b.has("cafe"):
 		parts.append(["Cómo funciona", "Los clientes hacen cola solos. Atiéndelos tú en un turno (cobras propinas) o contrata gente para que sirva mientras no estás."])
-		parts.append(["Ingredientes", "Con tu fábrica de Alimentación, la harina, la carne y las verduras te cuestan un 60 % menos."] if b["cafe"].has("shop") else ["Ingredientes", "Con tu fábrica de Alimentación, la leche y el zumo te cuestan un 60 % menos. Con la de Golosinas, los toppings y los granizados."])
+		parts.append(_goods_text(str(b["cafe"]["shop"])) if b["cafe"].has("shop") else ["Ingredientes", "Con tu fábrica de Alimentación, la leche y el zumo te cuestan un 60 % menos. Con la de Golosinas, los toppings y los granizados."])
 	elif b.has("port"):
 		parts.append(["Cómo funciona", "Contrata un barco. Trae mercancía más barata y se lleva los pedidos de exportación, que pagan más."])
 		parts.append(["Del barco al tren", "Con la terminal a nivel 3, cada barco trae además contenedores de otras empresas. Pásalos con la grúa a la fila «Al tren» y cobras cuando el tren los entrega."])
 	elif b.has("rail"):
 		parts.append(["Cómo funciona", "1. Compra a granel desde Recepción (20 cajas).\n2. Cuando llegue el tren, desvíalo a la vía de carga.\n3. Descarga y carga los contenedores: los camiones hacen el resto."])
 	return parts
+
+
+func _goods_text(shop: String) -> Array:
+	match shop:
+		"supermercado":
+			return ["Mercancía", "Con tus fábricas de Alimentación y Limpieza, sus productos te cuestan un 60 % menos."]
+		"ropa":
+			return ["Mercancía", "Con tu fábrica Textil, la ropa te cuesta un 60 % menos."]
+	return ["Ingredientes", "Con tu fábrica de Alimentación, la harina, la carne y las verduras te cuestan un 60 % menos."]
 
 
 func info(b: Dictionary) -> void:

@@ -30,6 +30,10 @@ func _ready() -> void:
 	for s: Vector2i in sizes:
 		_save(MapScenery.build_lot(s), MapScenery.LOTS % [s.x, s.y])
 	_save(MapScenery.build_hedge(8), MapScenery.HEDGE % 8)
+	# Casas del barrio: cinco alturas, solar vacío y tres variantes
+	for t: int in 6:
+		for v: int in HoodArt.LOOKS:
+			_save(HoodArt.build_home(t, v), HoodArt.HOME % [t, v])
 	get_tree().quit()
 
 

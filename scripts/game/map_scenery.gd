@@ -68,6 +68,8 @@ func build() -> Node3D:
 				SiteArt.hub(node, wd)
 			"feria":
 				SiteArt.fair(node, wd)
+			"plaza":
+				HoodArt.plaza(node, wd)
 			"mercado":
 				SiteArt.market(node, wd)
 			"subestacion":
@@ -78,7 +80,7 @@ func build() -> Node3D:
 				Kit.m3("lighthouse", node, Vector3(0, WATER_Y - 0.2, 0), 1.6)
 	for t: Array in m.get("trees", []):
 		trees(t, 1.6, 0.9)
-	for side: Array in [[-MARGIN, -MARGIN, MARGIN - 1, sea_y + MARGIN], [n + 1, -MARGIN, MARGIN - 1, sea_y + MARGIN], [-1, -MARGIN, n + 2, MARGIN - 5]]:
+	for side: Array in [[-MARGIN, -MARGIN, MARGIN - 1, sea_y + MARGIN], [n + 1, -MARGIN, MARGIN - 1, sea_y + MARGIN], [-1, -MARGIN, n + 2, MARGIN + int(m["north"])], [-1, int(m["north"]), 4, -int(m["north"]) - 1], [n - 3, int(m["north"]), 4, -int(m["north"]) - 1]]:
 		trees(side, 2.2, 1.15, 0.9)
 	_lamps()
 	_city()
@@ -156,7 +158,7 @@ func _extend(r: Array) -> Array:
 			x0 = -MARGIN
 		if x1 >= n:
 			x1 = n + MARGIN
-	elif y0 <= 0:
+	elif y0 == 0:
 		y0 = -MARGIN
 	return [x0, y0, x1 - x0, y1 - y0]
 
@@ -166,6 +168,7 @@ func _ground() -> void:
 	var span: float = (n + MARGIN * 2) * cell
 	var land_d: float = (sea_y + MARGIN) * cell
 	box(root, Vector3(span, 0.6, land_d), Vector3(0, -0.6, (sea_y - MARGIN) * cell / 2.0 - n / 2.0 * cell), GRASS)
+	box(root, Vector3(span + 60.0, 0.55, 60.0), Vector3(0, -0.6, (-MARGIN - n / 2.0) * cell - 30.0), GRASS)
 	var sea_d: float = (n - sea_y + MARGIN) * cell
 	var sea := box(root, Vector3(span, 0.1, sea_d), Vector3(0, WATER_Y - 0.1, ((sea_y + n + MARGIN) / 2.0 - n / 2.0) * cell), Color("3aa0e6"))
 	sea.name = "Sea"
@@ -402,7 +405,7 @@ func _park(nd: Node3D, wd: Vector2) -> void:
 func _city() -> void:
 	var cols: Array[Color] = [Color("f6ead2"), Color("dfe6f0"), Color("ffd6c2"), Color("cfe3ff"), Color("e6d8ff")]
 	for i: int in 34:
-		var c := Vector2(rng.randf_range(-26.0, -6.0), rng.randf_range(-20.0, 36.0)) if i < 18 else Vector2(rng.randf_range(-6.0, 50.0), rng.randf_range(-26.0, -9.0))
+		var c := Vector2(rng.randf_range(-26.0, -6.0), rng.randf_range(-20.0, 36.0)) if i < 18 else Vector2(rng.randf_range(-6.0, 50.0), rng.randf_range(-29.0, -21.0))
 		var h: float = rng.randf_range(5.0, 15.0)
 		var w: float = rng.randf_range(3.5, 6.0)
 		var col: Color = cols[i % cols.size()]

@@ -205,7 +205,7 @@ func show_minigame(script: Script, uid: int = -1, kind: int = -1) -> void:
 
 ## Música de cada sitio.
 func _place_of(s: Screen) -> String:
-	if s is CafeScreen or s is CafeShiftScreen or s is BakeryShiftScreen or s is GrillShiftScreen:
+	if s is CafeScreen or s is CafeShiftScreen or s is BakeryShiftScreen or s is GrillShiftScreen or s is ShopShiftScreen:
 		return "cafe"
 	if s is MinigameScreen:
 		return "juego"

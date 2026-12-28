@@ -53,6 +53,7 @@ func rect_center(r: Rect2i) -> Vector3:
 ## Vuelve a dibujar los edificios si algo ha cambiado. Devuelve true si lo ha hecho.
 func redraw(extra: String = "") -> bool:
 	var sig: String = extra
+	sig += str(Hood.tiers(Hood.hall(company).get("hall", {})))
 	for bd: Dictionary in company.buildings:
 		sig += "%d:%s:%s;" % [int(bd["uid"]), str(bd.get("plot", "")), _look_key(bd)]
 	if not company.port().is_empty():
@@ -78,6 +79,7 @@ func redraw(extra: String = "") -> bool:
 	if Railway.terminal(company).is_empty():
 		_draw_wasteland()
 	_draw_lots()
+	_draw_homes()
 	life.apply_daytime()
 	season.redraw()
 	return true
@@ -93,6 +95,8 @@ func _process(delta: float) -> void:
 func _look_key(bd: Dictionary) -> String:
 	if bd.has("factory"):
 		return "%d%s%s%d" % [int(bd["factory"]["level"]), str(Plant.building(bd["factory"])), str(bd["factory"].get("annex", {})), parked_cars(bd["factory"])]
+	if bd.has("hall"):
+		return str(int(bd["hall"]["level"]))
 	if bd.has("cafe"):
 		return str(int(bd["cafe"]["level"]))
 	if bd.has("rail"):
@@ -120,6 +124,16 @@ func _draw_lots() -> void:
 		buildings_node.add_child(n)
 		n.position = rect_center(company.plot_rect(pl))
 		n.rotation.y = MapScenery.face_rot(str(pl.get("face", "s")))
+
+
+## Solares de casas del barrio, a la altura de los vecinos que hay.
+func _draw_homes() -> void:
+	var tiers: Array[int] = Hood.tiers(Hood.hall(company).get("hall", {}))
+	var homes: Array = company.map_def()["homes"]
+	for i: int in homes.size():
+		var n: Node3D = HoodArt.home(tiers[i], i)
+		buildings_node.add_child(n)
+		n.position = rect_center(Company.rect_of(homes[i]))
 
 
 func _lot_size(pl: Dictionary) -> Vector2i:
@@ -164,6 +178,18 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 			n.set_meta("wd", wd)
 		"foodtruck":
 			StreetArt.foodtruck(n, wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1)
+			n.set_meta("wd", wd)
+		"supermercado":
+			n.add_child(HoodArt.merged("supermercado", wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1))
+			n.set_meta("wd", wd)
+		"ropa":
+			n.add_child(HoodArt.merged("ropa", wd, int(bd["cafe"]["level"]) if bd.has("cafe") else 1))
+			n.set_meta("wd", wd)
+		"ayuntamiento":
+			n.add_child(HoodArt.merged("ayuntamiento", wd, int(bd["hall"]["level"]) if bd.has("hall") else 1))
+			n.set_meta("wd", wd)
+		"solar":
+			n.add_child(HoodArt.merged("solar", wd - Vector2(0.6, 1.4), 1))
 			n.set_meta("wd", wd)
 		"logistica":
 			SiteArt.logistics(n, wd)

@@ -131,6 +131,14 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 			StreetArt.bakery(n, Vector2(w, d), 3)
 		"foodtruck":
 			StreetArt.foodtruck(n, Vector2(w, d), 4)
+		"supermercado":
+			HoodArt.market(n, Vector2(w, d), 3)
+		"ropa":
+			HoodArt.boutique(n, Vector2(w, d), 3)
+		"ayuntamiento":
+			HoodArt.hall(n, Vector2(w, d), 3)
+		"solar":
+			SiteArt.solar(n, Vector2(w, d))
 		"reciclaje":
 			slab(n, Vector3(w - 0.4, 2.0, d - 1.4), Vector3(0, 0, -0.4), Color("3fcf5e"))
 			slab(n, Vector3(w - 0.2, 0.2, d - 1.2), Vector3(0, 2.0, -0.4), Color("25934a"))

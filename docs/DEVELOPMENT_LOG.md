@@ -346,3 +346,13 @@ Decisiones del usuario (27-12, 23:32): terminar todas las fábricas; cambiar el 
 - La caja de los edificios crece con el precio de lo que venden.
 - Forja: el margen del golpe pasa de 0,23 a 0,30 s (con pocos fotogramas era demasiado corto).
 - Pruebas: `tests/test_trades` juega los 14 minijuegos y la cadena completa con toques reales.
+
+## 2026-12-28 — v0.26: el barrio
+Decisión del usuario (28-12): barrio pequeño encima de la autovía, en el mismo mapa.
+- **Mapa:** filas negativas (y de -16 a -1) para no mover nada de lo existente. Seis solares de casas (`map.homes`), cinco parcelas `barrio`, solar `AYTO`, plaza y dos calles unidas a la autovía. La cámara llega hasta `map.north`.
+- **Reglas** (`scripts/logic/hood.gd`, datos en `economy.json` → `hood`): el ayuntamiento (nivel 5) funda el barrio. Vecinos con comida, ropa, trabajo y luz; con el ánimo por encima del 50 % siguen llegando, y si no, no se va nadie. Cinco niveles de ayuntamiento, de 60 a 1.080 vecinos.
+- **Lo que aporta:** hasta un 80 % más de clientes en las tiendas, pedidos hasta un 40 % más rápidos, un cuarto candidato con 150 vecinos y un contrato semanal que paga al cierre del domingo, en proporción a los días.
+- **Tiendas nuevas:** supermercado (reponer, tirar lo caducado y dar el cambio: `stock_job.gd`) y tienda de ropa (repetir de memoria el conjunto de la foto: `dress_job.gd`). Usan las mismas reglas que la cafetería.
+- **Central solar:** ya funciona. Da luz a 900 vecinos y quita la mitad de la luz de los robots. Va en el barrio.
+- **Rendimiento:** casas horneadas en `assets/maps/casa_*.scn` y edificios del barrio fundidos en una malla. Mapa entero: 1.129 llamadas de dibujo en la v0.25 y 1.215 con el barrio al máximo; al abrir, igual que antes.
+- Pruebas: `tests/test_hood` construye el barrio y juega los dos turnos con toques reales.

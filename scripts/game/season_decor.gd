@@ -51,7 +51,7 @@ static func weather(unix: float, lk: String) -> String:
 
 
 func redraw() -> void:
-	var sig: String = look + str(company.decor)
+	var sig: String = look + str(company.decor) + str(Hood.pop(company) / 60)
 	for b: Dictionary in company.buildings:
 		sig += str(b.get("plot", "")) + str(b["kind"])
 	if sig == _sig:
@@ -194,11 +194,16 @@ func _people() -> void:
 			fronts.append([company.brect(b), company.road_side(b)])
 	fronts.append([_hub(), Vector2i(0, 1)])
 	fronts.append([_hub(), Vector2i(1, 0)])
+	# Vecinos del barrio: más cuantos más viven en él
+	var folk: int = 0 if ms.inside >= 0 else mini(8, ceili(Hood.pop(company) / 60.0))
+	var homes: Array = company.map_def()["homes"]
+	for i: int in folk:
+		fronts.append([Company.rect_of(homes[i % homes.size()]) if i % 2 == 0 else Rect2i(18, -8, 5, 5), Vector2i(0, 1)])
 	# Vistos desde dentro de una fábrica miden lo mismo que sus trabajadores
 	var size: float = Kit.FOLK if ms.inside < 0 else 0.88 / FactoryScreen.OUTSIDE
-	var n: int = mini(int(12 * Options.detail()), fronts.size() * 2 + 1)
+	var n: int = mini(int((12 + folk) * Options.detail()), fronts.size() * 2 + 1)
 	for i: int in n:
-		var fr: Array = fronts[i % fronts.size()]
+		var fr: Array = fronts[fronts.size() - 1 - i if i < folk else (i - folk) % fronts.size()]
 		var r: Rect2i = fr[0]
 		var d := Vector3((fr[1] as Vector2i).x, 0, (fr[1] as Vector2i).y)
 		var side := Vector3(d.z, 0, -d.x)

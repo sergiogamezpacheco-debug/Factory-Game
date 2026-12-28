@@ -21,7 +21,7 @@ var kind: String = ""
 
 
 func title() -> String:
-	return {"panaderia": "PANADERÍA", "foodtruck": "FOOD TRUCK"}.get(kind, "CAFETERÍA")
+	return {"panaderia": "PANADERÍA", "foodtruck": "FOOD TRUCK", "supermercado": "SUPERMERCADO", "ropa": "TIENDA DE ROPA"}.get(kind, "CAFETERÍA")
 
 
 static func shift_script(shop: String) -> Script:
@@ -30,6 +30,10 @@ static func shift_script(shop: String) -> Script:
 			return BakeryShiftScreen
 		"foodtruck":
 			return GrillShiftScreen
+		"supermercado":
+			return StockShiftScreen
+		"ropa":
+			return DressShiftScreen
 	return CafeShiftScreen
 
 
@@ -37,7 +41,7 @@ func build() -> void:
 	b = company.factory_by_uid(uid)
 	k = b["cafe"]
 	kind = str(k.get("shop", ""))
-	Kit.world(self, {"panaderia": Color("f3cfa0"), "foodtruck": Color("a8dcff")}.get(kind, Color("ffd9c2")), Color("c9b4bc"), Vector3(-55, -30, 0))
+	Kit.world(self, {"panaderia": Color("f3cfa0"), "foodtruck": Color("a8dcff"), "supermercado": Color("d3ebda"), "ropa": Color("f6d9ea")}.get(kind, Color("ffd9c2")), Color("c9b4bc"), Vector3(-55, -30, 0))
 	MapLife.follow_clock(self)
 	root = Node3D.new()
 	add_child(root)
@@ -46,6 +50,10 @@ func build() -> void:
 			StreetArt.bakery_room(root, int(k["level"]))
 		"foodtruck":
 			StreetArt.truck_yard(root, int(k["level"]))
+		"supermercado":
+			HoodArt.market_room(root, int(k["level"]))
+		"ropa":
+			HoodArt.boutique_room(root, int(k["level"]))
 		_:
 			room(root, int(k["level"]))
 	people = Node3D.new()
@@ -109,9 +117,9 @@ static func room(n: Node3D, level: int) -> void:
 
 
 func _open_info() -> void:
-	var how: String = {"panaderia": "Amasa al ritmo y saca cada pan del horno en su punto. Cada tanda sirve a tres clientes.", "foodtruck": "Dale la vuelta a la carne en su punto y monta cada hamburguesa como en el ticket, sin que se tuerza."}.get(kind, "Prepara la comanda de cada cliente antes de que se canse.")
+	var how: String = {"panaderia": "Amasa al ritmo y saca cada pan del horno en su punto. Cada tanda sirve a tres clientes.", "foodtruck": "Dale la vuelta a la carne en su punto y monta cada hamburguesa como en el ticket, sin que se tuerza.", "supermercado": "Repón los estantes con lo que trae el carro, tira lo caducado y da el cambio justo en la caja.", "ropa": "Fíjate en la foto del cliente y vístelo igual, de memoria."}.get(kind, "Prepara la comanda de cada cliente antes de que se canse.")
 	info_window(str(Catalog.item(str(b["kind"]))["name"]), [["El turno", how], ["Mientras no estás", "Los clientes hacen cola solos. Contrata gente para que los atienda sin ti."],
-		["Ingredientes", "Con tu fábrica de Alimentación te cuestan un 60 % menos." if kind != "" else "Con tus fábricas de Alimentación y Golosinas te cuestan un 60 % menos."], ["★ HOY", "El producto del día se paga un 30 % más."]])
+		biz._goods_text(kind) if kind in ["supermercado", "ropa"] else ["Ingredientes", "Con tu fábrica de Alimentación te cuestan un 60 % menos." if kind != "" else "Con tus fábricas de Alimentación y Golosinas te cuestan un 60 % menos."], ["★ HOY", "El producto del día se paga un 30 % más."]])
 
 
 func refresh() -> void:

@@ -47,6 +47,9 @@ static func assets(c: Company) -> int:
 		if b.has("factory"):
 			for lv: int in range(1, int(b["factory"]["level"])):
 				t += float(Plant.cost_from(c, b["factory"], lv))
+		elif b.has("hall"):
+			for i: int in range(1, int(b["hall"]["level"])):
+				t += float(Hood.cfg()["levels"][i]["cost"])
 		elif b.has("cafe"):
 			for i: int in range(1, int(b["cafe"]["level"])):
 				t += float(Cafe.cfg(b["cafe"])["levels"][i]["cost"])

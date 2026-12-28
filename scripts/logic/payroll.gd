@@ -64,6 +64,8 @@ static func accrue(c: Company, dt: float) -> void:
 			bill(c, "sueldos", float(f["severance"]))
 			f["severance"] = 0.0
 		var p: float = Plant.power_per_min(f) * dt / 60.0
+		if Hood.has_solar(c):
+			p *= 0.5
 		if p > 0.0:
 			bill(c, "luz", p)
 			Books.add(c, int(b["uid"]), "luz", -p)
@@ -122,6 +124,7 @@ static func tick(c: Company) -> bool:
 
 static func settle(c: Company) -> void:
 	c.collect_all()
+	var town: int = Hood.settle(c)
 	var p: Dictionary = pending(c)
 	var must: int = int(p["sueldos"]) + int(p["luz"]) + int(p["residuos"])
 	var pay: int = mini(c.coins, must)
@@ -131,7 +134,7 @@ static func settle(c: Company) -> void:
 		(e["w"] as Dictionary)["due"] = 0.0
 	c.bills = {}
 	var bank: Dictionary = Bank.settle(c)
-	c.week_report = {"in": int(c.week.get("in", 0.0)), "sueldos": p["sueldos"], "luz": p["luz"], "residuos": p["residuos"], "banco": bank["paid"], "missed": bank["missed"], "owed": must - pay}
+	c.week_report = {"in": int(c.week.get("in", 0.0)) - town, "sueldos": p["sueldos"], "luz": p["luz"], "residuos": p["residuos"], "banco": bank["paid"], "missed": bank["missed"], "owed": must - pay, "barrio": town}
 	c.last_week = {"in": c.week.get("in", 0.0), "out": must + int(bank["paid"])}
 	c.week = {}
 	c.stat("payrolls")
