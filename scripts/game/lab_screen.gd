@@ -11,7 +11,7 @@ const PRODUCTION: Dictionary = {
 }
 
 ## Minijuegos que pueden salir en el reto del día.
-const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "stock"], ["puerto", "dress"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"], ["limpieza", "mix"], ["papeleria", "print"], ["textil", "sew"], ["textil", "nest"], ["quimica", "reactor"], ["metalurgia", "forge"], ["electronica", "wire"], ["tecnologia", "board"]]
+const DAILY_POOL: Array = [["alimentacion", "reception"], ["alimentacion", "filling"], ["golosinas", "craft"], ["jugueteria", "craft"], ["floristeria", "garden"], ["floristeria", "arrange"], ["alimentacion", "packing"], ["golosinas", "finish"], ["puerto", "cafe"], ["puerto", "bakery"], ["puerto", "grill"], ["puerto", "stock"], ["puerto", "dress"], ["puerto", "machine"], ["puerto", "fire"], ["puerto", "recycle"], ["puerto", "crane"], ["jugueteria", "loading"], ["limpieza", "mix"], ["papeleria", "print"], ["textil", "sew"], ["textil", "nest"], ["quimica", "reactor"], ["metalurgia", "forge"], ["electronica", "wire"], ["tecnologia", "board"]]
 
 const FINISH: Dictionary = {
 	"alimentacion": ["Etiquetado", "Frota para sacar las burbujas de la etiqueta sin arrugarla.", "drink_leche"],
@@ -56,6 +56,10 @@ static func script_for(id: String) -> Script:
 			return StockShiftScreen
 		"dress":
 			return DressShiftScreen
+		"machine":
+			return MachineScreen
+		"fire":
+			return FireScreen
 		"recycle":
 			return RecycleSortScreen
 		"switch":
@@ -80,6 +84,8 @@ func games(t: String) -> Array:
 			["Food truck", "Plancha y montaje", "Gira la carne a tiempo y monta la hamburguesa del ticket sin que se caiga.", "burger", "grill"],
 			["Supermercado", "Estantes y caja", "Repón cada producto, tira lo caducado y da el cambio justo.", "drink_leche", "stock"],
 			["Tienda de ropa", "Vestir al cliente", "Memoriza la foto y repite el conjunto prenda a prenda.", "p_camiseta", "dress"],
+			["Escuela", "Práctica de taller", "Mira el orden de los mandos y repítelo sin equivocarte.", "gear", "machine"],
+			["Bomberos", "Apagar el incendio", "Apunta la manguera a cada ventana antes de que el fuego salte.", "person_4", "fire"],
 			["Atraque", "Amarrador", "Gobierna contra la corriente, toca el muelle despacio y lanza las amarras.", "boat_small", "docking"],
 			["Grúa", "Gruista", "Engancha cada contenedor alineado y suéltalo en la fila de su color.", "container_yellow", "crane"],
 			["Reciclaje", "Triaje en cinta", "Arrastra cada residuo a su contenedor antes de que acabe la cinta.", "pet", "recycle"],

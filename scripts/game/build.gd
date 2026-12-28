@@ -137,6 +137,10 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 			HoodArt.boutique(n, Vector2(w, d), 3)
 		"ayuntamiento":
 			HoodArt.hall(n, Vector2(w, d), 3)
+		"escuela":
+			HoodArt.school(n, Vector2(w, d), 2)
+		"bomberos":
+			HoodArt.fire_house(n, Vector2(w, d), 2)
 		"solar":
 			SiteArt.solar(n, Vector2(w, d))
 		"reciclaje":

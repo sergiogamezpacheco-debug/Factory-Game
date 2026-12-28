@@ -79,6 +79,8 @@ jobs:
           grep -q "OFICIOS: 0 fallos" test_output/trades.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_hood.tscn 2>&1 | tee test_output/hood.log
           grep -q "BARRIO: 0 fallos" test_output/hood.log
+          timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_services.tscn 2>&1 | tee test_output/services.log
+          grep -q "SERVICIOS: 0 fallos" test_output/services.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_people.tscn 2>&1 | tee test_output/people.log
           grep -q "GENTE: 0 fallos" test_output/people.log
           timeout 900 xvfb-run -a -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 res://tests/test_town.tscn 2>&1 | tee test_output/town.log

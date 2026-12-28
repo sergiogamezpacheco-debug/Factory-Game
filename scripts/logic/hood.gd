@@ -223,3 +223,25 @@ static func upgrade(c: Company, h: Dictionary) -> bool:
 	c.message.emit("¡%s! %s" % [level_def(h)["name"], level_def(h)["text"]])
 	c.changed.emit()
 	return true
+
+
+# ---------------------------------------------------------------- servicios (escuela y bomberos)
+static func service_block(c: Company, h: Dictionary, levels: Array) -> String:
+	if int(h["level"]) >= levels.size():
+		return "Nivel máximo"
+	var nx: Dictionary = levels[int(h["level"])]
+	if c.level < int(nx["player"]) and not c.unlock_all:
+		return "Necesitas nivel %d de empresa" % int(nx["player"])
+	return "" if c.coins >= int(nx["cost"]) else "No tienes monedas suficientes"
+
+
+static func service_upgrade(c: Company, h: Dictionary, levels: Array) -> bool:
+	if service_block(c, h, levels) != "":
+		return false
+	var nx: Dictionary = levels[int(h["level"])]
+	c.coins -= int(nx["cost"])
+	h["level"] = int(h["level"]) + 1
+	c.stat("upgrades")
+	c.message.emit("¡%s! %s" % [nx["name"], nx["text"]])
+	c.changed.emit()
+	return true

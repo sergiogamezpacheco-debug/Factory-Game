@@ -47,6 +47,10 @@ static func assets(c: Company) -> int:
 		if b.has("factory"):
 			for lv: int in range(1, int(b["factory"]["level"])):
 				t += float(Plant.cost_from(c, b["factory"], lv))
+		elif b.has("school") or b.has("fire"):
+			var sv: Dictionary = b["school"] if b.has("school") else b["fire"]
+			for i: int in range(1, int(sv["level"])):
+				t += float((School.cfg() if b.has("school") else FireHouse.cfg())["levels"][i]["cost"])
 		elif b.has("hall"):
 			for i: int in range(1, int(b["hall"]["level"])):
 				t += float(Hood.cfg()["levels"][i]["cost"])

@@ -204,6 +204,44 @@ func _initialize() -> void:
 	dj2.peeks = 1
 	check(dj2.deliver() == 0 and dj2.quality() <= 0.1, "ropa: sin acertar nada, la nota es mínima")
 
+	# Escuela y bomberos
+	var mcj := MachineJob.new(4)
+	while not mcj.done():
+		mcj.press(mcj.seq[mcj.at])
+	check(mcj.stars() == 3 and mcj.errors == 0, "escuela: las cuatro series sin fallos, tres estrellas")
+	mcj = MachineJob.new(4)
+	mcj.press(mcj.seq[0])
+	check(mcj.press((mcj.seq[1] + 1) % 4) == "mal" and mcj.at == 0 and mcj.errors == 1 and mcj.stars() == 0, "escuela: al fallar se repite la serie")
+	var fire_ok: bool = true
+	for sd: int in 20:
+		var frj := FireJob.new(sd)
+		var tt: float = 0.0
+		while not frj.done() and tt < 90.0:
+			# Va a la ventana con más fuego y suelta cuando se queda sin agua
+			var hot := Vector2i(-1, -1)
+			for q: Vector2i in frj.fires:
+				if hot.x < 0 or float(frj.fires[q]["heat"]) > float(frj.fires[hot]["heat"]):
+					hot = q
+			while frj.fires.has(hot) and tt < 90.0:
+				frj.step(0.05, hot, not frj.dry)
+				tt += 0.05
+			for w: int in 8:
+				frj.step(0.05, Vector2i(-1, -1), false)
+				tt += 0.05
+			if frj.clear():
+				frj.next_round()
+		fire_ok = fire_ok and frj.done() and frj.stars() >= 2
+	check(fire_ok, "bomberos: siempre se puede apagar a tiempo")
+	var frk := FireJob.new(2)
+	var n0: int = frk.fires.size()
+	for w: int in 600:
+		frk.step(0.05, Vector2i(-1, -1), false)
+	check(frk.fires.size() > n0 and frk.spreads > 0, "bomberos: sin agua el fuego se extiende")
+	frk = FireJob.new(2)
+	for w: int in 200:
+		frk.step(0.05, Vector2i(-1, -1), true)
+	check(frk.dry or frk.tank < 1.0, "bomberos: el depósito se vacía")
+
 	# Empaquetado
 	var p := PackingBox.new(8)
 	var best: int = p.best_box()

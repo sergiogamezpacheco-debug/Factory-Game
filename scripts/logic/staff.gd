@@ -70,12 +70,17 @@ static func gain(w: Dictionary, n: int = 1) -> bool:
 	w["exp"] = int(w["exp"]) + n
 	if int(w["exp"]) < exp_needed(w):
 		return false
+	raise(w)
+	return true
+
+
+## Sube un nivel. Los de tiendas y reciclaje no tienen especialidad: su sueldo sube un 6 %.
+static func raise(w: Dictionary) -> void:
 	w["exp"] = 0
-	w["lv"] = int(w["lv"]) + 1
+	w["lv"] = mini(MAX_LEVEL, int(w.get("lv", 1)) + 1)
 	w["speed"] = float(w["speed"]) + 0.05
 	w["precision"] = minf(0.99, float(w["precision"]) + 0.015)
-	w["salary"] = salary(w)
-	return true
+	w["salary"] = salary(w) if w.has("spec") else snappedf(float(w["salary"]) * 1.06, 0.1)
 
 
 ## ¿Hay alguien con esa especialidad en la sección?

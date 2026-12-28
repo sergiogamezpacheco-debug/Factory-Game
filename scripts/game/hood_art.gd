@@ -28,6 +28,10 @@ static func merged(id: String, wd: Vector2, level: int) -> Node3D:
 				boutique(raw, wd, level)
 			"ayuntamiento":
 				hall(raw, wd, level)
+			"escuela":
+				school(raw, wd, level)
+			"bomberos":
+				fire_house(raw, wd, level)
 			_:
 				SiteArt.solar(raw, wd)
 		var ps := PackedScene.new()
@@ -471,3 +475,123 @@ static func boutique_room(n: Node3D, level: int) -> void:
 	StreetArt._register(n)
 	for i: int in 2 + (2 if level >= 4 else 0):
 		mannequin(n, Vector3((-1.0 if i % 2 == 0 else 1.0) * 4.9, 0, 2.6 + (i / 2) * 2.6), 1.25, Color(cols[i]), Color(cols[7 - i]))
+
+
+## Escuela de oficios: aulario amarillo, patio con prácticas y un engranaje en el tejado.
+static func school(n: Node3D, wd: Vector2, level: int) -> void:
+	_box(n, Vector3(wd.x - 0.3, 0.08, wd.y - 0.3), Vector3.ZERO, Color("dccfb4"))
+	var blue := Color("2f74d8")
+	var w: float = 7.4 + (0.8 if level >= 2 else 0.0)
+	var d: float = 4.2
+	var fh: float = 2.0
+	var floors: int = 1 if level < 2 else 2
+	var h: float = fh * floors + 0.7
+	var zc: float = -wd.y / 2.0 + 0.5 + d / 2.0
+	var f: float = zc + d / 2.0
+	_box(n, Vector3(w, h, d), Vector3(0, 0.08, zc), Color("ffdf8f"))
+	_box(n, Vector3(w + 0.1, 0.45, d + 0.1), Vector3(0, 0.08, zc), blue)
+	_box(n, Vector3(w + 0.3, 0.28, d + 0.3), Vector3(0, h + 0.08, zc), blue)
+	for y: int in floors:
+		for i: int in 5:
+			if y > 0 or i != 2:
+				_window(n, Vector3((i - 2) * w * 0.19, 0.75 + y * fh, f), Vector2(1.0, 0.9))
+		for z: float in [-1.0, 1.0]:
+			_window(n, Vector3(w / 2.0, 0.75 + y * fh, zc + z), Vector2(1.0, 0.9), true)
+	_box(n, Vector3(1.5, 1.6, 0.12), Vector3(0, 0.08, f + 0.02), Color("7a4424"))
+	_box(n, Vector3(2.3, 0.16, 1.0), Vector3(0, 1.75, f + 0.45), blue)
+	StreetArt._sign(n, "ESCUELA", Vector3(0, h - 0.4, f + 0.14), 4.2, blue.darkened(0.15), Color("fff8e0"))
+	# Engranaje de pie en el tejado
+	var top: float = h + 0.36
+	var at := Vector3(w * 0.26, top + 1.35, zc)
+	_box(n, Vector3(0.5, 0.6, 0.4), Vector3(at.x, top, zc), Color("8d98b8"))
+	for e: Array in [[0.85, 0.35, "c3cad8", 18], [0.34, 0.42, "ff9f1c", 14]]:
+		var disc := Build.cyl(n, e[0], e[1], Vector3.ZERO, Color(str(e[2])), -1.0, int(e[3]))
+		disc.rotation.x = PI / 2.0
+		disc.position = at
+	for i: int in 8:
+		_box(n, Vector3(0.36, 0.36, 0.35), at + Vector3(cos(i * PI / 4.0) * 0.95, sin(i * PI / 4.0) * 0.95 - 0.18, 0), Color("c3cad8"))
+	if level >= 3:
+		# Nave taller con portón
+		var tc := Vector3(wd.x / 2.0 - 2.0, 0.08, 2.6)
+		_box(n, Vector3(3.2, 2.6, 3.4), tc, Color("f3c9b0"))
+		_box(n, Vector3(3.4, 0.25, 3.6), tc + Vector3(0, 2.6, 0), Color("e8824f"))
+		_box(n, Vector3(2.2, 1.9, 0.1), tc + Vector3(0, 0, 1.72), Color("8d98b8"))
+	# Patio: banco de trabajo, alumnos y árboles
+	_box(n, Vector3(2.4, 0.14, 1.0), Vector3(-2.6, 0.85, 2.4), Color("b07a45"))
+	for x: float in [-3.6, -1.6]:
+		_box(n, Vector3(0.16, 0.8, 0.8), Vector3(x, 0.08, 2.4), Color("5d6679"))
+	Kit.m3("box", n, Vector3(-3.1, 0.99, 2.4), 0.6)
+	_box(n, Vector3(0.7, 0.35, 0.4), Vector3(-2.0, 0.99, 2.4), Color("e8494f"))
+	for x: float in [-wd.x / 2.0 + 0.9, 0.9]:
+		Kit.m3("tree", n, Vector3(x, 0.08, wd.y / 2.0 - 1.0), 0.85, x)
+	for i: int in 3:
+		Kit.m3("person_%d" % ((i * 2 + 1) % 6), n, Vector3(-3.4 + i * 1.1, 0.08, 3.6), Kit.FOLK, PI + i * 0.4)
+
+
+## Parque de bomberos: cocheras rojas, camión y torre de prácticas.
+static func fire_house(n: Node3D, wd: Vector2, level: int) -> void:
+	_box(n, Vector3(wd.x - 0.3, 0.08, wd.y - 0.3), Vector3.ZERO, Color("b7bdc9"))
+	var red := Color("d8343f")
+	var white := Color("f5f1e6")
+	var bays: int = mini(3, level + 1)
+	var bw: float = 2.1
+	var w: float = bays * bw + 0.6
+	var d: float = 4.4
+	var h: float = 3.1
+	var zc: float = -wd.y / 2.0 + 0.5 + d / 2.0
+	var f: float = zc + d / 2.0
+	var xc: float = -wd.x / 2.0 + 0.5 + w / 2.0
+	_box(n, Vector3(w, h, d), Vector3(xc, 0.08, zc), red)
+	_box(n, Vector3(w + 0.1, 0.35, d + 0.1), Vector3(xc, 0.08, zc), white)
+	_box(n, Vector3(w + 0.25, 0.3, d + 0.25), Vector3(xc, h + 0.08, zc), white)
+	for i: int in bays:
+		var x: float = xc + (i - (bays - 1) / 2.0) * bw
+		_box(n, Vector3(1.75, 2.0, 0.1), Vector3(x, 0.08, f), white)
+		for j: int in 4:
+			_box(n, Vector3(1.55, 0.4, 0.14), Vector3(x, 0.14 + j * 0.46, f), Color("c3cad8"))
+	var top: float = h + 0.38
+	if level >= 2:
+		_box(n, Vector3(w * 0.66, 1.8, d - 1.0), Vector3(xc - w * 0.14, top, zc - 0.2), red.lightened(0.12))
+		_box(n, Vector3(w * 0.66 + 0.2, 0.22, d - 0.8), Vector3(xc - w * 0.14, top + 1.8, zc - 0.2), white)
+		for i: int in 3:
+			_window(n, Vector3(xc - w * 0.14 + (i - 1) * w * 0.2, top + 0.45, zc - 0.2 + (d - 1.0) / 2.0), Vector2(0.85, 0.85))
+	StreetArt._sign(n, "BOMBEROS", Vector3(xc, 2.65, f + 0.14), 4.0, white, red.darkened(0.15))
+	# Torre
+	var th: float = 4.4 + level * 0.9
+	var tx: float = wd.x / 2.0 - 1.35
+	_box(n, Vector3(1.7, th, 1.7), Vector3(tx, 0.08, zc - 0.7), Color("e8d9c0"))
+	_box(n, Vector3(1.95, 0.3, 1.95), Vector3(tx, th + 0.08, zc - 0.7), red)
+	for y: int in int(th / 1.4):
+		_window(n, Vector3(tx, 0.7 + y * 1.35, zc + 0.15), Vector2(0.7, 0.75))
+		_window(n, Vector3(tx + 0.85, 0.7 + y * 1.35, zc - 0.7), Vector2(0.7, 0.75), true)
+	Build.cyl(n, 0.28, 0.4, Vector3(tx, th + 0.38, zc - 0.7), Color("3f9be8"), 0.2, 12)
+	engine(n, Vector3(xc - 0.2, 0.08, f + 1.9), 0.0, 0.8)
+	if level >= 3:
+		engine(n, Vector3(xc + 0.6, 0.08, f + 3.6), 0.0, 0.66)
+	Kit.m3("person_4", n, Vector3(tx - 0.2, 0.08, f + 1.6), Kit.FOLK, 0.4)
+
+
+## Camión de bomberos con escalera.
+static func engine(n: Node3D, at: Vector3, rot: float, s: float) -> void:
+	var t := Node3D.new()
+	n.add_child(t)
+	t.position = at
+	t.rotation.y = rot
+	t.scale = Vector3.ONE * s
+	var red := Color("e02f3a")
+	_box(t, Vector3(4.2, 0.35, 1.5), Vector3(0, 0.35, 0), Color("33405f"))
+	_box(t, Vector3(2.8, 1.1, 1.5), Vector3(-0.7, 0.7, 0), red)
+	_box(t, Vector3(2.82, 0.16, 1.54), Vector3(-0.7, 1.05, 0), Color("ffffff"))
+	_box(t, Vector3(1.3, 1.35, 1.5), Vector3(1.45, 0.7, 0), red)
+	_box(t, Vector3(0.8, 0.6, 1.54), Vector3(1.65, 1.3, 0), Color("a8dcf5"))
+	_box(t, Vector3(0.06, 0.6, 1.2), Vector3(2.1, 1.3, 0), Color("a8dcf5"))
+	_box(t, Vector3(0.35, 0.2, 0.9), Vector3(1.35, 2.05, 0), Color("3f9be8"))
+	for z: float in [-0.3, 0.3]:
+		_box(t, Vector3(3.3, 0.1, 0.1), Vector3(-0.5, 1.95, z), Color("eef1f8"))
+	for i: int in 7:
+		_box(t, Vector3(0.08, 0.08, 0.6), Vector3(-1.95 + i * 0.48, 1.95, 0), Color("eef1f8"))
+	for x: float in [-1.4, 1.3]:
+		for z: float in [-0.75, 0.75]:
+			var wh := Build.cyl(t, 0.42, 0.25, Vector3.ZERO, Color("22283a"), -1.0, 14)
+			wh.rotation.x = PI / 2.0
+			wh.position = Vector3(x, 0.42, z)

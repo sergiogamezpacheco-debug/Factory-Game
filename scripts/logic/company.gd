@@ -360,7 +360,7 @@ func placement_info(id: String, cell: Vector2i, _rot: int = 0) -> Dictionary:
 		out["status"] = "no_cabe"
 	elif str(pl.get("kind", "")) == "barrio" and Hood.hall(self).is_empty():
 		out["status"] = "ayuntamiento"
-	elif id in ["ayuntamiento", "solar"] and buildings.any(func(b: Dictionary) -> bool: return str(b["kind"]) == id):
+	elif id in ["ayuntamiento", "solar", "escuela", "bomberos"] and buildings.any(func(b: Dictionary) -> bool: return str(b["kind"]) == id):
 		out["status"] = "ya_tienes"
 	elif id == "puerto" and not port().is_empty():
 		out["status"] = "un_puerto"
@@ -416,6 +416,12 @@ func place(id: String, cell: Vector2i, _rot: int = 0, supplier: String = "", log
 	if id == "ayuntamiento":
 		b["hall"] = Hood.new_hall(self)
 		message.emit("¡Barrio fundado! Ya llegan los primeros %d vecinos" % int(b["hall"]["pop"]))
+	if id == "escuela":
+		b["school"] = {"level": 1}
+		message.emit("¡Escuela abierta! Apunta a un empleado a su primer curso")
+	if id == "bomberos":
+		b["fire"] = {"level": 1, "next": now(), "calls": 0}
+		message.emit("¡Bomberos de guardia! Las averías durarán la mitad")
 	if id == "tren":
 		b["rail"] = Railway.new_terminal(self)
 		message.emit("¡Apeadero montado! El próximo tren ya parará aquí")
@@ -1342,6 +1348,8 @@ func tick(dt: float) -> void:
 		dirty = true
 	if Hood.tick(self, dt):
 		dirty = true
+	if School.tick(self):
+		dirty = true
 	if Events.tick(self):
 		dirty = true
 	Goals.tick(self)
@@ -1442,7 +1450,7 @@ func work_unit(f: Dictionary, section: String, wk: Dictionary, robot: bool = fal
 			prod1 += int(v)
 		stat("products_made", maxi(0, prod1 - prod0))
 	Plant.add_wear(self, f, section, float(Plant.cfg()["wear"]["unit"]) * (0.6 if Staff.has_spec(f, section, "manitas") else 1.0), robot)
-	if not robot and Staff.gain(wk, 6 if section in ["empaquetado", "expedicion"] else 1):
+	if not robot and Staff.gain(wk, School.learn(self, 6 if section in ["empaquetado", "expedicion"] else 1)):
 		message.emit("%s sube a nivel %d: más rápido y preciso. Cobra %d por semana" % [wk["name"], int(wk["lv"]), Payroll.weekly(float(wk["salary"]))])
 	return true
 
@@ -1601,6 +1609,9 @@ static func from_dict(d: Dictionary) -> Company:
 			Harbor.load_port(b["port"])
 		if b.has("hall"):
 			Hood.load_hall(b["hall"])
+		for sv: String in ["school", "fire"]:
+			if b.has(sv):
+				b[sv]["level"] = clampi(int(b[sv]["level"]), 1, 3)
 		if b.has("rail"):
 			Railway.load_terminal(b["rail"])
 		if b.has("cafe"):

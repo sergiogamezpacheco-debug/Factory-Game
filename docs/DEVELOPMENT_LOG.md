@@ -356,3 +356,12 @@ Decisión del usuario (28-12): barrio pequeño encima de la autovía, en el mism
 - **Central solar:** ya funciona. Da luz a 900 vecinos y quita la mitad de la luz de los robots. Va en el barrio.
 - **Rendimiento:** casas horneadas en `assets/maps/casa_*.scn` y edificios del barrio fundidos en una malla. Mapa entero: 1.129 llamadas de dibujo en la v0.25 y 1.215 con el barrio al máximo; al abrir, igual que antes.
 - Pruebas: `tests/test_hood` construye el barrio y juega los dos turnos con toques reales.
+
+## 2026-12-28 — v0.27: escuela de oficios y parque de bomberos
+El usuario da el visto bueno a seguir con las dos propuestas del barrio.
+- **Escuela** (`school.gd`, nivel 8, 6.000): todos aprenden un 25-100 % más al trabajar. Cursos: 1, 2 o 3 a la vez; el empleado sigue en su puesto y sube un nivel. El curso se guarda en el empleado (`w["class"]`). Estudian también los de tiendas y reciclaje (sueldo +6 % por nivel); el mecánico no.
+- **Práctica** (`machine_job.gd`, `machine_screen.gd`): repetir el orden de los mandos en cuatro series. Cada estrella acorta los cursos un 20 %, una vez por curso.
+- **Bomberos** (`fire_house.gd`, nivel 10, 8.000): averías un 50 % más cortas (70 % en el nivel 3). El nivel 2 evita la mercancía estropeada y abarata el técnico.
+- **Avisos** (`fire_job.gd`, `fire_screen.gd`): uno cada 45 minutos; paga 200 más una moneda por vecino y repara las averías que haya. Si no se atiende, espera.
+- Los botones propios de cada edificio van en el sitio de ENTRAR: CURSOS y SALIR.
+- Pruebas: `tests/test_services` lo recorre todo con toques reales.

@@ -18,7 +18,7 @@ static func dec(v: float) -> String:
 
 
 static func level_of(b: Dictionary) -> int:
-	for k: String in ["factory", "cafe", "port", "rail", "recycle", "hall"]:
+	for k: String in ["factory", "cafe", "port", "rail", "recycle", "hall", "school", "fire"]:
 		if b.has(k):
 			return int(b[k]["level"])
 	return 0
@@ -37,6 +37,10 @@ func status(b: Dictionary) -> String:
 		return str(ic["text"]) if not ic.is_empty() else str(Books.brake(c, b["factory"])["text"])
 	if b.has("hall"):
 		return Hood.status(c)
+	if b.has("school"):
+		return School.status(c)
+	if b.has("fire"):
+		return FireHouse.status(c)
 	if b.has("cafe"):
 		return "%d clientes esperando" % Cafe.waiting(b["cafe"])
 	if b.has("recycle"):
@@ -125,6 +129,22 @@ func plan(b: Dictionary) -> Dictionary:
 			out["name"] = str(nx["name"])
 			g.append_array([str(nx["text"]), "Caben %d vecinos (ahora %d)" % [Hood.capacity({"level": int(hl["level"]) + 1}), Hood.capacity(hl)]])
 			out["block"] = Hood.upgrade_block(c, hl)
+	elif b.has("school") or b.has("fire"):
+		var sch: bool = b.has("school")
+		var sv: Dictionary = b["school"] if sch else b["fire"]
+		out["cost"] = School.upgrade_cost(sv) if sch else FireHouse.upgrade_cost(sv)
+		out["go"] = func() -> void:
+			if sch:
+				School.upgrade(c, sv)
+			else:
+				FireHouse.upgrade(c, sv)
+		if int(out["cost"]) >= 0:
+			var nx: Dictionary = (School.cfg() if sch else FireHouse.cfg())["levels"][int(sv["level"])]
+			out["name"] = str(nx["name"])
+			g.append(str(nx["text"]))
+			if sch:
+				g.append("Todos aprenden un %d %% más rápido al trabajar" % int(round((float(nx["learn"]) - 1.0) * 100.0)))
+			out["block"] = School.upgrade_block(c, sv) if sch else FireHouse.upgrade_block(c, sv)
 	elif b.has("recycle"):
 		var p: Dictionary = b["recycle"]
 		out["cost"] = Recycle.upgrade_cost(p)
@@ -509,6 +529,14 @@ func texts(b: Dictionary) -> Array:
 			var al: int = Perks.annex_level(f, str(a["id"]))
 			ax.append("• %s · %s" % [a["name"], "nivel %d: %s" % [al, a["text"]] if al > 0 else "llega con el nivel %d de la fábrica" % int(a["level"])])
 		parts.append(["Patio (sube solo con la fábrica)", "\n".join(ax)])
+	elif b.has("school"):
+		parts.append(["Ahora", "Tus empleados aprenden un %d %% más rápido mientras trabajan. %s." % [int(round((float(School.level_def(b["school"])["learn"]) - 1.0) * 100.0)), str(School.level_def(b["school"])["text"])]])
+		parts.append(["Cursos", "Pulsa CURSOS y elige a quién apuntar. Sigue en su puesto y, al acabar, sube un nivel: más rápido, más preciso y con algo más de sueldo."])
+		parts.append(["Práctica", "Mientras haya alguien en clase puedes jugar la práctica: cada estrella acorta su curso un 20 %."])
+	elif b.has("fire"):
+		parts.append(["Ahora", "%s." % str(FireHouse.level_def(b["fire"])["text"])])
+		parts.append(["Avisos", "Cada %d minutos hay un aviso en el barrio. Pulsa SALIR y apaga el fuego: pagan hasta %s monedas, más cuantos más vecinos hay. Si no puedes, el aviso espera." % [int(float(FireHouse.cfg()["every"]) / 60.0), Screen.fmt(FireHouse.pay(c))]])
+		parts.append(["De paso", "Al volver de un aviso, los bomberos arreglan las averías que tengas en las fábricas."])
 	elif b.has("hall"):
 		var w: String = Hood.worst(c)
 		if Hood.cover(c, w) < 1.0:
@@ -581,3 +609,65 @@ func _stat_bar(label: String, v: float, note: String, color: Color) -> Control:
 	Kit.place(box, Kit.text(note, 18, Kit.NAVY), Vector2.ZERO, Vector2(430, 34))
 	row.add_child(box)
 	return row
+
+
+# ---------------------------------------------------------------- escuela y bomberos
+## Todos los empleados que pueden estudiar, primero los que están en clase.
+func courses(b: Dictionary) -> void:
+	Kit.close_modals(s.ui)
+	var col := Kit.modal(s.ui, "Cursos")
+	col.add_child(Kit.text("Aulas ocupadas: %d de %d" % [School.in_class(c).size(), School.rooms(c)], 22, Color("5a648c")))
+	var all: Array[Dictionary] = School.pupils(c)
+	all.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		var a: int = (-10 if (x["w"] as Dictionary).has("class") else 0) + School.lv(x["w"])
+		var z: int = (-10 if (y["w"] as Dictionary).has("class") else 0) + School.lv(y["w"])
+		return a < z)
+	var list := Kit.vbox(8)
+	if all.is_empty():
+		list.add_child(s.left_text("Aún no tienes empleados. Contrátalos con el botón EQUIPO de cualquier edificio.", 21, Kit.NAVY, 600))
+	for i: int in all.size():
+		list.add_child(_pupil(b, all[i], i))
+	col.add_child(Kit.scroll(list, minf(700.0, maxf(1.0, all.size()) * 96.0 + 4.0)))
+	if School.can_practice(c):
+		var pr := Kit.button("JUGAR LA PRÁCTICA", Kit.ORANGE, 25, 460, 84)
+		pr.name = "Practice"
+		pr.pressed.connect(func() -> void: s.app.show_minigame(MachineScreen, int(b["uid"])))
+		_center(col, pr)
+		col.add_child(Kit.text("Cada estrella acorta los cursos un 20 %", 19, Color("5a648c")))
+
+
+func _pupil(b: Dictionary, e: Dictionary, i: int) -> Control:
+	var w: Dictionary = e["w"]
+	var study: bool = w.has("class")
+	var p := Kit.panel(Color("fff3c4") if study else Kit.WHITE, 18, 4, 8, Color("ffb400") if study else Color("c9d1e2"), 2)
+	var r := Kit.hbox(10)
+	r.add_child(Kit.thumb("person_%d" % int(w.get("look", absi(hash(str(w.get("name", "")))) % 6)), 66))
+	var v := Kit.vbox(1)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(s.left_text("%s · nivel %d" % [str(w["name"]), School.lv(w)], 22, Kit.NAVY, 0, true))
+	v.add_child(s.left_text("%s · %s" % [name_of(c.factory_by_uid(int(e["uid"]))), str(e["where"]).to_lower()], 18, Color("5a648c"), 0, true))
+	r.add_child(v)
+	if study:
+		r.add_child(Kit.text("Acaba en\n%s" % Plant.clock(School.left(c, w)), 19, Color("c25b00")))
+	elif School.lv(w) >= Staff.MAX_LEVEL:
+		r.add_child(Kit.text("Nivel\nmáximo", 19, Color("2a8a3a")))
+	else:
+		var bt := Kit.button("A NIVEL %d\n%s · %s" % [School.lv(w) + 1, Screen.fmt(School.cost(w)), Plant.clock(School.seconds(c, w))], Kit.GREEN, 17, 200, 66)
+		bt.name = "Study_%d" % i
+		bt.disabled = School.block(c, w) != ""
+		bt.pressed.connect(func() -> void:
+			School.enroll(c, w)
+			Sfx.play("tap")
+			Game.save()
+			courses(b))
+		r.add_child(bt)
+	p.add_child(r)
+	return p
+
+
+## Salir a un aviso; si no hay, dice cuándo será el próximo.
+func alert(b: Dictionary) -> void:
+	if FireHouse.ready(c):
+		s.app.show_minigame(FireScreen, int(b["uid"]))
+	else:
+		s.toast(FireHouse.status(c))

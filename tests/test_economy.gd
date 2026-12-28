@@ -541,6 +541,7 @@ func _initialize() -> void:
 	_week_and_bank()
 	_trades()
 	_hood()
+	_services()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -988,3 +989,70 @@ func _hood() -> void:
 	var old := Company.create()
 	old.coins = 9999
 	check(Hood.hall(Company.from_dict(JSON.parse_string(JSON.stringify(old.to_dict())))).is_empty(), "las partidas de antes cargan sin barrio")
+
+
+func _services() -> void:
+	var c := Company.create()
+	c.rng.seed = 5
+	c.coins = 500000
+	c.level = 12
+	var fb: Dictionary = c.place("alimentacion", c.plot_rect(c.free_plots_for("alimentacion")[0]).position, 0, "agrosol", "expres")
+	var f: Dictionary = fb["factory"]
+	check(School.learn(c, 1) == 1 and FireHouse.time_mult(c) == 1.0 and School.tick(c) == false, "sin escuela ni bomberos no cambia nada")
+	check(c.placement("escuela", Vector2i(3, -8)) == "ayuntamiento", "la escuela pide ayuntamiento")
+	c.place("ayuntamiento", Vector2i(25, -8))
+	var sb: Dictionary = c.place("escuela", Vector2i(3, -8))
+	var bb: Dictionary = c.place("bomberos", Vector2i(8, -8))
+	check(sb.has("school") and bb.has("fire") and c.placement("escuela", Vector2i(13, -8)) == "ya_tienes" and c.free_plots_for("bomberos").is_empty(), "escuela y bomberos en el barrio, uno de cada")
+	# Cursos
+	var got: int = 0
+	for i: int in 400:
+		got += School.learn(c, 1)
+	check(got > 460 and got < 540, "con la escuela aprenden un 25 %% más (%d de 400)" % got)
+	c.hire(f, "produccion", 0, c.candidates(1, "produccion")[0])
+	c.hire(f, "recepcion", 0, c.candidates(1, "recepcion")[0])
+	var w: Dictionary = f["sections"]["produccion"][0]["worker"]
+	var w2: Dictionary = f["sections"]["recepcion"][0]["worker"]
+	var sp: float = float(w["speed"])
+	var m0: int = c.coins
+	check(School.enroll(c, w) and c.coins == m0 - 250 and School.block(c, w2) == "Aulas llenas" and not School.enroll(c, w), "un curso a la vez en el nivel 1")
+	check(absf(School.left(c, w) - 600.0) < 2.0 and School.can_practice(c), "el primer curso dura 10 minutos")
+	check(School.practice(c, 3) == 1 and absf(School.left(c, w) - 240.0) < 2.0 and not School.can_practice(c) and School.practice(c, 3) == 0, "la práctica lo acorta un 60 %, una sola vez")
+	check(not School.tick(c), "no aprueba antes de tiempo")
+	w["class"]["t1"] = c.now() - 1.0
+	check(School.tick(c) and int(w["lv"]) == 2 and not w.has("class") and is_equal_approx(float(w["speed"]), sp + 0.05), "al acabar sube a nivel 2")
+	check(School.upgrade(c, sb["school"]) and School.rooms(c) == 2 and School.upgrade_block(c, sb["school"]).begins_with("Necesitas nivel"), "la escuela sube a dos aulas")
+	check(School.enroll(c, w) and School.enroll(c, w2) and absf(School.left(c, w2) - 480.0) < 2.0, "dos cursos a la vez, más cortos")
+	w["lv"] = 5
+	w.erase("class")
+	check(School.block(c, w) == "Nivel máximo", "el nivel 5 es el máximo")
+	# Los de las tiendas también estudian
+	var kb: Dictionary = c.place("panaderia", c.plot_rect(c.free_plots_for("panaderia")[0]).position)
+	kb["cafe"]["staff"] = []
+	Cafe.hire(c, kb["cafe"], "Eva")
+	var ev: Dictionary = kb["cafe"]["staff"][0]
+	var sal: float = float(ev["salary"])
+	check(School.pupils(c).size() == 3 and School.enroll(c, ev), "el panadero va a clase")
+	ev["class"]["t1"] = 0.0
+	School.tick(c)
+	check(School.lv(ev) == 2 and float(ev["salary"]) > sal, "y cobra algo más al aprobar")
+	# Averías
+	Plant.breakdown(c, f, "produccion", "media")
+	var cost: int = Plant.repair_cost(c, f)
+	check(Plant.call_technician(c, f) and absf(float(f["fault"]["tech_until"]) - c.now() - 150.0) < 2.0, "con bomberos el técnico tarda la mitad")
+	check(FireHouse.ready(c) and FireHouse.pay(c) == 220, "primer aviso listo, paga hasta 220")
+	m0 = c.coins
+	check(int(FireHouse.finish(c, 0)["coins"]) == 0 and FireHouse.ready(c), "sin estrellas el aviso espera")
+	var o: Dictionary = FireHouse.finish(c, 3)
+	check(int(o["coins"]) == 220 and c.coins == m0 + 220 and int(o["fixed"]) == 1 and (f["fault"] as Dictionary).is_empty(), "apagarlo paga y arregla la avería")
+	check(not FireHouse.ready(c) and FireHouse.wait(c) > 2600.0 and int(FireHouse.finish(c, 3)["coins"]) == 0, "el siguiente, en 45 minutos")
+	c.level = 13
+	check(FireHouse.upgrade(c, bb["fire"]), "bomberos a nivel 2")
+	f["stock"] = 100
+	Plant.breakdown(c, f, "produccion", "grave")
+	check(int(f["stock"]) == 100, "las averías graves ya no estropean mercancía")
+	Plant.repair(c, f)
+	Plant.breakdown(c, f, "produccion", "media")
+	check(Plant.repair_cost(c, f) < cost, "y el técnico cobra menos (%d en vez de %d)" % [Plant.repair_cost(c, f), cost])
+	var c2: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(int(School.find(c2)["school"]["level"]) == 2 and int(FireHouse.find(c2)["fire"]["level"]) == 2 and School.in_class(c2).size() == School.in_class(c).size(), "se guardan con sus cursos")

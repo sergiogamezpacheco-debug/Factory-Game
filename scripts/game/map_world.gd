@@ -99,6 +99,9 @@ func _look_key(bd: Dictionary) -> String:
 		return str(int(bd["hall"]["level"]))
 	if bd.has("cafe"):
 		return str(int(bd["cafe"]["level"]))
+	for sv: String in ["school", "fire"]:
+		if bd.has(sv):
+			return str(int(bd[sv]["level"]))
 	if bd.has("rail"):
 		return "%d%s" % [int(bd["rail"]["level"]), str(Railway.building(bd["rail"]))]
 	return ""
@@ -187,6 +190,12 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 			n.set_meta("wd", wd)
 		"ayuntamiento":
 			n.add_child(HoodArt.merged("ayuntamiento", wd, int(bd["hall"]["level"]) if bd.has("hall") else 1))
+			n.set_meta("wd", wd)
+		"escuela":
+			n.add_child(HoodArt.merged("escuela", wd, int(bd["school"]["level"]) if bd.has("school") else 1))
+			n.set_meta("wd", wd)
+		"bomberos":
+			n.add_child(HoodArt.merged("bomberos", wd, int(bd["fire"]["level"]) if bd.has("fire") else 1))
 			n.set_meta("wd", wd)
 		"solar":
 			n.add_child(HoodArt.merged("solar", wd - Vector2(0.6, 1.4), 1))

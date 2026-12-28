@@ -567,7 +567,7 @@ func picture(id: String, px: float) -> TextureRect:
 
 ## Dibujo del edificio tal como está en el mapa: nivel e instalaciones del patio. Se pinta una vez.
 func picture_of(b: Dictionary, px: float) -> TextureRect:
-	if not b.has("factory") and not b.has("rail") and not b.has("cafe") and not b.has("hall"):
+	if not b.has("factory") and not b.has("rail") and not b.has("cafe") and not b.has("hall") and not b.has("school") and not b.has("fire"):
 		return picture(str(b["kind"]), px)
 	var builder := func(root: Node3D) -> void:
 		var n: Node3D = world.draw_building(root, b)
@@ -755,7 +755,11 @@ func _open_building(b: Dictionary) -> void:
 	if lv > 0:
 		var p: Dictionary = biz.plan(b)
 		list.append(["UpgradeSheet", "=▲", Kit.GREEN if str(p["block"]) == "" and int(p["cost"]) >= 0 else Color("8d98b8"), "MEJORAR", func() -> void: biz.upgrade(b), "MÁX." if int(p["cost"]) < 0 else fmt(int(p["cost"]))])
-	if lv > 0 and not b.has("hall"):
+	if b.has("school"):
+		list.append(["Courses", "b_escuela", Kit.ORANGE, "CURSOS", func() -> void: biz.courses(b)])
+	elif b.has("fire"):
+		list.append(["Alert", "b_bomberos", Kit.RED if FireHouse.ready(company) else Color("8d98b8"), "SALIR", func() -> void: biz.alert(b)])
+	elif lv > 0 and not b.has("hall"):
 		list.append(["Crew", "worker_idle", Color("8b3fd1"), "EQUIPO", func() -> void: biz.team(b)])
 		list.append(["Enter", "b_" + str(b["kind"]), Kit.ORANGE, "ENTRAR", func() -> void: biz.enter(b)])
 	var d: float = 146.0

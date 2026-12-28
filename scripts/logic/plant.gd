@@ -250,7 +250,7 @@ static func breakdown(c: Company, f: Dictionary, s: String, kind: String = "") -
 				kind = k
 				break
 	f["fault"] = {"section": s, "type": kind, "since": c.now(), "tech_until": 0.0}
-	var loss: float = float(fl[kind].get("stock_loss", 0.0))
+	var loss: float = float(fl[kind].get("stock_loss", 0.0)) * FireHouse.loss_mult(c)
 	var lost: int = int(round(int(f["stock"]) * loss))
 	f["stock"] = int(f["stock"]) - lost
 	c.stat("breakdowns")
@@ -263,7 +263,7 @@ static func repair_cost(c: Company, f: Dictionary) -> int:
 	var fault: Dictionary = f["fault"]
 	if fault.is_empty():
 		return 0
-	return int(round(float(cfg()["faults"][str(fault["type"])]["cost"]) * float(c.ftype(f)["upgrade_factor"])))
+	return int(round(float(cfg()["faults"][str(fault["type"])]["cost"]) * float(c.ftype(f)["upgrade_factor"]) * FireHouse.price_mult(c)))
 
 
 static func repair(c: Company, f: Dictionary, by_player: bool = true) -> void:
@@ -284,8 +284,9 @@ static func call_technician(c: Company, f: Dictionary) -> bool:
 		return false
 	Books.add(c, c.uid_of(f), "averias", -repair_cost(c, f))
 	c.coins -= repair_cost(c, f)
-	fault["tech_until"] = c.now() + float(cfg()["faults"][str(fault["type"])]["seconds"])
-	c.message.emit("El técnico llega a %s: reparación en %s" % [Company.SECTION_NAMES[str(fault["section"])], clock(float(cfg()["faults"][str(fault["type"])]["seconds"]))])
+	var secs: float = float(cfg()["faults"][str(fault["type"])]["seconds"]) * FireHouse.time_mult(c)
+	fault["tech_until"] = c.now() + secs
+	c.message.emit("El técnico llega a %s: reparación en %s" % [Company.SECTION_NAMES[str(fault["section"])], clock(secs)])
 	c.changed.emit()
 	return true
 
@@ -343,7 +344,7 @@ static func tick(c: Company, f: Dictionary, dt: float) -> bool:
 			repair(c, f, false)
 			dirty = true
 		elif not (f["mechanic"] as Dictionary).is_empty():
-			var auto: float = float(cfg()["mechanic"]["auto_repair_seconds"]) * (1.0 if str(fault["type"]) == "leve" else 2.0)
+			var auto: float = float(cfg()["mechanic"]["auto_repair_seconds"]) * (1.0 if str(fault["type"]) == "leve" else 2.0) * FireHouse.time_mult(c)
 			if c.now() - float(fault["since"]) >= auto:
 				repair(c, f, false)
 				dirty = true

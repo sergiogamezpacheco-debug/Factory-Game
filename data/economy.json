@@ -1701,6 +1701,32 @@
    "cat": "infra",
    "town": true,
    "desc": "Viste al barrio. Fíjate en la foto de cada cliente y prepárale el mismo conjunto."
+  },
+  {
+   "id": "escuela",
+   "name": "Escuela de oficios",
+   "level": 8,
+   "cost": 6000,
+   "size": [
+    5,
+    5
+   ],
+   "cat": "infra",
+   "town": true,
+   "desc": "Tus empleados aprenden antes. Apúntalos a cursos para subirlos de nivel: trabajan más rápido y se equivocan menos."
+  },
+  {
+   "id": "bomberos",
+   "name": "Parque de bomberos",
+   "level": 10,
+   "cost": 8000,
+   "size": [
+    5,
+    5
+   ],
+   "cat": "infra",
+   "town": true,
+   "desc": "Acorta las averías a la mitad y atiende los avisos del barrio. Cada salida se cobra."
   }
  ],
  "logistics": [
@@ -6482,5 +6508,84 @@
    "base": 320,
    "solar": 900
   }
+ },
+ "school": {
+  "times": [
+   600,
+   1200,
+   2400,
+   4800
+  ],
+  "costs": [
+   250,
+   600,
+   1300,
+   2600
+  ],
+  "practice": 0.2,
+  "levels": [
+   {
+    "name": "Aula taller",
+    "cost": 0,
+    "player": 1,
+    "rooms": 1,
+    "learn": 1.25,
+    "time": 1.0,
+    "text": "Un curso a la vez"
+   },
+   {
+    "name": "Escuela de oficios",
+    "cost": 14000,
+    "player": 12,
+    "rooms": 2,
+    "learn": 1.5,
+    "time": 0.8,
+    "text": "Dos cursos a la vez, un 20 % más cortos"
+   },
+   {
+    "name": "Centro de formación",
+    "cost": 36000,
+    "player": 16,
+    "rooms": 3,
+    "learn": 2.0,
+    "time": 0.65,
+    "text": "Tres cursos a la vez, un 35 % más cortos"
+   }
+  ]
+ },
+ "fire": {
+  "every": 2700,
+  "pay": 200,
+  "pay_per_pop": 1.0,
+  "xp": 20,
+  "levels": [
+   {
+    "name": "Retén de bomberos",
+    "cost": 0,
+    "player": 1,
+    "time": 0.5,
+    "price": 1.0,
+    "loss": 1.0,
+    "text": "Averías la mitad de largas"
+   },
+   {
+    "name": "Parque de bomberos",
+    "cost": 16000,
+    "player": 13,
+    "time": 0.5,
+    "price": 0.75,
+    "loss": 0.0,
+    "text": "Las averías graves ya no estropean mercancía y el técnico cobra un 25 % menos"
+   },
+   {
+    "name": "Parque central",
+    "cost": 40000,
+    "player": 17,
+    "time": 0.3,
+    "price": 0.5,
+    "loss": 0.0,
+    "text": "Averías un 70 % más cortas y el técnico a mitad de precio"
+   }
+  ]
  }
 }
