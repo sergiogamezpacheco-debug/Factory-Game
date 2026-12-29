@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    construir con los mejores socios cobra sus altas (180)
+OK    Expedición dice lo que cobrará el reparto
+OK    enviar cobra el reparto (20)
+OK    tocar Coins lo explica
+OK    tocar Gems lo explica
+OK    tocar LevelTag lo explica
+OK    INFO enseña el dibujo de la fábrica en su nivel
+OK    sin nadie en Expedición la carretilla está aparcada
+OK    la carretilla avanza siempre de frente y en línea recta
+OK    con empleado la conduce
+OK    sale el ticket
+OK    cada capa del ticket con su dibujo y su nombre
+OK    el ingrediente marcado sirve
+OK    y pasa al siguiente
+OK    no se ve el final del mapa en ninguna esquina (0)
+OK    el barco llega
+OK    en línea recta, de proa y sin saltos (39 de 40)
+OK    los pesqueros van rectos y giran de proa
+OK    alguien pide algo por su cuenta
+OK    al tocarlo dice lo que quiere
+OK    se le pasa y tarda en volver
+OK    los del barrio piden sobre todo lo que falta (36 de 60)
+OK    todos los edificios tienen dibujo por nivel []
+ARREGLOS: 0 fallos
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

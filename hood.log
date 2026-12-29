@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+OK    ayuntamiento construido tocando
+OK    tiendas en el barrio
+OK    central solar en el barrio
+OK    tocar una casa abre el ayuntamiento: INFO y MEJORAR
+OK    ayuntamiento a nivel 2
+OK    tres carros y nueve clientes
+OK    carro 1 bien colocado
+OK    carro 2 bien colocado
+OK    carro 3 bien colocado
+OK    turno del súper perfecto (100 %)
+OK    el turno del súper se cobra
+OK    turno de la tienda de ropa
+OK    conjuntos idénticos (100 %)
+OK    el turno de la tienda de ropa se cobra
+OK    vuelve a la tienda
+OK    dependiente contratado
+BARRIO: 0 fallos
