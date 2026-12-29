@@ -176,9 +176,15 @@ func _far(r: Rect2i, near: Rect2i) -> void:
 
 
 func _multi(model: String, xf: Array[Transform3D]) -> void:
-	if xf.is_empty():
-		return
-	Kit.multi(root, model, xf).name = "Multi_" + model
+	# Por trozos de 48 m, para que el móvil solo dibuje los que se ven
+	var parts: Dictionary = {}
+	for t: Transform3D in xf:
+		var k := Vector2i(floori(t.origin.x / 48.0), floori(t.origin.z / 48.0))
+		if not parts.has(k):
+			parts[k] = [] as Array[Transform3D]
+		(parts[k] as Array[Transform3D]).append(t)
+	for k: Vector2i in parts:
+		Kit.multi(root, model, parts[k]).name = "Multi_%s_%d_%d" % [model, k.x + 9, k.y + 9]
 
 
 ## Rectángulos que tocan el borde se alargan fuera del mapa (autovía y vías que llegan de lejos).
