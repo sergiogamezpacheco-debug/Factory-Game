@@ -126,6 +126,9 @@ func _ready() -> void:
 	await wait(1.4)
 	check(a.finished and a.job.good == a.job.rounds, "arregla todas (%d de %d)" % [a.job.good, a.job.rounds])
 	f["level"] = 4
+	# Al pasar por el nivel 10, los robots pueden haber dejado algo hecho
+	(f["products"] as Array).fill(0)
+	(f["finished"] as Array).fill(0)
 	f["stock"] = 30
 	f["order_timer"] = -9999.0
 	f["orders"] = [{"client": "Boda de Marta y Luis", "need": [0, 0, 0, 0, 0, 0, 6, 2], "unit_price": 20.0, "xp": 10, "packed": false, "event": "Boda"}]
