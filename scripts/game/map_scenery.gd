@@ -8,7 +8,12 @@ extends RefCounted
 ## Escala común: 1 casilla = 2 u · calle 2 casillas · camión 2,4 u · árbol 1,9 u.
 
 const BAKED: String = "res://assets/maps/mapa.scn"
-const MARGIN: int = 30
+## Casillas de campo alrededor del mapa: más de lo que alcanza la vista desde el borde con el zoom al máximo.
+const MARGIN: int = 64
+## Bosque tupido cerca; más allá, árboles más grandes y separados.
+const NEAR_WOOD: int = 26
+## Lo que se alargan suelo y mar, en metros, a partir del campo.
+const BEYOND: float = 160.0
 const WATER_Y: float = -0.42
 const GRASS := Color("5a9a4b")
 ## Parcelas vacías y setos ya horneados (tools/bake_map.tscn).
@@ -80,10 +85,23 @@ func build() -> Node3D:
 				Kit.m3("lighthouse", node, Vector3(0, WATER_Y - 0.2, 0), 1.6)
 	for t: Array in m.get("trees", []):
 		trees(t, 1.6, 0.9)
-	for side: Array in [[-MARGIN, -MARGIN, MARGIN - 1, sea_y + MARGIN], [n + 1, -MARGIN, MARGIN - 1, sea_y + MARGIN], [-1, -MARGIN, n + 2, MARGIN + int(m["north"])], [-1, int(m["north"]), 4, -int(m["north"]) - 1], [n - 3, int(m["north"]), 4, -int(m["north"]) - 1]]:
+	var nw: int = NEAR_WOOD
+	var north: int = int(m["north"])
+	for side: Array in [[-nw, north - nw, nw - 1, sea_y - north + nw], [n + 1, north - nw, nw - 1, sea_y - north + nw], [-1, north - nw, n + 2, nw], [-1, int(m["north"]), 4, -int(m["north"]) - 1], [n - 3, int(m["north"]), 4, -int(m["north"]) - 1]]:
 		trees(side, 2.2, 1.15, 0.9)
+	var near_trees: Array[Transform3D] = _trees
+	_trees = []
+	# El bosque lejano va por trozos para que el móvil solo dibuje los que se ven
+	for y: int in range(-MARGIN, sea_y, 21):
+		for x: int in range(-MARGIN, n + MARGIN, 22):
+			var r := Rect2i(x, y, 22, mini(21, sea_y - y))
+			if Rect2i(-nw + 2, north - nw + 2, n + nw * 2 - 4, 200).encloses(r):
+				continue
+			_far(r, Rect2i(-nw, north - nw, n + nw * 2, 200))
+	_trees = near_trees
 	_lamps()
 	_city()
+	FaceFix.fix(root)
 	_multi("tree", _trees)
 	_multi("bush", _bushes)
 	return root
@@ -141,6 +159,22 @@ func trees(r: Array, step: float = 1.6, s: float = 0.9, jitter: float = 0.3) -> 
 		y += step
 
 
+func _far(r: Rect2i, near: Rect2i) -> void:
+	var list: Array[Transform3D] = []
+	var y: float = r.position.y + 1.7
+	while y < r.end.y:
+		var x: float = r.position.x + 1.7
+		while x < r.end.x:
+			var c := Vector2(x + rng.randf_range(-1.2, 1.2), y + rng.randf_range(-1.2, 1.2))
+			var ci := Vector2i(floori(c.x), floori(c.y))
+			x += 3.4
+			if near.has_point(ci) or ci.y >= sea_y or road.has(ci) or rail.has(ci) or rng.randf() < 0.15:
+				continue
+			list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.3, 1.9)), wpos(c)))
+		y += 3.4
+	_multi("tree", list)
+
+
 func _multi(model: String, xf: Array[Transform3D]) -> void:
 	if xf.is_empty():
 		return
@@ -166,17 +200,16 @@ func _extend(r: Array) -> Array:
 # --------------------------------------------------------------------------- terreno y agua
 func _ground() -> void:
 	var span: float = (n + MARGIN * 2) * cell
-	var land_d: float = (sea_y + MARGIN) * cell
-	box(root, Vector3(span, 0.6, land_d), Vector3(0, -0.6, (sea_y - MARGIN) * cell / 2.0 - n / 2.0 * cell), GRASS)
-	box(root, Vector3(span + 60.0, 0.55, 60.0), Vector3(0, -0.6, (-MARGIN - n / 2.0) * cell - 30.0), GRASS)
-	var sea_d: float = (n - sea_y + MARGIN) * cell
-	var sea := box(root, Vector3(span, 0.1, sea_d), Vector3(0, WATER_Y - 0.1, ((sea_y + n + MARGIN) / 2.0 - n / 2.0) * cell), Color("3aa0e6"))
+	var land_d: float = (sea_y + MARGIN) * cell + BEYOND
+	var wide: float = span + BEYOND * 2.0
+	var shore: float = (sea_y - n / 2.0) * cell
+	box(root, Vector3(wide, 0.6, land_d), Vector3(0, -0.6, shore - land_d / 2.0), GRASS)
+	var sea_d: float = (n - sea_y + MARGIN) * cell + BEYOND
+	var sea := box(root, Vector3(wide, 0.1, sea_d), Vector3(0, WATER_Y - 0.1, shore + sea_d / 2.0), Color("3aa0e6"))
 	sea.name = "Sea"
-	# Fondo más oscuro mar adentro
-	box(root, Vector3(span, 0.1, sea_d), Vector3(0, -2.6, ((sea_y + n + MARGIN) / 2.0 - n / 2.0) * cell), Color("1f6fb3"))
 	var q: Vector3 = wpos(Vector2(n / 2.0, sea_y))
-	box(root, Vector3(span, 1.2, 0.6), q + Vector3(0, -1.2, -0.3), Color("9aa3b8"))
-	box(root, Vector3(span, 0.08, 0.35), q + Vector3(0, -0.02, -0.45), Color("ffc928"))
+	box(root, Vector3(wide, 1.2, 0.6), q + Vector3(0, -1.2, -0.3), Color("9aa3b8"))
+	box(root, Vector3(wide, 0.08, 0.35), q + Vector3(0, 0.03, -0.45), Color("ffc928"))
 	for i: int in 24:
 		Kit.m3("bollard", root, wpos(Vector2(i * 2.0 + 1.0, sea_y - 0.25)), 1.2)
 	# Rompeolas con el faro
@@ -274,7 +307,7 @@ func _pad(pl: Dictionary) -> void:
 	var wd: Vector2 = Vector2(s.y, s.x) if face in ["e", "w"] else s
 	var kind: String = str(pl.get("kind", "grande"))
 	var col: Color = Color("bfae84") if kind in ["grande", "pequena"] else Color("bcc2cc")
-	box(nd, Vector3(wd.x - 0.3, 0.06, wd.y - 0.3), Vector3.ZERO, col)
+	box(nd, Vector3(wd.x - 0.4, 0.06, wd.y - 0.4), Vector3.ZERO, col)
 	for i: int in int(wd.x / 1.0):
 		for zz: float in [-wd.y / 2.0 + 0.35, wd.y / 2.0 - 0.35]:
 			box(nd, Vector3(0.5, 0.03, 0.1), Vector3(-wd.x / 2.0 + 0.6 + i * 1.0, 0.06, zz), Color("ffffff"))

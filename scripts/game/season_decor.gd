@@ -60,6 +60,7 @@ func redraw() -> void:
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
+	wish = {}
 	walkers.clear()
 	rng.seed = 11
 	_ground()
@@ -216,11 +217,104 @@ func _people() -> void:
 		Kit.m3("person_%d" % ((i * 5 + 1) % 6), node, Vector3.ZERO, size)
 		if i % 4 == 1:
 			Kit.m3("dog", node, Vector3(0.65, 0, 0.4) * size, size)
-		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.5, 0.75) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0})
+		walkers.append({"node": node, "a": c + d * dep - side * wid, "b": c + d * dep + side * wid, "t": rng.randf(), "v": rng.randf_range(0.5, 0.75) / (wid * 2.0), "dir": 1.0 if i % 2 == 0 else -1.0, "wait": 0.0, "folk": i < folk, "voice": 1 + i % 4})
+
+
+# ---------------------------------------------------------------- deseos de la gente
+## Cada tanto alguien que se ve en pantalla refunfuña y enseña encima lo que necesita o le apetece.
+const WISH_EVERY: Vector2 = Vector2(9.0, 17.0)
+const WISH_TIME: float = 4.5
+## Necesidad del barrio: [dibujo, frase].
+const NEEDS: Dictionary = {
+	"comida": ["loaf", "«Aquí falta comida.» Abre o mejora el supermercado, la panadería o Alimentación."],
+	"ropa": ["p_camiseta", "«No hay dónde comprar ropa.» Abre o mejora la tienda de ropa o la fábrica Textil."],
+	"trabajo": ["forklift", "«Busco trabajo.» Contrata más empleados o mejora tus edificios."],
+	"luz": ["p_led", "«Otra vez sin luz.» Construye la central solar en el barrio."],
+}
+## Antojo: [dibujo, lo que pide, edificio que lo vende].
+const WANTS: Array = [
+	["donut", "una rosquilla", "cafeteria"], ["cup_coffee", "un café", "cafeteria"], ["croissant", "un cruasán", "panaderia"],
+	["burger", "una hamburguesa", "foodtruck"], ["fries", "unas patatas", "foodtruck"], ["lollipop", "una piruleta", "golosinas"],
+	["toy_teddy", "un peluche", "jugueteria"], ["p_rosas", "un ramo de rosas", "floristeria"], ["p_libro", "un libro", "papeleria"],
+	["p_jabon", "jabón", "limpieza"], ["p_sudadera", "una sudadera", "ropa"], ["p_yogur", "un yogur", "alimentacion"], ["p_movil", "un móvil nuevo", "electronica"],
+]
+var _wish_t: float = 6.0
+var wish: Dictionary = {}
+
+
+## Lo que pide una persona: {need, icon, text}. Los del barrio, sobre todo lo que más falta.
+func wish_for(folk: bool) -> Dictionary:
+	if folk and rng.randf() < 0.65:
+		var w: String = Hood.worst(company)
+		if Hood.cover(company, w) < 0.995:
+			return {"need": true, "icon": str(NEEDS[w][0]), "text": str(NEEDS[w][1])}
+	var e: Array = WANTS[rng.randi_range(0, WANTS.size() - 1)]
+	var there: bool = company.buildings.any(func(b: Dictionary) -> bool: return str(b["kind"]) == str(e[2]))
+	return {"need": false, "icon": str(e[0]), "text": "«Me apetece %s.» %s" % [e[1], "Ya lo vendes en tu negocio de %s." % str(Catalog.item(str(e[2]))["name"]) if there else "Se vende con: %s." % str(Catalog.item(str(e[2]))["name"])]}
+
+
+func _tick_wishes(delta: float) -> void:
+	if ms.inside >= 0:
+		return
+	if not wish.is_empty():
+		wish["left"] = float(wish["left"]) - delta
+		var h: Node3D = wish["holder"]
+		var left: float = float(wish["left"])
+		h.position.y = 3.1 + sin(_t * 3.0) * 0.08
+		h.scale = Vector3.ONE * clampf(minf((WISH_TIME - left) / 0.25, left / 0.25), 0.01, 1.0)
+		if left <= 0.0:
+			h.queue_free()
+			wish = {}
+		return
+	_wish_t -= delta
+	if _wish_t > 0.0:
+		return
+	_wish_t = rng.randf_range(WISH_EVERY.x, WISH_EVERY.y)
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or cam.size > 58.0:
+		return
+	var box: Rect2 = Rect2(60, 190, 600, get_viewport().get_visible_rect().size.y - 460)
+	var seen: Array = walkers.filter(func(w: Dictionary) -> bool: return box.has_point(cam.unproject_position((w["node"] as Node3D).global_position)))
+	if not seen.is_empty():
+		speak(seen[rng.randi_range(0, seen.size() - 1)])
+
+
+## Burbuja sobre la cabeza, como los avisos de las fábricas, y su gruñido.
+func speak(w: Dictionary) -> void:
+	var e: Dictionary = wish_for(bool(w["folk"]))
+	var h := Node3D.new()
+	h.name = "Wish"
+	(w["node"] as Node3D).add_child(h)
+	h.position = Vector3(0, 3.1, 0)
+	h.scale = Vector3.ONE * 0.01
+	var bg := Sprite3D.new()
+	bg.texture = ms.life._disc(Color("ff8a1f") if bool(e["need"]) else Color("4aa8f0"))
+	bg.pixel_size = 0.04
+	bg.render_priority = 6
+	var ic := Sprite3D.new()
+	ic.texture = Kit.icon_texture("m_" + str(e["icon"]))
+	ic.pixel_size = 2.5 / 192.0
+	ic.render_priority = 7
+	for sp: Sprite3D in [bg, ic]:
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.no_depth_test = true
+		sp.shaded = false
+		h.add_child(sp)
+	w["wait"] = WISH_TIME
+	wish = {"holder": h, "left": WISH_TIME, "text": e["text"], "need": e["need"], "walker": w}
+	Sfx.play("grunt%d" % int(w["voice"]), rng.randf_range(0.9, 1.12))
+
+
+## Al tocar la burbuja, lo que dice con palabras ("" si no se ha tocado).
+func wish_hit(p: Vector2, cam: Camera3D) -> String:
+	if wish.is_empty() or cam.unproject_position((wish["holder"] as Node3D).global_position).distance_to(p) > 58.0:
+		return ""
+	return str(wish["text"])
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	_tick_wishes(delta)
 	for w: Dictionary in walkers:
 		var n: Node3D = w["node"]
 		if float(w["wait"]) > 0.0:

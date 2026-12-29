@@ -24,7 +24,7 @@ func build() -> void:
 		var hold := Kit.panel(col.lightened(0.55), 20, 0, 0)
 		hold.custom_minimum_size = Vector2(306, 184)
 		var cc := CenterContainer.new()
-		cc.add_child(Kit.thumb_live(str(p["model"]), 184, 0.25, 8.0, 1.1))
+		cc.add_child(Kit.portrait(str(p["model"]), 184))
 		hold.add_child(cc)
 		v.add_child(hold)
 		v.add_child(Kit.text(str(p["name"]).to_upper(), 26, col.darkened(0.25)))

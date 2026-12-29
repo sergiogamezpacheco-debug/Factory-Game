@@ -38,6 +38,7 @@ var movers: Array[Dictionary] = []
 var spawn_t: Dictionary = {}
 var forklift: Node3D
 var _fork_t: float = 0.0
+var driver: Node3D
 ## Nave entera: se gira para que los muelles miren a la carretera real del mapa.
 var root: Node3D
 var world: MapWorld
@@ -85,6 +86,7 @@ func build() -> void:
 	_belts()
 	_props()
 	_machines()
+	FaceFix.fix(root, world)
 	_contact_shadows()
 	for l: Node in root.find_children("*", "Label3D", true, false):
 		(l as Label3D).billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -231,7 +233,7 @@ func _belts() -> void:
 func _props() -> void:
 	# Oficina acristalada
 	Build.slab(root, Vector3(4.4, 0.1, 3.2), Vector3(0, 0, -8.2), Color("dfe6f0"))
-	var glass := Kit.box3(root, Vector3(4.4, 2.2, 3.2), Vector3(0, 1.15, -8.2), Color(0.66, 0.89, 1.0, 0.35), true)
+	var glass := Kit.box3(root, Vector3(4.34, 2.16, 3.14), Vector3(0, 1.2, -8.2), Color(0.66, 0.89, 1.0, 0.35), true)
 	glass.name = "Office"
 	for e: Array in [[Vector3(4.5, 0.1, 0.1), Vector3(0, 2.25, -6.6)], [Vector3(4.5, 0.1, 0.1), Vector3(0, 2.25, -9.8)], [Vector3(0.1, 0.1, 3.3), Vector3(-2.2, 2.25, -8.2)], [Vector3(0.1, 0.1, 3.3), Vector3(2.2, 2.25, -8.2)]]:
 		Build.slab(root, e[0], e[1], Color("5d6679"))
@@ -258,7 +260,9 @@ func _props() -> void:
 	for x: float in [-6.0, 0.0, 6.0]:
 		for z: float in [-5.0, 2.0]:
 			Build.slab(root, Vector3(1.6, 0.1, 0.35), Vector3(x, 4.6, z), Color("fff7c2"))
-	forklift = Kit.m3("forklift", root, Vector3(4.8, 0, -3.4), 1.0, 0.0)
+	forklift = Kit.m3("forklift", root, FORK_A, 1.0, PI)
+	driver = Kit.m3("worker_idle", forklift, Vector3(0, 0.42, -0.12), 0.62)
+	driver.visible = false
 
 
 func _machines() -> void:
@@ -684,10 +688,46 @@ func _process(delta: float) -> void:
 		_update_chips()
 		_indoor_light()
 	# Carretilla de expedición en ruta
-	_fork_t += delta * (1.0 if _hired("expedicion") > 0 else 0.25)
-	var k: float = (sin(_fork_t * 0.6) + 1.0) / 2.0
-	forklift.position = Vector3(4.8, 0, -2.6).lerp(Vector3(5.6, 0, -6.6), k)
-	forklift.rotation.y = 0.2 + (PI if cos(_fork_t * 0.6) < 0.0 else 0.0)
+	_drive_forklift(delta)
+
+
+## Va siempre de frente y en línea recta entre la cinta y el muelle; en cada punta para y gira en el sitio.
+## Sin nadie contratado en Expedición se queda aparcada.
+const FORK_A := Vector3(4.6, 0, -3.4)
+const FORK_B := Vector3(4.6, 0, -5.9)
+const FORK_LEG: float = 3.2
+const FORK_TURN: float = 1.6
+const FORK_WAIT: float = 1.4
+
+
+func _drive_forklift(delta: float) -> void:
+	var on: bool = _hired("expedicion") > 0
+	if driver != null:
+		driver.visible = on
+	# Al quedarse sin conductor termina el viaje y aparca al principio
+	if not on and _fork_t <= 0.0:
+		return
+	var lap: float = (FORK_LEG + FORK_WAIT + FORK_TURN) * 2.0
+	_fork_t += delta
+	if _fork_t >= lap:
+		_fork_t = _fork_t - lap if on else 0.0
+	var pose: Array = fork_pose(_fork_t)
+	forklift.position = pose[0]
+	forklift.rotation.y = pose[1]
+
+
+## [posición, giro] de la carretilla en un momento de la vuelta. Las horquillas (la parte delantera) miran a +z.
+static func fork_pose(t: float) -> Array:
+	var half: float = FORK_LEG + FORK_WAIT + FORK_TURN
+	var back: bool = t >= half
+	var u: float = t - half if back else t
+	var from: Vector3 = FORK_B if back else FORK_A
+	var to: Vector3 = FORK_A if back else FORK_B
+	var dir: Vector3 = (to - from).normalized()
+	var yaw: float = atan2(dir.x, dir.z)
+	if u < FORK_LEG:
+		return [from.lerp(to, smoothstep(0.0, FORK_LEG, u)), yaw]
+	return [to, yaw + PI * smoothstep(0.0, FORK_TURN, u - FORK_LEG - FORK_WAIT)]
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -942,6 +982,9 @@ func open_section(s: String) -> void:
 	_auto_row(col, s)
 	var actions := Kit.hbox(12)
 	if s == "recepcion":
+		var sup: Dictionary = company.supplier(f)
+		var bad: float = float(sup["damage_rate"]) * Perks.mult(f, "damage_mult") + float(sup["expired_rate"]) * Perks.mult(f, "expired_mult")
+		col.add_child(Kit.text("%s: unas %d cajas malas de cada 100" % [sup["name"], int(round(bad * 100.0))], 19, Color("a4552a")))
 		var buys := Kit.hbox(10)
 		col.add_child(buys)
 		var buy := Kit.button("COMPRAR LOTE\n%s" % fmt(company.lot_quote(f)), Color("c98a2c"), 18, 190, 76)
@@ -987,6 +1030,14 @@ func open_section(s: String) -> void:
 	actions.add_child(play)
 	col.add_child(actions)
 	if s == "expedicion":
+		var carrier: Dictionary = company.logistics(f)
+		var quote: int = company.ship_quote(f)
+		var ct: String = "%s cobra %s %% por pedido" % [carrier["name"], Biz.dec(float(carrier["rate"]) * 100.0)]
+		if quote > 0:
+			ct = "Reparto con %s: −%s monedas%s" % [carrier["name"], fmt(quote), " · +%d de confianza" % int(carrier["trust"]) if int(carrier["trust"]) > 0 else ""]
+		var cl := Kit.text(ct, 19, Color("a4552a"))
+		cl.name = "ShipCost"
+		col.add_child(cl)
 		var ord := Kit.button("VER PEDIDOS", Kit.BLUE, 20, 0, 56)
 		ord.name = "SeeOrders"
 		ord.pressed.connect(open_orders)
@@ -1183,15 +1234,18 @@ func open_partners() -> void:
 	var list := Kit.vbox(12)
 	list.add_child(Kit.text("Proveedor", 26, Kit.NAVY))
 	for s: Dictionary in company.ftype(f)["suppliers"]:
-		list.add_child(supplier_card(s, str(s["id"]) == str(f["supplier"]), func() -> void:
-			company.change_partners(f, str(s["id"]), "")
-			open_partners()))
+		list.add_child(supplier_card(s, str(s["id"]) == str(f["supplier"]), _change_partner.bind(s, true), company.join_cost(f, s), company.coins))
 	list.add_child(Kit.text("Logística", 26, Kit.NAVY))
 	for l: Dictionary in Catalog.data()["logistics"]:
-		list.add_child(logistics_card(l, str(l["id"]) == str(f["logistics"]), func() -> void:
-			company.change_partners(f, "", str(l["id"]))
-			open_partners()))
+		list.add_child(logistics_card(l, str(l["id"]) == str(f["logistics"]), _change_partner.bind(l, false), company.join_cost(f, l), company.coins))
 	col.add_child(Kit.scroll(list, minf(860.0, screen_h() - 360.0)))
+
+
+func _change_partner(p: Dictionary, supplier: bool) -> void:
+	var join: int = company.join_cost(f, p)
+	if company.change_partners(f, str(p["id"]) if supplier else "", "" if supplier else str(p["id"])):
+		open_partners()
+		toast("Ahora trabajas con %s%s" % [p["name"], " · alta −%s" % fmt(join) if join > 0 else ""])
 
 
 func open_upgrade() -> void:

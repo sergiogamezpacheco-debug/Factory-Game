@@ -457,7 +457,7 @@ def rack():
             m.rbox((.1, 2.5, .1), (x, 1.25, z), "blue", .03)
     for y in (.15, .95, 1.75):
         for z in (-.45, .45):
-            m.rbox((2.5, .1, .1), (0, y, z), "orange", .03)
+            m.rbox((2.44, .1, .14), (0, y, z), "orange", .03)
         m.rbox((2.4, .04, .9), (0, y + .05, 0), "steel_d", .01, seg=1)
         for i, x in enumerate((-.7, .05, .75)):
             if (i + int(y * 3)) % 4 != 3:

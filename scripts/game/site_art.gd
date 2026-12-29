@@ -46,7 +46,7 @@ static func _containers(n: Node3D, origin: Vector3, cols: int, rows: int, max_h:
 		for j: int in rows:
 			var h: int = R.randi_range(1, max_h)
 			for k: int in h:
-				Kit.m3(names[R.randi_range(0, names.size() - 1)], n, origin + Vector3(i * 2.05, k * 0.67, j * 0.72), 1.6)
+				Kit.m3(names[R.randi_range(0, names.size() - 1)], n, origin + Vector3(i * 2.05, k * 0.84, j * 0.84), 1.6)
 
 
 
@@ -141,9 +141,9 @@ static func ship(n: Node3D, wd: Vector2) -> void:
 	box(n, Vector3(0.6, 1.2, 0.6), Vector3(-L / 2.0 + 1.2, 2.8, 0), Color("ffc928"))
 	var names: Array[String] = ["container_red", "container_blue", "container_yellow", "container_green", "container_orange", "container_purple"]
 	for i: int in int((L - 5.0) / 2.05):
-		for j: int in int((B - 0.8) / 0.72):
+		for j: int in int((B - 0.8) / 0.84):
 			for k: int in R.randi_range(1, 3):
-				Kit.m3(names[(i * 3 + j + k) % names.size()], n, Vector3(-L / 2.0 + 3.8 + i * 2.05, -0.1 + k * 0.67, -B / 2.0 + 0.75 + j * 0.72), 1.6)
+				Kit.m3(names[(i * 3 + j + k) % names.size()], n, Vector3(-L / 2.0 + 3.8 + i * 2.05, -0.1 + k * 0.84, -B / 2.0 + 0.75 + j * 0.84), 1.6)
 
 
 

@@ -347,6 +347,12 @@ func _tap(p: Vector2) -> void:
 	if placing != "":
 		_select_plot(cell)
 		return
+	if world.season != null:
+		var said: String = world.season.wish_hit(p, rig.cam)
+		if said != "":
+			Sfx.play("tap")
+			toast(said)
+			return
 	if life != null:
 		var hit: Dictionary = life.icon_hit(p, rig.cam)
 		if not hit.is_empty():
@@ -565,23 +571,6 @@ func picture(id: String, px: float) -> TextureRect:
 	return Kit.thumb_build(func(root: Node3D) -> void: Build.picture_scene(root, id, c), px, -0.7, 34.0)
 
 
-## Dibujo del edificio tal como está en el mapa: nivel e instalaciones del patio. Se pinta una vez.
-func picture_of(b: Dictionary, px: float) -> TextureRect:
-	if not b.has("factory") and not b.has("rail") and not b.has("cafe") and not b.has("hall") and not b.has("school") and not b.has("fire"):
-		return picture(str(b["kind"]), px)
-	var builder := func(root: Node3D) -> void:
-		var n: Node3D = world.draw_building(root, b)
-		n.position = Vector3.ZERO
-		n.rotation = Vector3.ZERO
-	var tr: TextureRect = Kit.thumb_build(builder, px, -0.6, 36.0, 0.98 if b.has("factory") else 1.2)
-	tr.name = "Picture"
-	var vp := tr.get_child(0) as SubViewport
-	get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		if is_instance_valid(vp):
-			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED)
-	return tr
-
-
 # ---------------------------------------------------------------- construcción en parcelas
 func _build_place_bar() -> void:
 	place_bar = Kit.vbox(8)
@@ -684,15 +673,27 @@ func _confirm() -> void:
 	_cancel()
 
 
+## Monedas que quedan para las altas después de pagar la fábrica.
+func _build_budget() -> int:
+	return company.coins - int(Catalog.item(placing)["cost"])
+
+
+func _sup_def(type: String, sup: String) -> Dictionary:
+	for s: Dictionary in Catalog.factory_type(type)["suppliers"]:
+		if str(s["id"]) == sup:
+			return s
+	return {}
+
+
 func _pick_supplier() -> void:
 	Kit.close_modals(ui)
 	var t: Dictionary = Catalog.factory_type(placing)
 	var col := Kit.modal(ui, "Paso 1 de 2 · Proveedor")
-	col.add_child(Kit.text("Te venderá la mercancía de %s" % str(t["name"]).to_lower(), 20, Color("5a648c")))
+	col.add_child(Kit.text("Más caro: menos cajas malas y vendes a mejor precio", 20, Color("5a648c")))
 	var list := Kit.vbox(12)
 	for s: Dictionary in t["suppliers"]:
 		var id: String = str(s["id"])
-		list.add_child(supplier_card(s, false, func() -> void: _pick_logistics(id)))
+		list.add_child(supplier_card(s, false, func() -> void: _pick_logistics(id), int(s["join"]), _build_budget()))
 	col.add_child(Kit.scroll(list, minf(860.0, screen_h() - 360.0)))
 
 
@@ -700,11 +701,11 @@ func _pick_logistics(sup: String) -> void:
 	_setup_supplier = sup
 	Kit.close_modals(ui)
 	var col := Kit.modal(ui, "Paso 2 de 2 · Logística")
-	col.add_child(Kit.text("Llevará tus pedidos a los clientes", 20, Color("5a648c")))
+	col.add_child(Kit.text("Cobra por cada pedido. La mejor gana confianza del cliente", 20, Color("5a648c")))
 	var list := Kit.vbox(12)
 	for l: Dictionary in Catalog.data()["logistics"]:
 		var id: String = str(l["id"])
-		list.add_child(logistics_card(l, false, func() -> void: _finish_build(id)))
+		list.add_child(logistics_card(l, false, func() -> void: _finish_build(id), int(l["join"]), _build_budget() - int(_sup_def(placing, sup).get("join", 0))))
 	col.add_child(Kit.scroll(list, minf(860.0, screen_h() - 360.0)))
 
 
@@ -717,11 +718,12 @@ func _finish_build(logi: String) -> void:
 	if b.is_empty():
 		toast("No se pudo construir")
 		return
+	var join: int = company.sign_partners(b["factory"])
 	Game.save()
 	cam_target = rect_center(company.brect(b))
 	zoom = 30.0
 	_update_camera()
-	toast("¡Fábrica construida! Tócala para entrar")
+	toast("¡Fábrica construida! Tócala para entrar" + (" · altas −%s" % fmt(join) if join > 0 else ""))
 
 
 ## Tocar un edificio: cobra su caja y saca su barra, siempre con los mismos botones y en el mismo orden.

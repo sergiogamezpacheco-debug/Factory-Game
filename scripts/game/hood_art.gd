@@ -34,6 +34,7 @@ static func merged(id: String, wd: Vector2, level: int) -> Node3D:
 				fire_house(raw, wd, level)
 			_:
 				SiteArt.solar(raw, wd)
+		FaceFix.fix(raw)
 		var ps := PackedScene.new()
 		var b: Node3D = MeshBaker.bake(raw)
 		for c: Node in b.get_children():
@@ -84,6 +85,7 @@ static func build_home(tier: int, look: int) -> Node3D:
 	elif tier > 0:
 		for x: float in [-5.4, 5.4]:
 			Kit.m3("tree", n, Vector3(x, 0.08, -4.9), 1.1, x)
+	FaceFix.fix(n)
 	return n
 
 

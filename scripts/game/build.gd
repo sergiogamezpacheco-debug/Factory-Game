@@ -105,7 +105,7 @@ static func building(parent: Node, id: String, w: float, d: float, level: int = 
 			var tr: Node3D = RailArt.train(n, 3)
 			tr.position = Vector3(-w / 2.0 + 2.0, 0.1, d / 2.0 - 1.3)
 			for i: int in 6:
-				Kit.m3(RailArt.CONT[i], n, Vector3(0.4 + (i % 3) * 2.0, 0.1 + (i / 3) * 0.67, -d / 2.0 + 1.2), 1.6)
+				Kit.m3(RailArt.CONT[i], n, Vector3(0.4 + (i % 3) * 2.0, 0.1 + (i / 3) * 0.84, -d / 2.0 + 1.2), 1.6)
 		"arbol":
 			Kit.m3("tree", n, Vector3.ZERO, 1.2, randf() * TAU)
 		"seto":

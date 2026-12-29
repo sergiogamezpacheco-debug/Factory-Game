@@ -25,7 +25,9 @@ func _init(parent: Node, start: Vector3, start_zoom: float) -> void:
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.far = 300.0
+	# Lo justo para lo que cabe en pantalla: con más margen se pierde precisión y parpadean las caras juntas
+	cam.near = 1.0
+	cam.far = 190.0
 	parent.add_child(cam)
 	cam.current = true
 	target = start

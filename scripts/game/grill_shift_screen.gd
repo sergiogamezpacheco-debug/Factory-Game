@@ -221,11 +221,38 @@ func _build() -> void:
 
 func _hint() -> void:
 	if job.want() != "":
-		hint_l.text = "Ahora %s: elige la capa y toca para soltarla centrada" % str(NAMES[job.want()]).to_lower() if falling == null else "¡Toca cuando esté en el centro!"
+		hint_l.text = "Toca %s, abajo" % _with_article(job.want()) if falling == null else "¡Toca cuando esté en el centro!"
 	else:
 		hint_l.text = "Añade lo que falta: %s" % " y ".join(job.extras_left)
+	_light_next()
 
 
+func _with_article(id: String) -> String:
+	return {"lettuce": "la LECHUGA", "tomato": "el TOMATE", "cheese": "el QUESO", "patty": "la CARNE", "bun_top": "el PAN de arriba"}.get(id, str(NAMES.get(id, id)))
+
+
+## El siguiente ingrediente late en la bandeja; los demás se apagan un poco.
+func _light_next() -> void:
+	if tray == null or not is_instance_valid(tray):
+		return
+	for b: Node in tray.find_children("Add_*", "Button", true, false):
+		var id: String = str(b.name).trim_prefix("Add_")
+		var on: bool = id == job.want() or (job.want() == "" and job.extras_left.has(id))
+		var c := b as Control
+		c.modulate = Color.WHITE if on else Color(0.62, 0.62, 0.68)
+		if c.has_meta("tw"):
+			(c.get_meta("tw") as Tween).kill()
+			c.remove_meta("tw")
+			c.scale = Vector2.ONE
+		if on and falling == null:
+			c.pivot_offset = Vector2(c.size.x / 2.0, 62.0)
+			var tw: Tween = c.create_tween().set_loops()
+			tw.tween_property(c, "scale", Vector2.ONE * 1.07, 0.35)
+			tw.tween_property(c, "scale", Vector2.ONE, 0.35)
+			c.set_meta("tw", tw)
+
+
+## Ticket con la hamburguesa de arriba abajo, cada capa con su dibujo y su nombre. ✔ puesta, ▶ la que toca.
 func _ticket() -> void:
 	if ticket_p != null:
 		ticket_p.queue_free()
@@ -233,29 +260,34 @@ func _ticket() -> void:
 	ticket_p = Kit.panel(Color.WHITE, 16, 4, 8, Kit.ORANGE, 5)
 	ticket_p.name = "BurgerTicket"
 	ticket_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := Kit.vbox(-20)
-	v.add_child(Kit.text("%d / %d" % [job.ticket_i + 1, job.tickets.size()], 20, Kit.NAVY))
-	var sp0 := Control.new()
-	sp0.custom_minimum_size = Vector2(1, 24)
-	v.add_child(sp0)
+	var v := Kit.vbox(3)
+	v.add_child(Kit.text("PEDIDO %d DE %d" % [job.ticket_i + 1, job.tickets.size()], 19, Color("c25b00")))
 	var layers: Array = t["layers"]
 	for i: int in range(layers.size() - 1, -2, -1):
-		var cc := CenterContainer.new()
-		var th := Kit.thumb_live(str(layers[i]) if i >= 0 else "bun_bottom", 78, 0.5, 26.0, 1.25)
-		th.modulate = Color.WHITE if i >= job.layer_i or i < 0 else Color(1, 1, 1, 0.35)
-		if i == job.layer_i:
-			th.modulate = Color(1.15, 1.15, 1.15)
-		cc.add_child(th)
-		v.add_child(cc)
-	if not (t["extras"] as Array).is_empty():
-		var h := Kit.hbox(4)
-		for e: String in t["extras"]:
-			var th2 := Kit.thumb(str(Cafe.item(e)["model"]), 50)
-			th2.modulate.a = 1.0 if job.extras_left.has(e) else 0.35
-			h.add_child(th2)
-		v.add_child(h)
+		v.add_child(_ticket_row(str(layers[i]) if i >= 0 else "bun_bottom", "PAN" if i < 0 else str(NAMES[layers[i]]), i < job.layer_i, i == job.layer_i))
+	for e: String in t["extras"]:
+		var left: bool = job.extras_left.has(e)
+		v.add_child(_ticket_row(str(Cafe.item(e)["model"]), "PATATAS" if e == "patatas" else "BEBIDA", not left, left and job.want() == ""))
 	ticket_p.add_child(v)
-	Kit.place(ui, ticket_p, Vector2(20, 256))
+	Kit.place(ui, ticket_p, Vector2(14, 236))
+
+
+func _ticket_row(model: String, label: String, done: bool, now: bool) -> Control:
+	var p := Kit.panel(Color("ffe08a") if now else Color("eef2f8"), 10, 0, 3, Kit.ORANGE if now else Color(0, 0, 0, 0), 3 if now else 0)
+	p.name = "Row_" + model
+	var h := Kit.hbox(5)
+	var mark := Kit.text("✔" if done else ("▶" if now else ""), 20, Color("2a8a3a") if done else Kit.ORANGE)
+	mark.custom_minimum_size = Vector2(24, 0)
+	h.add_child(mark)
+	h.add_child(Kit.thumb(model, 44))
+	var l := Kit.text(label, 19, Kit.NAVY)
+	l.custom_minimum_size = Vector2(98, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	h.add_child(l)
+	p.add_child(h)
+	if done:
+		p.modulate = Color(1, 1, 1, 0.5)
+	return p
 
 
 func _tray() -> void:
@@ -307,7 +339,7 @@ func _add(id: String) -> void:
 		return
 	if id != job.want():
 		job.q_n += 1
-		float_text("Mira el ticket", false)
+		float_text("Ahora toca " + _with_article(job.want()) if job.want() != "" else "Falta el acompañamiento", false)
 		return
 	fall_id = id
 	swing_t = 0.0

@@ -88,7 +88,7 @@ func redraw(extra: String = "") -> bool:
 func _process(delta: float) -> void:
 	_t += delta
 	if boat_node != null:
-		boat_node.position.y = float(boat_node.get_meta("y", 0.0)) + sin(_t * 1.5) * 0.06
+		boat_node.position.y = float(boat_node.get_meta("y", 0.0)) + sin(_t * 1.5) * 0.03
 
 
 ## Cambia cuando el edificio debe volver a dibujarse (nivel, obra o instalaciones del patio).
@@ -205,6 +205,7 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 		_:
 			if Catalog.is_factory(id):
 				_draw_factory(n, bd, wd)
+				FaceFix.fix(n)
 				return n
 			var s: Array = Catalog.item(id)["size"]
 			var bw: float = float(maxi(int(s[0]), int(s[1]))) * cell_size()
@@ -215,6 +216,7 @@ func draw_building(parent: Node3D, bd: Dictionary) -> Node3D:
 			b.position = Vector3(0, 0.08, -0.4)
 			n.set_meta("body", b)
 			n.set_meta("wd", wd)
+	FaceFix.fix(n)
 	return n
 
 
@@ -269,6 +271,10 @@ var boat_node: Node3D
 
 
 ## Rotación de un modelo para que su -z mire hacia `side` (lado de la cuadrícula).
+## Lo que se hunde cada barco en el agua.
+const SINK: Dictionary = {"boat_small": 0.18, "ferry": 0.32, "ferry_big": 0.42}
+
+
 static func face(side: Vector2i) -> float:
 	return atan2(-float(side.x), -float(side.y))
 
@@ -282,6 +288,6 @@ func _draw_boat(b: Dictionary, n: Node3D) -> void:
 	var dirw := Vector3(quay.x, 0, quay.y)
 	var depth: float = float(company.brect(b).size.y) * cell_size()
 	var off: float = depth / 2.0 + (2.4 if str(p["state"]) == "amarrado" else 7.0)
-	var sink: float = {"boat_small": 0.18, "ferry": 0.32, "ferry_big": 0.42}.get(str(bd["model"]), 0.2)
+	var sink: float = SINK.get(str(bd["model"]), 0.2)
 	boat_node = Kit.m3(str(bd["model"]), buildings_node, n.position + dirw * off + Vector3(0, WATER_Y - sink, 0), 1.0, face(quay) + PI / 2.0)
 	boat_node.set_meta("y", WATER_Y - sink)

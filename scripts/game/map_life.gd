@@ -658,9 +658,13 @@ func _place_on(node: Node3D, e: Dictionary, dist: float, reverse: bool) -> void:
 		return
 
 
+## Casillas fuera del mapa donde aparecen y desaparecen coches y trenes: siempre fuera de la vista.
+const ROAD_END: int = 56
+
+
 ## Coches de ambiente: solo por la autovía, sin entrar al polígono.
 func _spawn_car() -> void:
-	if vehicles.size() >= 3:
+	if vehicles.size() >= 6:
 		return
 	var n: int = company.map_size()
 	var east: bool = rng.randf() < 0.5
@@ -670,8 +674,8 @@ func _spawn_car() -> void:
 	var col: Color = [Color("e8494f"), Color("ffffff"), Color("2f74d8"), Color("ffc928"), Color("8d98b8")][rng.randi_range(0, 4)]
 	Kit.box3(v, Vector3(1.5, 0.35, 0.72), Vector3(0, 0.3, 0), col)
 	Kit.box3(v, Vector3(0.8, 0.3, 0.64), Vector3(-0.1, 0.62, 0), Color("a8e4ff"))
-	var a: Vector3 = cw(Vector2(-16 if east else n + 16, lane))
-	vehicles.append({"node": v, "a": a, "b": cw(Vector2(n + 16 if east else -16, lane)), "d": 0.0, "speed": rng.randf_range(7.0, 10.0)})
+	var a: Vector3 = cw(Vector2(-ROAD_END if east else n + ROAD_END, lane))
+	vehicles.append({"node": v, "a": a, "b": cw(Vector2(n + ROAD_END if east else -ROAD_END, lane)), "d": 0.0, "speed": rng.randf_range(7.0, 10.0)})
 	v.position = a
 	v.rotation.y = 0.0 if east else PI
 
@@ -694,6 +698,8 @@ func _move_cars(delta: float) -> void:
 const TRAIN_MAIN: float = 37.5
 const TRAIN_SIDING: float = 36.5
 const TRAIN_PERIOD: float = 75.0
+const TRAIN_FROM: float = 118.0
+const TRAIN_TO: float = -58.0
 
 
 func _setup_train() -> void:
@@ -725,9 +731,9 @@ func _move_train(delta: float) -> void:
 	_setup_train()
 	var b: Dictionary = Railway.terminal(company)
 	if b.is_empty():
-		var c: float = fmod(_t + 55.0, TRAIN_PERIOD)
-		train_x = 82.0 - c * 4.2
-		train.visible = train_x > -46.0
+		var c: float = fmod(_t + 53.0, TRAIN_PERIOD)
+		train_x = TRAIN_FROM - c * 4.2
+		train.visible = train_x > TRAIN_TO
 	else:
 		var r: Dictionary = b["rail"]
 		match str(r["state"]):
@@ -741,13 +747,13 @@ func _move_train(delta: float) -> void:
 				var left: float = float(r["eta"]) - company.now()
 				if _train_in:
 					train_x -= delta * 5.0
-					_train_in = train_x > -46.0
-				elif left < 8.0:
+					_train_in = train_x > TRAIN_TO
+				elif left < 14.0:
 					train_x = 50.0 + maxf(0.0, left) * 4.5
 					_train_in = left <= 0.3
 				else:
-					train_x = 99.0
-		train.visible = train_x < 90.0 and train_x > -45.0
+					train_x = 199.0
+		train.visible = train_x < 116.0 and train_x > TRAIN_TO
 	# Con terminal toma el desvío entre las casillas 50 y 45; al salir vuelve a la vía principal
 	var row: float = TRAIN_MAIN
 	if not b.is_empty() and str(b["rail"]["state"]) != "viaje":
@@ -846,7 +852,32 @@ func chain_active(f: Dictionary) -> bool:
 
 
 # ---------------------------------------------------------------- barco del puerto en ruta
-func _port_boat() -> void:
+## Metros que recorre el barco a la vista antes de atracar.
+const SEA_WAY: float = 130.0
+
+
+## Vuelta de un pesquero: dos rectas unidas por media vuelta. Devuelve [casilla, rumbo].
+static func lap(s: float, x0: float, x1: float, row: float, rad: float) -> Array:
+	var leg: float = x1 - x0
+	var arc: float = PI * rad
+	s = fposmod(s, 2.0 * (leg + arc))
+	if s < leg:
+		return [Vector2(x0 + s, row), Vector2.RIGHT]
+	s -= leg
+	if s < arc:
+		var a: float = s / rad
+		return [Vector2(x1 + sin(a) * rad, row + rad - cos(a) * rad), Vector2(cos(a), sin(a))]
+	s -= arc
+	if s < leg:
+		return [Vector2(x1 - s, row + rad * 2.0), Vector2.LEFT]
+	var a2: float = (s - leg) / rad
+	return [Vector2(x0 - sin(a2) * rad, row + rad + cos(a2) * rad), Vector2(-cos(a2), -sin(a2))]
+
+
+var _boat_v: float = 0.0
+
+
+func _port_boat(delta: float) -> void:
 	var b: Dictionary = company.port()
 	var bd: Dictionary = Harbor.boat(b)
 	if b.is_empty() or bd.is_empty() or str(b["port"]["state"]) != "viaje":
@@ -864,21 +895,29 @@ func _port_boat() -> void:
 	elif cycle - left < 25.0:
 		k = 1.0 - clampf((cycle - left) / 25.0, 0.0, 1.0)
 	if k < 0.0:
-		if travel_boat != null:
-			travel_boat.visible = false
+		# Si pasa de largo sin carga, sigue recto hasta perderse de vista
+		if travel_boat != null and travel_boat.visible:
+			_boat_v = minf(9.0, _boat_v + delta * 1.5)
+			travel_boat.position -= travel_boat.basis.z * _boat_v * delta
+			travel_boat.visible = absf(travel_boat.position.x) < SEA_WAY + 25.0
 		return
+	_boat_v = 0.0
 	var r: Rect2i = company.brect(b)
 	var quay: Vector2i = b["quay"]
-	var near: Vector3 = ms.rect_center(r) + Vector3(quay.x, 0, quay.y) * (r.size.y * ms.cell_size() / 2.0 + 7.0)
-	var far: Vector3 = near + Vector3(quay.x, 0, quay.y) * 40.0 + Vector3(25.0, 0, 0)
+	# Navega en línea recta y paralelo al muelle, siempre de proa: entra por un lado y sale por el otro
+	var out := Vector3(quay.x, 0, quay.y)
+	var along := Vector3(quay.y, 0, -quay.x)
+	var near: Vector3 = ms.rect_center(r) + out * (r.size.y * ms.cell_size() / 2.0 + 7.0)
+	var bow: Vector3 = along
+	var far: Vector3 = near - bow * SEA_WAY if arriving else near + bow * SEA_WAY
 	if travel_boat == null:
 		travel_boat = Kit.m3(str(bd["model"]), self, far, 1.0)
+		travel_boat.position = Vector3(far.x, 0, far.z)
 		Sfx.play("ship")
 	travel_boat.visible = true
-	var pos: Vector3 = far.lerp(near, k)
-	var dir: Vector3 = (near - far).normalized() * (1.0 if arriving else -1.0)
-	travel_boat.position = pos + Vector3(0, MapWorld.WATER_Y - 0.25 + sin(_t * 1.4) * 0.05, 0)
-	travel_boat.rotation.y = atan2(-dir.x, -dir.z)
+	var pos: Vector3 = far.lerp(near, k * (2.0 - k) if arriving else 1.0 - (1.0 - k) * (1.0 - k))
+	travel_boat.position = pos + Vector3(0, MapWorld.WATER_Y - float(MapWorld.SINK.get(str(bd["model"]), 0.2)) + sin(_t * 1.4) * 0.03, 0)
+	travel_boat.rotation.y = atan2(-bow.x, -bow.z)
 
 
 func _process(delta: float) -> void:
@@ -907,7 +946,7 @@ func _process(delta: float) -> void:
 		for uid: int in icons.keys():
 			_update_icon(uid)
 		update_daytime()
-		_port_boat()
+	_port_boat(delta)
 	for uid: int in icons:
 		var hh: Variant = icons[uid]["holder"]
 		if hh != null and is_instance_valid(hh):
@@ -922,9 +961,10 @@ func _process(delta: float) -> void:
 			(w as Node3D).rotation.z = (0.35 + sin(_t * 8.0 + a) * 0.3) * signf((w as Node3D).position.x)
 	for i: int in fishers.size():
 		var b2: Node3D = fishers[i]
-		var a2: float = _t * 0.03 + float(b2.get_meta("ph"))
-		b2.position = cw(Vector2(10.0 + i * 22.0 + sin(a2) * 6.0, 47.0 + cos(a2) * 2.5)) + Vector3(0, MapWorld.WATER_Y - 0.15, 0)
-		b2.rotation.y = -a2 + (PI if i == 1 else 0.0)
+		var at: Array = lap(_t * 0.7 + float(b2.get_meta("ph")) * 12.0, 4.0 + i * 6.0, 40.0 + i * 8.0, 47.5 + i * 4.0, 0.9)
+		var dir: Vector2 = at[1]
+		b2.position = cw(at[0]) + Vector3(0, MapWorld.WATER_Y - 0.15 + sin(_t * 1.3 + i) * 0.03, 0)
+		b2.rotation.y = atan2(-dir.x, -dir.y)
 	if beam != null and _phase != "dia":
 		beam.visible = fmod(_t, 2.0) < 1.2
 	for n: Node in get_tree().get_nodes_in_group("blink"):

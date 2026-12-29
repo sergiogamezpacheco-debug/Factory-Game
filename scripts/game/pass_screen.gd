@@ -21,8 +21,8 @@ func build() -> void:
 		ribbon("PRÓXIMO PASE MUY PRONTO", 300, Kit.BLUE, 600, 32)
 		return
 	gradient_bg(Color(str(s["a"])), Color(str(s["b"])))
-	Kit.place(ui, Kit.thumb_live(str(s["hero"]), 200, 0.3, 10.0), Vector2(14, 190), Vector2(200, 200))
-	Kit.place(ui, Kit.thumb_live(str(s["hero2"]), 170, -0.3, 10.0), Vector2(534, 206), Vector2(170, 170))
+	Kit.place(ui, Kit.portrait(str(s["hero"]), 200), Vector2(14, 190), Vector2(200, 200))
+	Kit.place(ui, Kit.portrait(str(s["hero2"]), 170), Vector2(534, 206), Vector2(170, 170))
 	ribbon(str(s["name"]).to_upper(), 124, Color(str(s["c"])), 600, 34)
 	_draw()
 

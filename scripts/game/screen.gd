@@ -179,14 +179,77 @@ func top_bar() -> void:
 	var tag := Kit.panel(Color(0.09, 0.13, 0.3, 0.9), 14, 0, 3, Color.WHITE, 2)
 	_level = Kit.text("", 18, Color("ffe27a"))
 	tag.add_child(_level)
+	tag.name = "LevelTag"
+	Kit.tappable(tag, _tip_level)
 	Kit.place(ui, tag, Vector2(6, 84), Vector2(100, 0))
 	_xp = Bar.new(92, 12, Color("ffc21f"))
 	Kit.place(ui, _xp, Vector2(10, 112), Vector2(92, 12))
 	_coins = _chip("Coins", Kit.icon("coin", 50), Vector2(140, 18), 176)
 	_gems = _chip("Gems", Kit.icon("gem", 48), Vector2(358, 18), 116)
+	Kit.tappable(_coins.get_parent() as Control, _tip_coins)
+	Kit.tappable(_gems.get_parent() as Control, _tip_gems)
 	_week_l = _chip("Payroll", Kit.thumb("person_1", 52), Vector2(516, 18), 192)
 	_week_chip = _week_l.get_parent() as PanelContainer
 	Kit.tappable(_week_chip, func() -> void: biz.payroll())
+
+
+# ---------------------------------------------------------------- explicación breve de los botones de arriba
+func _tip_coins() -> void:
+	var till: int = company.till_total()
+	tip("Coins", "coin", "Monedas", "Para comprar mercancía, construir, mejorar y pagar sueldos. Las ganas entregando pedidos y cobrando tus edificios.",
+		"Por cobrar ahora: %s" % fmt(till) if till > 0 else "")
+
+
+func _tip_gems() -> void:
+	tip("Gems", "gem", "Gemas", "Para terminar una obra al momento. Se consiguen con misiones, logros, retos y el pase de temporada.")
+
+
+func _tip_level() -> void:
+	tip("LevelTag", "trophy", "Nivel de empresa %d" % company.level, "Sube con la experiencia de cada pedido y minijuego. Abre fábricas, distritos y mejoras nuevas.",
+		"Faltan %s de experiencia" % fmt(company.xp_needed() - company.xp))
+
+
+## Bocadillo bajo el botón `from`. Se cierra tocando en cualquier sitio o solo, a los pocos segundos.
+func tip(from: String, icon: String, title: String, body: String, extra: String = "") -> void:
+	var old: Node = ui.get_node_or_null("Tip")
+	if old != null:
+		ui.remove_child(old)
+		old.queue_free()
+	var o := Control.new()
+	o.name = "Tip"
+	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	o.add_to_group("modal")
+	ui.add_child(o)
+	o.gui_input.connect(func(e: InputEvent) -> void:
+		var mb := e as InputEventMouseButton
+		if mb != null and mb.pressed:
+			o.queue_free())
+	var b := ui.get_node(from) as Control
+	var mid: float = b.position.x + b.size.x / 2.0
+	var y: float = b.position.y + b.size.y + 26.0
+	var w: float = 470.0
+	var x: float = clampf(mid - w / 2.0, 14.0, 706.0 - w)
+	var arrow := Polygon2D.new()
+	arrow.polygon = PackedVector2Array([Vector2(mid - 18, y + 4), Vector2(mid + 18, y + 4), Vector2(mid, y - 20)])
+	arrow.color = Kit.ORANGE
+	o.add_child(arrow)
+	var p := Kit.panel(Kit.CREAM, 22, 7, 14, Kit.ORANGE, 4)
+	var v := Kit.vbox(6)
+	var h := Kit.hbox(10)
+	h.add_child(Kit.icon(icon, 42))
+	h.add_child(Kit.text(title, 26, Kit.NAVY))
+	v.add_child(h)
+	v.add_child(left_text(body, 20, Color("4a5478"), int(w) - 40))
+	if extra != "":
+		v.add_child(left_text(extra, 20, Color("c25b00"), int(w) - 40))
+	p.add_child(v)
+	Kit.place(o, p, Vector2(x, y), Vector2(w, 0))
+	p.pivot_offset = Vector2(mid - x, 0)
+	p.scale = Vector2.ONE * 0.5
+	p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var tm := o.create_tween()
+	tm.tween_interval(7.0)
+	tm.tween_callback(o.queue_free)
 
 
 func _chip(n: String, pic: Control, at: Vector2, w: float) -> Label:
@@ -516,49 +579,73 @@ func _nav_pressed(i: int) -> void:
 
 
 # ---------------------------------------------------------------- fichas comunes
-func supplier_card(s: Dictionary, selected: bool, on_pick: Callable) -> Control:
+## join: alta que falta por pagar; budget: monedas que quedan para pagarla.
+func supplier_card(s: Dictionary, selected: bool, on_pick: Callable, join: int = 0, budget: int = 0) -> Control:
 	var p := Kit.panel(Kit.WHITE, 18, 4, 12, Kit.GREEN if selected else Color("d0d7e6"), 4)
 	var col := Kit.vbox(6)
+	_partner_head(col, str(s["name"]), str(s["quality"]))
+	var bad: float = float(s["damage_rate"]) + float(s["expired_rate"])
+	var lot: int = int(round(float(s["unit_price"]) * company.box_units() * 10.0))
+	var top: float = float(company_top_price(s)) * company.box_units() * 10.0
+	col.add_child(Kit.attr("Precio del lote", lot / maxf(1.0, top), Kit.RED, "%s monedas" % fmt(lot), 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Cajas malas", bad / 0.4, Color("8a1d22"), "%d de cada 100" % int(round(bad * 100.0)), 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Te devuelve", float(s["refund"]), Color("2f74d8"), "%d %% por mala" % int(round(float(s["refund"]) * 100.0)), 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Cumple", float(s["reliability"]), Kit.GREEN, "%d %% de lotes" % int(round(float(s["reliability"]) * 100.0)), 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Vendes a", (float(s["quality_mult"]) - 0.8) / 0.7, Color("ffbe1f"), "×%s de precio" % Biz.dec(float(s["quality_mult"])), 180.0, 200.0, 170.0))
+	_pick_row(col, selected, "Pick_" + str(s["id"]), on_pick, join, budget)
+	p.add_child(col)
+	return p
+
+
+## Precio por unidad más caro entre los proveedores del mismo grupo (para la barra).
+func company_top_price(s: Dictionary) -> float:
+	for t: Dictionary in Catalog.data()["factory_types"]:
+		if (t["suppliers"] as Array).any(func(o: Dictionary) -> bool: return str(o["id"]) == str(s["id"])):
+			return (t["suppliers"] as Array).reduce(func(m: float, o: Dictionary) -> float: return maxf(m, float(o["unit_price"])), 0.0)
+	return float(s["unit_price"])
+
+
+func logistics_card(l: Dictionary, selected: bool, on_pick: Callable, join: int = 0, budget: int = 0) -> Control:
+	var p := Kit.panel(Kit.WHITE, 18, 4, 12, Kit.GREEN if selected else Color("d0d7e6"), 4)
+	var col := Kit.vbox(6)
+	_partner_head(col, str(l["name"]), str(l["grade"]))
+	col.add_child(Kit.attr("Por pedido", float(l["rate"]) / 0.14, Kit.RED, "%d %% · mín. %d" % [int(round(float(l["rate"]) * 100.0)), int(l["min"])], 180.0, 200.0, 170.0))
+	var tr: int = int(l["trust"])
+	col.add_child(Kit.attr("Confianza", tr / 2.0, Color("ffbe1f"), "+%d por entrega" % tr if tr > 0 else "no suma", 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Llega intacto", (float(l["efficacy"]) - 0.8) / 0.2, Kit.GREEN, "%d %%" % int(round(float(l["efficacy"]) * 100.0)), 180.0, 200.0, 170.0))
+	col.add_child(Kit.attr("Rapidez", 1.0 - float(l["time"]) / 180.0, Kit.BLUE, "%d s" % int(l["time"]), 180.0, 200.0, 170.0))
+	_pick_row(col, selected, "Pick_" + str(l["id"]), on_pick, join, budget)
+	p.add_child(col)
+	return p
+
+
+func _partner_head(col: VBoxContainer, n: String, grade: String) -> void:
 	var head := Kit.hbox(10)
-	head.add_child(Kit.text(str(s["name"]), 26, Kit.NAVY))
-	var badge := Kit.panel(Color("ffbe1f") if s["quality"] != "Normal" else Color("9aa7c7"), 12, 0, 4)
-	badge.add_child(Kit.text("Calidad " + str(s["quality"]), 18, Kit.WHITE, 5))
+	head.add_child(Kit.text(n, 26, Kit.NAVY))
+	var badge := Kit.panel({"Excelente": Color("ffbe1f"), "Buena": Color("3f8ae0")}.get(grade, Color("9aa7c7")), 12, 0, 4)
+	badge.add_child(Kit.text(grade, 18, Kit.WHITE, 5))
 	head.add_child(badge)
 	col.add_child(head)
-	col.add_child(Kit.attr("Calidad", (float(s["quality_mult"]) - 0.8) / 0.8, Color("ffbe1f"), "x%.1f venta" % float(s["quality_mult"])))
-	col.add_child(Kit.attr("Precio", float(s["unit_price"]) / 16.0, Kit.RED, "%.1f/ud" % float(s["unit_price"])))
-	col.add_child(Kit.attr("Estabilidad", 1.0 - float(s["variation"]) / 0.35, Kit.BLUE, "±%d %%" % int(float(s["variation"]) * 100)))
-	col.add_child(Kit.attr("Fiabilidad", float(s["reliability"]), Kit.GREEN, "%d %%" % int(float(s["reliability"]) * 100)))
-	col.add_child(Kit.attr("Cajas dañadas", float(s.get("damage_rate", 0.0)) / 0.2, Color("c98a2c"), "%d %%" % int(round(float(s.get("damage_rate", 0.0)) * 100))))
-	if float(s.get("expired_rate", 0.0)) > 0.0:
-		col.add_child(Kit.attr("Caducadas", float(s.get("expired_rate", 0.0)) / 0.2, Color("8a1d22"), "%d %%" % int(round(float(s.get("expired_rate", 0.0)) * 100))))
-	_pick_row(col, selected, "Pick_" + str(s["id"]), on_pick)
-	p.add_child(col)
-	return p
 
 
-func logistics_card(l: Dictionary, selected: bool, on_pick: Callable) -> Control:
-	var p := Kit.panel(Kit.WHITE, 18, 4, 12, Kit.GREEN if selected else Color("d0d7e6"), 4)
-	var col := Kit.vbox(6)
-	col.add_child(Kit.text(str(l["name"]), 26, Kit.NAVY))
-	col.add_child(Kit.attr("Rapidez", 1.0 - float(l["time"]) / 180.0, Kit.BLUE, "%d s" % int(l["time"])))
-	col.add_child(Kit.attr("Eficacia", float(l["efficacy"]), Kit.GREEN, "%d %% intacto" % int(float(l["efficacy"]) * 100)))
-	col.add_child(Kit.attr("Tarifa", float(l["fee"]) / 20.0, Kit.RED, "%d/envío" % int(l["fee"])))
-	_pick_row(col, selected, "Pick_" + str(l["id"]), on_pick)
-	p.add_child(col)
-	return p
-
-
-func _pick_row(col: VBoxContainer, selected: bool, node_name: String, on_pick: Callable) -> void:
+func _pick_row(col: VBoxContainer, selected: bool, node_name: String, on_pick: Callable, join: int = 0, budget: int = 0) -> void:
 	if selected:
 		col.add_child(Kit.text("✔ Elegido", 22, Color("2a8a3a")))
+		return
+	var b := Kit.button("ELEGIR", Kit.ORANGE, 22, 200, 60)
+	b.name = node_name
+	b.disabled = join > budget
+	b.pressed.connect(on_pick)
+	var r := Kit.hbox(14)
+	if join > 0:
+		var ci := Kit.icon("coin", 34)
+		ci.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(ci)
+		r.add_child(Kit.text("%s · alta, una vez" % fmt(join), 20, Kit.RED if join > budget else Kit.NAVY))
 	else:
-		var b := Kit.button("ELEGIR", Kit.ORANGE, 22, 200, 60)
-		b.name = node_name
-		b.pressed.connect(on_pick)
-		var r := Kit.hbox(0)
-		r.add_child(b)
-		col.add_child(r)
+		r.add_child(Kit.text("Sin coste de alta", 20, Color("5a648c")))
+	r.add_child(b)
+	col.add_child(r)
 
 
 func season_chip(group: String, pos: Vector2) -> Control:

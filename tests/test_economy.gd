@@ -53,7 +53,8 @@ func _initialize() -> void:
 		chk.decide(ok, int(bx["kind"]))
 	var coins_r: int = c.coins
 	var fine: int = c.bad_accept_fine(f)
-	var refund: int = int(round(float(f["price_now"]) * c.box_units()))
+	var refund: int = c.refund_box(f)
+	check(refund == int(round(float(f["price_now"]) * c.box_units() * 0.5)), "el proveedor barato devuelve la mitad")
 	c.finish_reception(f, chk, chk.stars())
 	check(int(f["incoming"]) == 0 and int(f["stock"]) == 24, "recepción: 8 cajas buenas = 24 uds (%d)" % int(f["stock"]))
 	check(c.coins == coins_r + refund - fine + 5 * chk.stars(), "aceptar la caducada multa y la rota se devuelve")
@@ -66,10 +67,12 @@ func _initialize() -> void:
 	var pk: Array[int] = c.packable_orders(f)
 	check(pk.size() == 2 and c.pack_order(f, pk[0]), "empaqueta un pedido")
 	var coins0: int = c.coins
+	var fee: int = c.ship_quote(f)
+	check(fee >= 20, "enviar con la mejor empresa cuesta %d" % fee)
 	check(c.ship_packed(f, 3) == 1 and (f["shipments"] as Array).size() == 1, "expedición envía lo preparado")
 	c.time_offset += 200.0
 	c.tick(0.01)
-	check(c.till_total() > 0 and c.coins == coins0 and (f["shipments"] as Array).is_empty(), "el cliente paga")
+	check(c.till_total() > 0 and c.coins == coins0 - fee and (f["shipments"] as Array).is_empty(), "el cliente paga")
 
 	# Acabado: opcional, desde el nivel 3 y con extra en el precio
 	var ca := Company.create()
@@ -542,6 +545,7 @@ func _initialize() -> void:
 	_trades()
 	_hood()
 	_services()
+	_partners()
 	print("ECONOMIA: %d fallos" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -1056,3 +1060,46 @@ func _services() -> void:
 	check(Plant.repair_cost(c, f) < cost, "y el técnico cobra menos (%d en vez de %d)" % [Plant.repair_cost(c, f), cost])
 	var c2: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(int(School.find(c2)["school"]["level"]) == 2 and int(FireHouse.find(c2)["fire"]["level"]) == 2 and School.in_class(c2).size() == School.in_class(c).size(), "se guardan con sus cursos")
+
+
+## Proveedores y empresas de reparto: la mejor cuesta más y se nota.
+func _partners() -> void:
+	var c := Company.create()
+	c.coins = 5000
+	var f: Dictionary = c.place("alimentacion", Vector2i(5, 5), 0, "agro", "lento")["factory"]
+	check(c.sign_partners(f) == 0 and c.coins == 4500, "los socios económicos no cobran alta")
+	check(c.change_partners(f, "premium", "") and c.coins == 4380, "el proveedor excelente cobra alta (%d)" % c.coins)
+	check(c.change_partners(f, "", "expres") and c.coins == 4180, "y el mejor reparto también")
+	check(c.change_partners(f, "agro", "lento") and c.change_partners(f, "premium", "expres") and c.coins == 4180, "el alta se paga una sola vez")
+	c.coins = 10
+	check(not c.change_partners(f, "granja", "") and str(f["supplier"]) == "premium" and c.coins == 10, "sin dinero no hay cambio")
+	var bad: Dictionary = {}
+	for id: String in ["agro", "granja", "premium"]:
+		f["supplier"] = id
+		var n: int = 0
+		var t: int = 0
+		for i: int in 60:
+			c.coins = 100000
+			f["transit"] = []
+			var r: Dictionary = c.buy_lot(f)
+			n += int(r["defects"])
+			t += int(r["boxes"])
+		bad[id] = float(n) / t
+	check(bad["agro"] > 0.3 and bad["granja"] < 0.22 and bad["premium"] < 0.06, "cajas malas: %.0f %%, %.0f %% y %.0f %%" % [bad["agro"] * 100.0, bad["granja"] * 100.0, bad["premium"] * 100.0])
+	var cheap: Dictionary = Catalog.find("logistics", "lento")
+	var best: Dictionary = Catalog.find("logistics", "expres")
+	check(Company.carrier_fee(cheap, 300) == 9 and Company.carrier_fee(best, 300) == 42 and Company.carrier_fee(best, 50) == 20, "el mejor reparto cuesta más por pedido")
+	var p0: int = Loyalty.points(c, "Prueba")
+	Loyalty.delivered(c, "Prueba", true, 0, int(best["trust"]))
+	check(Loyalty.points(c, "Prueba") == p0 + 4, "y suma confianza extra")
+	Loyalty.delivered(c, "Prueba", false, 3, int(best["trust"]))
+	check(Loyalty.points(c, "Prueba") == p0 + 3, "pero no si llega tarde y con roturas")
+	# Sin monedas el pedido sale igual y el reparto se descuenta al cobrar
+	f["orders"] = [c.new_order(f)]
+	f["orders"][0]["packed"] = true
+	c.coins = 0
+	c.books = {}
+	var fee: int = c.ship_quote(f)
+	check(c.ship_packed(f) == 1 and c.coins == 0 and int(f["shipments"][0]["due"]) == fee, "sin monedas, el reparto queda a deber")
+	var c2: Company = Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check((c2.factories()[0]["factory"]["signed"] as Array).has("expres"), "las altas se guardan")

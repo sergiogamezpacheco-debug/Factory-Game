@@ -365,3 +365,16 @@ El usuario da el visto bueno a seguir con las dos propuestas del barrio.
 - **Avisos** (`fire_job.gd`, `fire_screen.gd`): uno cada 45 minutos; paga 200 más una moneda por vecino y repara las averías que haya. Si no se atiende, espera.
 - Los botones propios de cada edificio van en el sitio de ENTRAR: CURSOS y SALIR.
 - Pruebas: `tests/test_services` lo recorre todo con toques reales.
+
+## 2026-12-29 — v0.28: arreglos pedidos tras jugar en el móvil
+- Food truck: el ticket usaba miniaturas 3D en vivo, que en el móvil salen en blanco. Ahora va con dibujos ya hechos y el nombre de cada capa, ▶ en la que toca, ✔ en las puestas, y el botón que toca late en la bandeja. Se han quitado las demás miniaturas en vivo (portada, pase, gente, estreno).
+- INFO: dibujo de cada edificio en cada nivel (`n_*.png`, `tools/render_icons.gd`); también se ve dentro de la fábrica.
+- Carretilla: recta, siempre de frente, gira parada en las puntas, con conductor; aparcada si no hay nadie en Expedición (`FactoryScreen.fork_pose`).
+- Parpadeo: `FaceFix` separa las caras de distinto color que comparten plano (edificios, interior y mapa horneado); cámara con near/far ajustados; contenedores apilados sin solaparse; estantería y vitrina corregidas. Medido moviendo la cámara por su eje: el mapa pasa de unos 1.500-10.000 píxeles inestables por vista a 15-1.100 (buena parte es la gente andando).
+- Mapa sin final a la vista: campo de 64 casillas alrededor, suelo y mar 160 m más allá, bosque lejano por trozos; coches y trenes nacen y mueren fuera de la vista. El límite para desplazarse no cambia.
+- Barcos: se mueven en cada fotograma (antes, una vez por segundo), rectos y de proa, paralelos al muelle; los pesqueros van rectos y dan media vuelta.
+- Reparto: se cobra al enviar (3 %, 7 % o 14 % del pedido, con mínimo de 4, 10 o 20). La buena suma +1 de confianza por entrega y la mejor +2. Sin monedas, se descuenta al cobrar el pedido.
+- Proveedores: 40, 14 y 2 cajas malas de cada 100 (38 en los que no caducan); devuelven el 50, 75 y 100 % de cada caja mala. Alta única por fábrica: gratis, 10 % y 25 % del precio de la fábrica; reparto, gratis, 60 y 200.
+- Botones de arriba: tocar monedas, gemas o nivel saca un bocadillo con la explicación; la ventana de pagos dice qué se paga.
+- Vecinos: cada 9-17 s alguien que se ve en pantalla gruñe y enseña encima lo que falta en el barrio (naranja) o un antojo (azul); al tocarlo lo dice con palabras. Gruñidos en `tools/make_grunts.py`.
+- Pruebas nuevas: `tests/test_fixes.tscn` y `_partners()` en economía. Sin probar en un móvil real.

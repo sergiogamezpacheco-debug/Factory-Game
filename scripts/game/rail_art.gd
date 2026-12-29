@@ -59,7 +59,7 @@ static func _containers(n: Node3D, x0: float, z0: float, cols: int, rows: int, h
 	for i: int in cols:
 		for j: int in rows:
 			for k: int in maxi(1, h - (i * 2 + j) % 3):
-				Kit.m3(CONT[(i * 2 + j + k) % CONT.size()], n, Vector3(x0 + i * 2.1, 0.08 + k * 0.67, z0 + j * 0.8), 1.6)
+				Kit.m3(CONT[(i * 2 + j + k) % CONT.size()], n, Vector3(x0 + i * 2.1, 0.08 + k * 0.84, z0 + j * 0.84), 1.6)
 
 
 static func _gantry(n: Node3D, x: float, col: Color) -> void:

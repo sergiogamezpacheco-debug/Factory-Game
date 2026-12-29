@@ -169,6 +169,7 @@ static func shadow(parent: Node, pos: Vector3, size: Vector2) -> void:
 		_shadow_mat.albedo_texture = ImageTexture.create_from_image(img)
 		_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shadow_mat.render_priority = 1
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = size * 1.35
@@ -217,6 +218,22 @@ static func thumb(model: String, px: float, ry: float = 0.5, pitch: float = 30.0
 	if tex != null:
 		return _icon_rect(px, tex)
 	return thumb_live(model, px, ry, pitch, zoom)
+
+
+## Personaje o adorno grande, ya dibujado (p_*). En algunos móviles las miniaturas en vivo salen en blanco.
+static func portrait(model: String, px: float) -> TextureRect:
+	var tex: Texture2D = icon_texture("p_" + model)
+	return _icon_rect(px, tex) if tex != null else thumb(model, px)
+
+
+## Edificio en un nivel concreto, ya dibujado (n_*); si falta, el dibujo general.
+static func level_pic(id: String, level: int, px: float) -> TextureRect:
+	var tex: Texture2D = icon_texture("n_%s_%d" % [id, level])
+	if tex == null:
+		tex = icon_texture("b_" + id)
+	var tr: TextureRect = _icon_rect(px, tex)
+	tr.name = "Picture"
+	return tr
 
 
 ## Miniatura 3D renderizada en tiempo real (solo para generar los PNG).

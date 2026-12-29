@@ -137,7 +137,7 @@ func _dialog(who: String, text: String, happy: bool = false) -> VBoxContainer:
 	sh.mouse_filter = Control.MOUSE_FILTER_STOP
 	ms.ui.add_child(sh)
 	var h: float = ms.screen_h()
-	var pic := Kit.thumb_live(str(p["model"]) + ("_cheer" if happy else ""), 460, 0.25, 8.0, 1.05)
+	var pic := Kit.portrait(str(p["model"]) + ("_cheer" if happy else ""), 460)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Kit.place(sh, pic, Vector2(-420, h - 780), Vector2(460, 460))
 	pic.create_tween().tween_property(pic, "position:x", -70.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -342,7 +342,7 @@ func premiere() -> void:
 		var pn := Kit.panel(Color("dfe6f2") if old else Color("d9f3d6"), 20, 0, 8, Color("b9c3d8") if old else Kit.GREEN, 4)
 		var pv := Kit.vbox(0)
 		pv.add_child(Kit.text("%s · Nv %d" % ["ANTES" if old else "AHORA", k], 21, Kit.NAVY))
-		pv.add_child(Kit.thumb_build(func(root: Node3D) -> void: FactoryLevels.model(root, id, 8.0, 6.0, k), 250, -0.7, 32.0, 1.25))
+		pv.add_child(Kit.level_pic(id, k, 250))
 		pn.add_child(pv)
 		h.add_child(pn)
 		if old:

@@ -564,13 +564,81 @@ func logistics(f: Dictionary) -> Dictionary:
 	return l if not l.is_empty() else Catalog.data()["logistics"][0]
 
 
-func change_partners(f: Dictionary, sup: String, logi: String) -> void:
+## Alta con un proveedor o una empresa de reparto: se paga una sola vez por fábrica.
+func join_cost(f: Dictionary, partner: Dictionary) -> int:
+	var id: String = str(partner["id"])
+	if id == str(f.get("supplier", "")) or id == str(f.get("logistics", "")) or (f.get("signed", []) as Array).has(id):
+		return 0
+	return int(partner.get("join", 0))
+
+
+func _partner(f: Dictionary, sup: String, logi: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s: Dictionary in ftype(f)["suppliers"]:
+		if str(s["id"]) == sup:
+			out.append(s)
+	for l: Dictionary in Catalog.data()["logistics"]:
+		if str(l["id"]) == logi:
+			out.append(l)
+	return out
+
+
+## Cambia de proveedor o de reparto pagando el alta. Devuelve false si no llega el dinero.
+func change_partners(f: Dictionary, sup: String, logi: String) -> bool:
+	var cost: int = 0
+	var news: Array[Dictionary] = _partner(f, sup, logi)
+	for p: Dictionary in news:
+		cost += join_cost(f, p)
+	if cost > coins:
+		return false
+	var known: Array = f.get("signed", [])
+	for id: String in [str(f["supplier"]), str(f["logistics"]), sup, logi]:
+		if id != "" and not known.has(id):
+			known.append(id)
+	f["signed"] = known
+	_pay_join(uid_of(f), cost)
 	if sup != "":
 		f["supplier"] = sup
 		_roll_price(f)
 	if logi != "":
 		f["logistics"] = logi
 	changed.emit()
+	return true
+
+
+func _pay_join(uid: int, cost: int) -> void:
+	if cost > 0:
+		coins -= cost
+		Books.add(self, uid, "obras", -cost)
+
+
+## Altas de una fábrica recién construida.
+func sign_partners(f: Dictionary) -> int:
+	var cost: int = 0
+	for p: Dictionary in _partner(f, str(f["supplier"]), str(f["logistics"])):
+		cost += int(p.get("join", 0))
+	cost = mini(cost, coins)
+	_pay_join(uid_of(f), cost)
+	return cost
+
+
+## Lo que cobra la empresa de reparto por llevar un pedido de este valor.
+static func carrier_fee(l: Dictionary, value: int) -> int:
+	return maxi(int(l["min"]), int(round(value * float(l["rate"]))))
+
+
+## Coste de enviar todo lo que está preparado.
+func ship_quote(f: Dictionary) -> int:
+	var t: int = 0
+	for o: Dictionary in f["orders"]:
+		if bool(o["packed"]) and by_road(o):
+			t += carrier_fee(logistics(f), order_value(f, o))
+	return t
+
+
+## Parte del precio que devuelve el proveedor por cada caja mala rechazada.
+func refund_box(f: Dictionary) -> int:
+	return int(round(float(f["price_now"]) * box_units() * float(supplier(f).get("refund", 1.0))))
 
 
 func box_units() -> int:
@@ -839,14 +907,13 @@ func work_block(f: Dictionary, section: String) -> String:
 func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dictionary:
 	var good_boxes: int = 0
 	var refunded: int = 0
-	var unit_cost: float = float(f["price_now"]) * box_units()
 	for i: int in check.index:
 		var b: Dictionary = check.boxes[i]
 		var decision: String = check.log[i]
 		if decision == "Correcto":
 			good_boxes += 1
 		elif decision == "Bien rechazada" and str(b["defect"]) != "":
-			refunded += int(round(unit_cost))
+			refunded += refund_box(f)
 	var fine: int = check.bad_accepted() * bad_accept_fine(f)
 	f["defects"] = maxi(0, int(f["defects"]) - mini(int(f["defects"]), check.damaged_seen()))
 	f["expired"] = maxi(0, int(f.get("expired", 0)) - mini(int(f.get("expired", 0)), check.expired_seen()))
@@ -856,7 +923,10 @@ func finish_reception(f: Dictionary, check: ReceptionCheck, stars: int) -> Dicti
 	stat("boxes_checked", check.index)
 	Recycle.add_waste(self, f, "recepcion", check.index)
 	Plant.add_wear(self, f, "recepcion", float(Plant.cfg()["wear"]["play"]))
-	var lines: Array = ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Devolución al proveedor: %d monedas" % refunded]
+	var bad_seen: int = check.damaged_seen() + check.expired_seen()
+	var lines: Array = ["Mercancía aceptada: %d unidades" % (good_boxes * box_units()), "Cajas malas de %s: %d de %d" % [supplier(f)["name"], bad_seen, check.index]]
+	if refunded > 0:
+		lines.append("Te devuelve el %d %%: +%d monedas" % [int(round(float(supplier(f).get("refund", 1.0)) * 100.0)), refunded])
 	if fine > 0:
 		lines.append("Multa por aceptar cajas en mal estado: -%d monedas" % fine)
 	return _reward(stars, lines)
@@ -1061,6 +1131,9 @@ func finish_packing(stars: int) -> Dictionary:
 
 
 ## Prima por rapidez del último envío.
+## Lo que cobró el reparto en el último envío y la confianza que suma.
+var last_fee: int = 0
+var last_trust: int = 0
 var last_rush: int = 0
 
 
@@ -1095,13 +1168,22 @@ func reject_order(f: Dictionary, o: Dictionary) -> bool:
 func ship_packed(f: Dictionary, stars: int = 0) -> int:
 	var sent: int = 0
 	last_rush = 0
+	last_fee = 0
+	last_trust = 0
+	var carrier: Dictionary = logistics(f)
 	for i: int in range((f["orders"] as Array).size() - 1, -1, -1):
 		var o: Dictionary = f["orders"][i]
 		if bool(o["packed"]) and by_road(o):
 			var value: int = order_value(f, o)
 			var prime: int = int(round(value * float(Catalog.data()["rush"]["bonus"]))) if rush_left(o) > 0.0 else 0
 			last_rush += prime
-			(f["shipments"] as Array).append({"client": o["client"], "units": order_units(o), "value": value + prime,
+			# El reparto se paga al salir; si no llega el dinero, el resto se descuenta al cobrar
+			var fee: int = carrier_fee(carrier, value)
+			var now_paid: int = mini(coins, fee)
+			coins -= now_paid
+			last_fee += fee
+			last_trust = int(carrier["trust"])
+			(f["shipments"] as Array).append({"carrier": str(carrier["id"]), "due": fee - now_paid, "client": o["client"], "units": order_units(o), "value": value + prime,
 					"eta": now() + float(logistics(f)["time"]), "from": now(), "xp": int(o["xp"]), "bonus": stars * 0.03, "rush": prime > 0})
 			(f["orders"] as Array).remove_at(i)
 			sent += 1
@@ -1112,14 +1194,17 @@ func ship_packed(f: Dictionary, stars: int = 0) -> int:
 		Recycle.add_waste(self, f, "expedicion", sent)
 		stat("orders_" + str(f["type"]), sent)
 		Plant.add_wear(self, f, "expedicion", float(Plant.cfg()["wear"]["unit"]) * 2.0)
-		message.emit("%d pedido(s) en camino con %s" % [sent, logistics(f)["name"]] + (" · prima por rapidez +%d" % last_rush if last_rush > 0 else ""))
+		Books.add(self, uid_of(f), "reparto", -last_fee)
+		message.emit("%d pedido(s) en camino con %s · reparto −%d" % [sent, carrier["name"], last_fee] + (" · prima por rapidez +%d" % last_rush if last_rush > 0 else ""))
 		changed.emit()
 	return sent
 
 
 func finish_loading(f: Dictionary, stars: int) -> Dictionary:
 	var sent: int = ship_packed(f, stars)
-	var lines: Array = ["Pedidos enviados: %d" % sent]
+	var lines: Array = ["Pedidos enviados: %d" % sent, "%s cobra %d monedas por el reparto" % [logistics(f)["name"], last_fee]]
+	if last_trust > 0:
+		lines.append("Buen servicio: +%d de confianza por cliente" % last_trust)
 	if last_rush > 0:
 		lines.append("Prima por rapidez: +%d monedas" % last_rush)
 	return _reward(stars, lines)
@@ -1254,21 +1339,22 @@ func max_orders(f: Dictionary) -> int:
 
 
 func _deliver(f: Dictionary, s: Dictionary) -> void:
-	var l: Dictionary = logistics(f)
+	var l: Dictionary = Catalog.find("logistics", str(s.get("carrier", f["logistics"])))
+	if l.is_empty():
+		l = logistics(f)
 	var eff: float = minf(0.995, float(l["efficacy"]) + float(s.get("bonus", 0.0)))
 	var damaged: int = 0
 	for u: int in int(s["units"]):
 		if rng.randf() > eff:
 			damaged += 1
-	var paid: int = maxi(0, int(round(float(s["value"]) * (1.0 - float(damaged) / float(s["units"])))) - int(l["fee"]))
+	var paid: int = maxi(0, int(round(float(s["value"]) * (1.0 - float(damaged) / float(s["units"])))) - int(s.get("due", 0)))
 	till_add(uid_of(f), paid)
 	stat("coins_sales", paid)
 	add_xp(int(s["xp"]))
 	var key: String = str(f["type"])
 	saturation[key] = minf(0.6, float(saturation.get(key, 0.0)) + float(s["units"]) / 150.0)
-	Books.add(self, uid_of(f), "ventas", paid + int(l["fee"]))
-	Books.add(self, uid_of(f), "reparto", -int(l["fee"]))
-	Loyalty.delivered(self, str(s["client"]), bool(s.get("rush", false)), damaged)
+	Books.add(self, uid_of(f), "ventas", paid + int(s.get("due", 0)))
+	Loyalty.delivered(self, str(s["client"]), bool(s.get("rush", false)), damaged, int(l["trust"]))
 	var extra: String = " (%d dañadas)" % damaged if damaged > 0 else ""
 	message.emit("%s ha pagado %d monedas%s" % [s["client"], paid, extra])
 
@@ -1470,7 +1556,7 @@ func _work(f: Dictionary, section: String, wk: Dictionary) -> bool:
 				else:
 					f["defects"] = maxi(0, int(f["defects"]) - 1)
 				if rng.randf() < float(wk["precision"]):
-					coins += int(round(float(f["price_now"]) * box_units()))
+					coins += refund_box(f)
 				else:
 					coins = maxi(0, coins - bad_accept_fine(f))
 			else:

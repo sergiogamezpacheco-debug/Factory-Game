@@ -66,10 +66,10 @@ func setup(m: MapScreen) -> void:
 		var rb := Kit.panel(Color(str(e[1])), 24, 8, 8, Color.WHITE, 4)
 		rb.add_child(Kit.text(str(e[0]), 26, Kit.WHITE, 8, Color(str(e[1])).darkened(0.5)))
 		Kit.place(root, rb, Vector2(100, 394), Vector2(520, 0))
-		Kit.place(root, Kit.thumb_live(str(e[2]), 230, 0.3, 10.0), Vector2(-20, h - 610), Vector2(230, 230))
-		Kit.place(root, Kit.thumb_live(str(e[3]), 190, -0.4, 10.0), Vector2(530, h - 580), Vector2(190, 190))
+		Kit.place(root, Kit.portrait(str(e[2]), 230), Vector2(-20, h - 610), Vector2(230, 230))
+		Kit.place(root, Kit.portrait(str(e[3]), 190), Vector2(530, h - 580), Vector2(190, 190))
 	for e: Array in [["c_carmen_cheer", -46.0], ["c_paco_cheer", 406.0]]:
-		var p := Kit.thumb_live(str(e[0]), 360, 0.25, 8.0)
+		var p := Kit.portrait(str(e[0]), 360)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		Kit.place(root, p, Vector2(float(e[1]), h - 510), Vector2(360, 360))
 		_heroes.append(p)

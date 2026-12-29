@@ -43,11 +43,10 @@ static func pick(c: Company, clients: Array) -> String:
 	return str(clients[-1])
 
 
-## Entrega hecha. Devuelve los puntos ganados o perdidos.
-static func delivered(c: Company, client: String, on_time: bool, damaged: int) -> int:
+## Entrega hecha. Una buena empresa de reparto suma `trust` puntos más si algo salió bien. Devuelve los puntos ganados o perdidos.
+static func delivered(c: Company, client: String, on_time: bool, damaged: int, trust: int = 0) -> int:
 	var d: int = (1 if on_time else 0) + (1 if damaged == 0 else 0)
-	if d == 0:
-		d = -1
+	d = -1 if d == 0 else d + trust
 	var before: int = stars(c, client)
 	c.loyal[client] = maxi(0, points(c, client) + d)
 	c.stat("on_time", 1 if on_time else 0)

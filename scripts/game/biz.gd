@@ -404,7 +404,7 @@ func payroll() -> void:
 	Kit.close_modals(s.ui)
 	var p: Dictionary = Payroll.pending(c)
 	var col := Kit.modal(s.ui, "Pagos de la semana")
-	col.add_child(Kit.text("Se paga hoy a medianoche" if Payroll.seconds_left(c) < 86400.0 else "Se paga el domingo a medianoche: %s" % Payroll.when(c), 22, Color("5a648c")))
+	col.add_child(s.left_text("Sueldos, luz, residuos y cuotas de toda la empresa. " + ("Se paga hoy a medianoche" if Payroll.seconds_left(c) < 86400.0 else "Se paga el domingo a medianoche: %s" % Payroll.when(c)), 20, Color("5a648c"), 600.0))
 	var card := Kit.panel(Kit.WHITE, 20, 4, 14)
 	var v := Kit.vbox(8)
 	_money_row(v, "Sueldos · %d persona%s" % [Payroll.staff(c).size(), "" if Payroll.staff(c).size() == 1 else "s"], -int(p["sueldos"]))
@@ -571,10 +571,9 @@ func info(b: Dictionary) -> void:
 	var lv: int = level_of(b)
 	var col := Kit.modal(s.ui, name_of(b) + (" · Nivel %d" % lv if lv > 0 else ""))
 	var list := Kit.vbox(8)
-	if s is MapScreen:
-		var pic := Kit.hbox(0)
-		pic.add_child((s as MapScreen).picture_of(b, 270))
-		list.add_child(pic)
+	var pic := Kit.hbox(0)
+	pic.add_child(Kit.level_pic(str(b["kind"]), lv, 270))
+	list.add_child(pic)
 	for e: Array in stats(b):
 		list.add_child(_stat_bar(str(e[0]), float(e[1]), str(e[2]), e[3]))
 	for p: Array in texts(b):
